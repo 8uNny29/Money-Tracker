@@ -29,6 +29,16 @@
     },
     "plugins": [
       "./plugins/withAndroidSplits",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "gradleProperties": {
+              "expo.enableProguardInReleaseBuilds": true
+            }
+          }
+        }
+      ],
       "expo-router",
       [
         "expo-splash-screen",
