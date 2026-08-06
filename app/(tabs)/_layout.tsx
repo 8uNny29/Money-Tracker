@@ -5,7 +5,6 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
-  const iconColor = colorScheme === 'dark' ? '#fff' : '#000';
 
   return (
     <Tabs
@@ -36,6 +35,20 @@ export default function TabLayout() {
         options={{
           title: 'Transactions',
           tabBarIcon: ({ color }) => <Feather name="list" size={24} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="bills"
+        options={{
+          title: 'Bills',
+          tabBarIcon: ({ color }) => <Feather name="calendar" size={24} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="debts"
+        options={{
+          title: 'Debts',
+          tabBarIcon: ({ color }) => <Feather name="dollar-sign" size={24} color={color} />,
         }}
       />
     </Tabs>

@@ -22,6 +22,8 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="accounts/create" options={{ title: 'Create Account', presentation: 'modal' }} />
           <Stack.Screen name="accounts/edit" options={{ title: 'Edit Account', presentation: 'modal' }} />
+          <Stack.Screen name="bills/create" options={{ title: 'Create Bill', presentation: 'modal' }} />
+          <Stack.Screen name="debts/create" options={{ title: 'Add Debt/Receivable', presentation: 'modal' }} />
         </Stack>
         <StatusBar style="auto" />
       </ThemeProvider>
