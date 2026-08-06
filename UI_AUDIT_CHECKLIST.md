@@ -1,24 +1,24 @@
 # UI Audit Checklist — Money Tracker App
 
 ## Test Environment
-- [ ] Metro bundler running (`npx expo start --clear`)
-- [ ] Device/emulator connected & app loaded
-- [ ] Test both Light & Dark mode
+- [x] Metro bundler running (`npx expo start --clear`)
+- [x] Device/emulator connected & app loaded
+- [x] Test both Light & Dark mode
 
 ---
 
 ## Tab 1: Dashboard
 - [ ] Health status badge visible (color: green/yellow/red)
-- [ ] Net Worth & Liquid Assets cards tidak overlap
-- [ ] Key Metrics progress bars (Savings Rate, Emergency Fund, Debt Ratio) tampil penuh
+- [x] Net Worth & Liquid Assets cards tidak overlap
+- [x] Key Metrics progress bars (Savings Rate, Emergency Fund, Debt Ratio) tampil penuh
 - [ ] Bar chart (Income vs Expense) tidak terpotong, label visible
 - [ ] Donut chart (Expense Breakdown) tidak overflow, legend rapi
 - [ ] Refresh button berfungsi
 - [ ] Scroll ke bawah lancar, tidak ada konten tertutup
 
 ## Tab 2: Transactions
-- [ ] Summary card (Income/Expense/Net) tampil penuh
-- [ ] Filter buttons (All/Income/Expense) responsif
+- [x] Summary card (Income/Expense/Net) tampil penuh
+- [x] Filter buttons (All/Income/Expense) responsif
 - [ ] FlatList scroll sampai item terakhir, tidak tertutup FAB
 - [ ] FAB (+ button) posisi bottom-right, tidak overlap item
 - [ ] Quick Add modal: keyboard tidak tutup input amount/category
