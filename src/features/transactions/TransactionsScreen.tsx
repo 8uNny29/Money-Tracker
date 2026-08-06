@@ -1,0 +1,212 @@
+import { View, FlatList, TouchableOpacity, Text, Alert } from 'react-native';
+import { useState, useEffect } from 'react';
+import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
+import { useAccountRepository } from '@/src/db/repositories/accountRepository';
+import type { Transaction, Account } from '@/src/db/schema';
+import { ThemedText } from '@/src/components/ThemedText';
+import { Button } from '@/src/components/Button';
+import { formatCurrency, formatDate, groupTransactionsByDate, getMonthStartISO, getMonthEndISO } from '@/src/utils/formatters';
+import { QuickAddModal } from './QuickAddModal';
+import { Feather } from '@expo/vector-icons';
+
+export default function TransactionsScreen() {
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [filter, setFilter] = useState<'all' | 'income' | 'expense'>('all');
+  const [loading, setLoading] = useState(true);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [totalIncome, setTotalIncome] = useState(0);
+  const [totalExpense, setTotalExpense] = useState(0);
+
+  const txRepo = useTransactionRepository();
+  const accRepo = useAccountRepository();
+
+  const loadData = async () => {
+    try {
+      const [txData, accData] = await Promise.all([
+        txRepo.getTransactionsByDateRange(getMonthStartISO(), getMonthEndISO()),
+        accRepo.getAllAccounts(),
+      ]);
+      setTransactions(txData);
+      setAccounts(accData);
+
+      // Calculate totals
+      const income = await txRepo.getTotalByType('income', getMonthStartISO(), getMonthEndISO());
+      const expense = await txRepo.getTotalByType('expense', getMonthStartISO(), getMonthEndISO());
+      setTotalIncome(income);
+      setTotalExpense(expense);
+    } catch (error) {
+      console.error('Failed to load transactions:', error);
+      Alert.alert('Error', 'Failed to load transactions');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const handleDelete = async (id: string) => {
+    Alert.alert(
+      'Delete Transaction',
+      'Are you sure? This will also update account balance.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await txRepo.deleteTransaction(id);
+              loadData();
+            } catch (error) {
+              Alert.alert('Error', 'Failed to delete transaction');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const filteredTransactions = transactions.filter((tx) => {
+    if (filter === 'all') return true;
+    return tx.type === filter;
+  });
+
+  const groupedTransactions = groupTransactionsByDate(filteredTransactions);
+
+  const renderTransaction = ({ item }: { item: Transaction }) => {
+    const account = accounts.find((a) => a.id === item.accountId);
+    return (
+      <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-2 flex-row items-center">
+        <View
+          className="w-10 h-10 rounded-full mr-3"
+          style={{ backgroundColor: account?.color || '#6B7280' }}
+        />
+        <View className="flex-1">
+          <ThemedText variant="subtitle">{item.category}</ThemedText>
+          <ThemedText variant="caption">{account?.name}</ThemedText>
+          {item.note && (
+            <ThemedText variant="caption" className="italic">
+              {item.note}
+            </ThemedText>
+          )}
+        </View>
+        <View className="items-end">
+          <ThemedText
+            variant="subtitle"
+            className={item.type === 'income' ? 'text-green-600' : 'text-red-600'}
+          >
+            {item.type === 'income' ? '+' : '-'}{formatCurrency(item.amount)}
+          </ThemedText>
+        </View>
+        <TouchableOpacity onPress={() => handleDelete(item.id)} className="ml-3 p-2">
+          <Feather name="trash-2" size={18} color="#EF4444" />
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
+  if (loading) {
+    return (
+      <View className="flex-1 bg-gray-50 dark:bg-gray-900 justify-center items-center">
+        <ThemedText>Loading transactions...</ThemedText>
+      </View>
+    );
+  }
+
+  return (
+    <View className="flex-1 bg-gray-50 dark:bg-gray-900 p-4">
+      {/* Summary */}
+      <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-4">
+        <ThemedText variant="caption" className="mb-2">This Month</ThemedText>
+        <View className="flex-row justify-between">
+          <View>
+            <ThemedText variant="caption">Income</ThemedText>
+            <ThemedText variant="subtitle" className="text-green-600">
+              {formatCurrency(totalIncome)}
+            </ThemedText>
+          </View>
+          <View>
+            <ThemedText variant="caption">Expense</ThemedText>
+            <ThemedText variant="subtitle" className="text-red-600">
+              {formatCurrency(totalExpense)}
+            </ThemedText>
+          </View>
+          <View>
+            <ThemedText variant="caption">Net</ThemedText>
+            <ThemedText variant="subtitle" className={totalIncome - totalExpense >= 0 ? 'text-green-600' : 'text-red-600'}>
+              {formatCurrency(totalIncome - totalExpense)}
+            </ThemedText>
+          </View>
+        </View>
+      </View>
+
+      {/* Filter */}
+      <View className="flex-row mb-4">
+        {(['all', 'income', 'expense'] as const).map((f) => (
+          <TouchableOpacity
+            key={f}
+            onPress={() => setFilter(f)}
+            className={`px-4 py-2 rounded-lg mr-2 ${
+              filter === f ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
+            }`}
+          >
+            <Text
+              className={`capitalize ${
+                filter === f ? 'text-white' : 'text-gray-700 dark:text-gray-300'
+              }`}
+            >
+              {f}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {/* Transactions List */}
+      {filteredTransactions.length === 0 ? (
+        <View className="flex-1 justify-center items-center">
+          <Feather name="file-text" size={64} color="#9CA3AF" />
+          <ThemedText variant="subtitle" className="mt-4 text-gray-500">
+            No transactions yet
+          </ThemedText>
+        </View>
+      ) : (
+        <FlatList
+          data={Object.keys(groupedTransactions).sort().reverse()}
+          renderItem={({ item: date }) => (
+            <View className="mb-4">
+              <ThemedText variant="caption" className="mb-2">
+                {formatDate(date)}
+              </ThemedText>
+              {groupedTransactions[date].map((tx) => (
+                <View key={tx.id}>{renderTransaction({ item: tx })}</View>
+              ))}
+            </View>
+          )}
+          keyExtractor={(item) => item}
+          showsVerticalScrollIndicator={false}
+        />
+      )}
+
+      {/* FAB */}
+      <TouchableOpacity
+        onPress={() => setModalVisible(true)}
+        className="absolute bottom-6 right-6 bg-blue-600 w-16 h-16 rounded-full items-center justify-center shadow-lg"
+      >
+        <Feather name="plus" size={28} color="white" />
+      </TouchableOpacity>
+
+      <QuickAddModal
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        onSuccess={() => {
+          setModalVisible(false);
+          loadData();
+        }}
+        accounts={accounts}
+      />
+    </View>
+  );
+}

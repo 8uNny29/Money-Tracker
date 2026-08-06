@@ -1,0 +1,103 @@
+// Database Table Schemas & TypeScript Types
+
+export interface Account {
+  id: string;
+  name: string;
+  type: 'cash' | 'bank' | 'e-wallet' | 'investment';
+  balance: number;
+  color: string;
+  isIncludedInNetWorth: number; // 0 or 1 (SQLite boolean)
+}
+
+export interface Transaction {
+  id: string;
+  accountId: string;
+  amount: number;
+  type: 'income' | 'expense' | 'transfer';
+  category: string;
+  date: string; // ISO string
+  note: string;
+  receiptImagePath?: string;
+}
+
+export interface Bill {
+  id: string;
+  title: string;
+  amount: number;
+  dueDate: number; // day of month 1-31
+  frequency: 'monthly' | 'yearly';
+  isPaid: number;
+  category: string;
+}
+
+export interface Debt {
+  id: string;
+  personName: string;
+  type: 'debt' | 'receivable';
+  amount: number;
+  dueDate: string;
+  isSettled: number;
+  notes: string;
+}
+
+export interface SavingsTarget {
+  id: string;
+  name: string;
+  targetAmount: number;
+  currentAmount: number;
+  targetDate: string;
+  category: 'emergency_fund' | 'purchase' | 'investment';
+}
+
+// SQL Schema Definitions
+export const SQL_CREATE_TABLES = `
+  CREATE TABLE IF NOT EXISTS accounts (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    type TEXT NOT NULL CHECK(type IN ('cash', 'bank', 'e-wallet', 'investment')),
+    balance REAL NOT NULL DEFAULT 0,
+    color TEXT NOT NULL,
+    isIncludedInNetWorth INTEGER NOT NULL DEFAULT 1
+  );
+
+  CREATE TABLE IF NOT EXISTS transactions (
+    id TEXT PRIMARY KEY NOT NULL,
+    accountId TEXT NOT NULL,
+    amount REAL NOT NULL,
+    type TEXT NOT NULL CHECK(type IN ('income', 'expense', 'transfer')),
+    category TEXT NOT NULL,
+    date TEXT NOT NULL,
+    note TEXT,
+    receiptImagePath TEXT,
+    FOREIGN KEY (accountId) REFERENCES accounts(id) ON DELETE CASCADE
+  );
+
+  CREATE TABLE IF NOT EXISTS bills (
+    id TEXT PRIMARY KEY NOT NULL,
+    title TEXT NOT NULL,
+    amount REAL NOT NULL,
+    dueDate INTEGER NOT NULL CHECK(dueDate >= 1 AND dueDate <= 31),
+    frequency TEXT NOT NULL CHECK(frequency IN ('monthly', 'yearly')),
+    isPaid INTEGER NOT NULL DEFAULT 0,
+    category TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS debts (
+    id TEXT PRIMARY KEY NOT NULL,
+    personName TEXT NOT NULL,
+    type TEXT NOT NULL CHECK(type IN ('debt', 'receivable')),
+    amount REAL NOT NULL,
+    dueDate TEXT NOT NULL,
+    isSettled INTEGER NOT NULL DEFAULT 0,
+    notes TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS savings_targets (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    targetAmount REAL NOT NULL,
+    currentAmount REAL NOT NULL DEFAULT 0,
+    targetDate TEXT NOT NULL,
+    category TEXT NOT NULL CHECK(category IN ('emergency_fund', 'purchase', 'investment'))
+  );
+`;

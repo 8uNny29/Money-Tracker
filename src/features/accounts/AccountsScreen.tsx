@@ -1,0 +1,124 @@
+import { View, FlatList, TouchableOpacity, Text, Alert } from 'react-native';
+import { useState, useEffect } from 'react';
+import { router } from 'expo-router';
+import { useAccountRepository } from '@/src/db/repositories/accountRepository';
+import type { Account } from '@/src/db/schema';
+import { ThemedText } from '@/src/components/ThemedText';
+import { Button } from '@/src/components/Button';
+import { formatCurrency } from '@/src/utils/formatters';
+import { Feather } from '@expo/vector-icons';
+
+export default function AccountsScreen() {
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [loading, setLoading] = useState(true);
+  const repo = useAccountRepository();
+
+  const loadAccounts = async () => {
+    try {
+      const data = await repo.getAllAccounts();
+      setAccounts(data);
+    } catch (error) {
+      console.error('Failed to load accounts:', error);
+      Alert.alert('Error', 'Failed to load accounts');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAccounts();
+  }, []);
+
+  const handleDelete = async (id: string, name: string) => {
+    Alert.alert(
+      'Delete Account',
+      `Are you sure you want to delete "${name}"?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await repo.deleteAccount(id);
+              loadAccounts();
+            } catch (error: any) {
+              Alert.alert('Error', error.message || 'Failed to delete account');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const renderAccount = ({ item }: { item: Account }) => (
+    <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-3 flex-row items-center">
+      <View
+        className="w-12 h-12 rounded-full mr-4"
+        style={{ backgroundColor: item.color }}
+      />
+      <View className="flex-1">
+        <ThemedText variant="subtitle">{item.name}</ThemedText>
+        <ThemedText variant="caption" className="capitalize">
+          {item.type.replace('-', ' ')}
+        </ThemedText>
+        <ThemedText variant="body" className="font-bold mt-1">
+          {formatCurrency(item.balance)}
+        </ThemedText>
+      </View>
+      <TouchableOpacity
+        onPress={() => router.push(`/accounts/edit?id=${item.id}`)}
+        className="p-2"
+      >
+        <Feather name="edit-2" size={20} color="#6B7280" />
+      </TouchableOpacity>
+      <TouchableOpacity
+        onPress={() => handleDelete(item.id, item.name)}
+        className="p-2"
+      >
+        <Feather name="trash-2" size={20} color="#EF4444" />
+      </TouchableOpacity>
+    </View>
+  );
+
+  if (loading) {
+    return (
+      <View className="flex-1 bg-gray-50 dark:bg-gray-900 justify-center items-center">
+        <ThemedText>Loading accounts...</ThemedText>
+      </View>
+    );
+  }
+
+  return (
+    <View className="flex-1 bg-gray-50 dark:bg-gray-900 p-4">
+      <ThemedText variant="title" className="mb-4">
+        Accounts
+      </ThemedText>
+      
+      {accounts.length === 0 ? (
+        <View className="flex-1 justify-center items-center">
+          <Feather name="inbox" size={64} color="#9CA3AF" />
+          <ThemedText variant="subtitle" className="mt-4 text-gray-500">
+            No accounts yet
+          </ThemedText>
+          <ThemedText variant="caption" className="mt-2 text-center px-8">
+            Create your first account to start tracking your money
+          </ThemedText>
+        </View>
+      ) : (
+        <FlatList
+          data={accounts}
+          renderItem={renderAccount}
+          keyExtractor={(item) => item.id}
+          showsVerticalScrollIndicator={false}
+        />
+      )}
+
+      <Button
+        title="Add Account"
+        onPress={() => router.push('/accounts/create')}
+        className="mt-4"
+      />
+    </View>
+  );
+}
