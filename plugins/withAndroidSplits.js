@@ -1,24 +1,29 @@
-﻿const { withAppBuildGradle } = require("expo/config-plugins");
+const { withAppBuildGradle } = require('@expo/config-plugins');
 
 module.exports = function withAndroidSplits(config) {
-  return withAppBuildGradle(config, (props) => {
-    const content = props.modResults.contents;
-    if (content.includes("arm64-v8a")) return props;
-
-    props.modResults.contents = content.replace(
-      /defaultConfig\s*\{/,
-      (match) => `${match}
-        splits {
-            abi {
-                enable true
-                reset()
-                include "arm64-v8a"
-                universalApk false
-            }
+  return withAppBuildGradle(config, (config) => {
+    const buildGradle = config.modResults.contents;
+    
+    // Add splits configuration
+    const splitsConfig = `
+    splits {
+        abi {
+            enable true
+            reset()
+            include "arm64-v8a"
+            universalApk false
         }
-`
-    );
-
-    return props;
+    }
+    `;
+    
+    // Insert after android { block
+    if (!buildGradle.includes('splits {')) {
+      config.modResults.contents = buildGradle.replace(
+        /android\s*{/,
+        `android {\n${splitsConfig}`
+      );
+    }
+    
+    return config;
   });
 };

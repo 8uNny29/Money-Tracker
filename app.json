@@ -20,13 +20,15 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.bunny.moneytracker"
+      "package": "com.bunny.moneytracker",
+      "enableSeparateBuildPerCPUArchitecture": true
     },
     "web": {
       "output": "static",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
+      "./plugins/withAndroidSplits",
       "expo-router",
       [
         "expo-splash-screen",
@@ -46,16 +48,16 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
+    "extra": {
+      "eas": {
+        "projectId": "1d5ca72c-344f-4760-ba93-3bf0a1559454"
+      }
+    },
     "updates": {
       "url": "https://u.expo.dev/1d5ca72c-344f-4760-ba93-3bf0a1559454"
     },
     "runtimeVersion": {
       "policy": "appVersion"
-    },
-    "extra": {
-      "eas": {
-        "projectId": "1d5ca72c-344f-4760-ba93-3bf0a1559454"
-      }
     }
   }
 }
