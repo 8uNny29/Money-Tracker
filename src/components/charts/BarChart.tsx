@@ -1,6 +1,5 @@
 import { View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
-import { ThemedText } from '../ThemedText';
 
 type BarChartProps = {
   data: Array<{
@@ -8,31 +7,26 @@ type BarChartProps = {
     label: string;
     frontColor: string;
   }>;
-  title?: string;
   maxValue?: number;
 };
 
-export function BarChartComponent({ data, title, maxValue }: BarChartProps) {
+export function BarChartComponent({ data, maxValue }: BarChartProps) {
   return (
-    <View>
-      {title && (
-        <ThemedText variant="subtitle" className="mb-3">
-          {title}
-        </ThemedText>
-      )}
+    <View style={{ overflow: 'hidden' }}>
       <BarChart
         data={data}
         barWidth={40}
-        spacing={20}
+        spacing={30}
         roundedTop
         roundedBottom
         hideRules
         xAxisThickness={0}
         yAxisThickness={0}
-        yAxisTextStyle={{ color: '#9CA3AF' }}
+        yAxisTextStyle={{ color: '#9CA3AF', fontSize: 10 }}
         noOfSections={4}
         maxValue={maxValue}
         isAnimated
+        height={180}
       />
     </View>
   );

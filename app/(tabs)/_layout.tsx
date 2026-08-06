@@ -24,17 +24,17 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="accounts"
-        options={{
-          title: 'Accounts',
-          tabBarIcon: ({ color }) => <Feather name="credit-card" size={24} color={color} />,
-        }}
-      />
-      <Tabs.Screen
         name="transactions"
         options={{
           title: 'Transactions',
           tabBarIcon: ({ color }) => <Feather name="list" size={24} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="accounts"
+        options={{
+          title: 'Accounts',
+          tabBarIcon: ({ color }) => <Feather name="credit-card" size={24} color={color} />,
         }}
       />
       <Tabs.Screen
@@ -49,6 +49,13 @@ export default function TabLayout() {
         options={{
           title: 'Debts',
           tabBarIcon: ({ color }) => <Feather name="dollar-sign" size={24} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="tools"
+        options={{
+          title: 'Tools',
+          tabBarIcon: ({ color }) => <Feather name="grid" size={24} color={color} />,
         }}
       />
     </Tabs>

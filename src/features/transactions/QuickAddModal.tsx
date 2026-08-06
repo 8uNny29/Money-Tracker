@@ -1,7 +1,6 @@
-import { View, Modal, ScrollView, TouchableOpacity, Text, Alert } from 'react-native';
+import { View, Modal, ScrollView, TouchableOpacity, Text, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { useState } from 'react';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
-import { useAccountRepository } from '@/src/db/repositories/accountRepository';
 import type { Account } from '@/src/db/schema';
 import { ThemedText } from '@/src/components/ThemedText';
 import { Input } from '@/src/components/Input';
@@ -57,7 +56,6 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
       });
       Alert.alert('Success', 'Transaction added');
       onSuccess();
-      // Reset form
       setAmount('');
       setCategory('');
       setNote('');
@@ -70,16 +68,23 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
 
   return (
     <Modal visible={visible} animationType="slide" transparent>
-      <View className="flex-1 justify-end bg-black/50">
-        <View className="bg-white dark:bg-gray-800 rounded-t-3xl p-6 max-h-[90%]">
-          <View className="flex-row justify-between items-center mb-4">
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        className="flex-1 justify-end bg-black/50"
+      >
+        <View className="bg-white dark:bg-gray-800 rounded-t-3xl max-h-[90%]">
+          <View className="flex-row justify-between items-center p-6 pb-4">
             <ThemedText variant="title">Add Transaction</ThemedText>
             <TouchableOpacity onPress={onClose}>
               <Feather name="x" size={24} color="#6B7280" />
             </TouchableOpacity>
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false}>
+          <ScrollView
+            contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 24, flexGrow: 1 }}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
             {/* Type Toggle */}
             <View className="flex-row mb-4">
               <TouchableOpacity
@@ -184,7 +189,7 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
             <Button title="Save Transaction" onPress={handleSave} disabled={loading} />
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

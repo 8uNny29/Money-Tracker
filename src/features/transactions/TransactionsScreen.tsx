@@ -1,10 +1,10 @@
-import { View, FlatList, TouchableOpacity, Text, Alert } from 'react-native';
+import { View, FlatList, TouchableOpacity, Text, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { useState, useEffect } from 'react';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
 import { useAccountRepository } from '@/src/db/repositories/accountRepository';
 import type { Transaction, Account } from '@/src/db/schema';
+import { Screen } from '@/src/components/Screen';
 import { ThemedText } from '@/src/components/ThemedText';
-import { Button } from '@/src/components/Button';
 import { formatCurrency, formatDate, groupTransactionsByDate, getMonthStartISO, getMonthEndISO } from '@/src/utils/formatters';
 import { QuickAddModal } from './QuickAddModal';
 import { Feather } from '@expo/vector-icons';
@@ -30,7 +30,6 @@ export default function TransactionsScreen() {
       setTransactions(txData);
       setAccounts(accData);
 
-      // Calculate totals
       const income = await txRepo.getTotalByType('income', getMonthStartISO(), getMonthEndISO());
       const expense = await txRepo.getTotalByType('expense', getMonthStartISO(), getMonthEndISO());
       setTotalIncome(income);
@@ -110,14 +109,14 @@ export default function TransactionsScreen() {
 
   if (loading) {
     return (
-      <View className="flex-1 bg-gray-50 dark:bg-gray-900 justify-center items-center">
+      <Screen className="justify-center items-center">
         <ThemedText>Loading transactions...</ThemedText>
-      </View>
+      </Screen>
     );
   }
 
   return (
-    <View className="flex-1 bg-gray-50 dark:bg-gray-900 p-4">
+    <Screen className="p-4">
       {/* Summary */}
       <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-4">
         <ThemedText variant="caption" className="mb-2">This Month</ThemedText>
@@ -187,6 +186,8 @@ export default function TransactionsScreen() {
           )}
           keyExtractor={(item) => item}
           showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 96 }}
+          className="flex-1"
         />
       )}
 
@@ -194,6 +195,7 @@ export default function TransactionsScreen() {
       <TouchableOpacity
         onPress={() => setModalVisible(true)}
         className="absolute bottom-6 right-6 bg-blue-600 w-16 h-16 rounded-full items-center justify-center shadow-lg"
+        style={{ elevation: 8 }}
       >
         <Feather name="plus" size={28} color="white" />
       </TouchableOpacity>
@@ -207,6 +209,6 @@ export default function TransactionsScreen() {
         }}
         accounts={accounts}
       />
-    </View>
+    </Screen>
   );
 }

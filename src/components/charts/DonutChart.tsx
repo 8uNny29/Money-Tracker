@@ -14,28 +14,30 @@ type DonutChartProps = {
 
 export function DonutChart({ data, centerLabel, centerValue }: DonutChartProps) {
   return (
-    <View className="items-center">
-      <PieChart
-        data={data}
-        donut
-        radius={80}
-        innerRadius={50}
-        innerCircleColor="#1F2937"
-        centerLabelComponent={() => (
-          <View className="items-center">
-            {centerValue && (
-              <ThemedText variant="subtitle" className="font-bold">
-                {centerValue}
-              </ThemedText>
-            )}
-            {centerLabel && (
-              <ThemedText variant="caption" className="text-gray-400">
-                {centerLabel}
-              </ThemedText>
-            )}
-          </View>
-        )}
-      />
+    <View className="items-center" style={{ overflow: 'hidden' }}>
+      <View style={{ height: 200, justifyContent: 'center', alignItems: 'center' }}>
+        <PieChart
+          data={data}
+          donut
+          radius={90}
+          innerRadius={60}
+          innerCircleColor="#F9FAFB"
+          centerLabelComponent={() => (
+            <View className="items-center">
+              {centerLabel && (
+                <ThemedText variant="caption" className="text-gray-400">
+                  {centerLabel}
+                </ThemedText>
+              )}
+              {centerValue && (
+                <ThemedText variant="body" className="font-bold">
+                  {centerValue}
+                </ThemedText>
+              )}
+            </View>
+          )}
+        />
+      </View>
       <View className="mt-4 w-full">
         {data.map((item, index) => (
           <View key={index} className="flex-row items-center mb-2">
@@ -47,7 +49,7 @@ export function DonutChart({ data, centerLabel, centerValue }: DonutChartProps) 
               {item.label}
             </ThemedText>
             <ThemedText variant="caption" className="font-semibold">
-              {item.value.toFixed(0)}%
+              {item.value.toFixed(1)}%
             </ThemedText>
           </View>
         ))}

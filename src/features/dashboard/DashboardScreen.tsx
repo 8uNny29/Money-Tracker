@@ -1,9 +1,10 @@
-import { View, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Alert, useWindowDimensions } from 'react-native';
 import { useState, useEffect } from 'react';
 import { useAccountRepository } from '@/src/db/repositories/accountRepository';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
 import { useDebtRepository } from '@/src/db/repositories/debtRepository';
-import type { Account, Transaction } from '@/src/db/schema';
+import type { Account } from '@/src/db/schema';
+import { Screen } from '@/src/components/Screen';
 import { ThemedText } from '@/src/components/ThemedText';
 import { DonutChart } from '@/src/components/charts/DonutChart';
 import { BarChartComponent } from '@/src/components/charts/BarChart';
@@ -33,6 +34,9 @@ export default function DashboardScreen() {
   const [expenseByCategory, setExpenseByCategory] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
 
+  const { width } = useWindowDimensions();
+  const chartWidth = width - 64; // Account for padding
+
   const accRepo = useAccountRepository();
   const txRepo = useTransactionRepository();
   const debtRepo = useDebtRepository();
@@ -49,33 +53,28 @@ export default function DashboardScreen() {
       setTotalIncome(income);
       setTotalExpense(expense);
 
-      // Calculate net worth (accounts included in net worth)
       const netWorthCalc = accs
         .filter((a) => a.isIncludedInNetWorth === 1)
         .reduce((sum, a) => sum + a.balance, 0);
       setNetWorth(netWorthCalc);
 
-      // Liquid balance (cash + bank + e-wallet)
       const liquidCalc = accs
         .filter((a) => ['cash', 'bank', 'e-wallet'].includes(a.type))
         .reduce((sum, a) => sum + a.balance, 0);
       setLiquidBalance(liquidCalc);
 
-      // Calculate financial health metrics
       const savingsRateCalc = calculateSavingsRate(income, expense);
       setSavingsRate(savingsRateCalc);
 
-      const avgMonthlyExpense = expense; // Simplified: using current month
+      const avgMonthlyExpense = expense;
       const emergencyRunwayCalc = calculateEmergencyRunway(liquidCalc, avgMonthlyExpense);
       setEmergencyRunway(emergencyRunwayCalc);
 
-      // Get debt totals
       const totalDebts = await debtRepo.getTotalByType('debt');
-      const monthlyDebt = totalDebts * 0.1; // Simplified: assume 10% monthly payment
+      const monthlyDebt = totalDebts * 0.1;
       const debtRatioCalc = calculateDebtServiceRatio(monthlyDebt, income);
       setDebtRatio(debtRatioCalc);
 
-      // Calculate overall health status
       const health = calculateOverallHealthStatus(
         getSavingsRateStatus(savingsRateCalc),
         getEmergencyRunwayStatus(emergencyRunwayCalc),
@@ -85,7 +84,6 @@ export default function DashboardScreen() {
       );
       setHealthStatus(health);
 
-      // Expense breakdown by category
       const txs = await txRepo.getTransactionsByDateRange(getMonthStartISO(), getMonthEndISO());
       const expenseTxs = txs.filter((t) => t.type === 'expense');
       const categoryMap: Record<string, number> = {};
@@ -117,14 +115,12 @@ export default function DashboardScreen() {
     critical: 'Bahaya',
   };
 
-  // Prepare donut chart data
   const donutData = Object.entries(expenseByCategory).map(([cat, amt], idx) => ({
     value: (amt / totalExpense) * 100,
     color: ['#EF4444', '#F59E0B', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899'][idx % 6],
     label: cat,
   }));
 
-  // Prepare bar chart data
   const barData = [
     { value: totalIncome, label: 'Income', frontColor: '#10B981' },
     { value: totalExpense, label: 'Expense', frontColor: '#EF4444' },
@@ -132,14 +128,14 @@ export default function DashboardScreen() {
 
   if (loading) {
     return (
-      <View className="flex-1 bg-gray-50 dark:bg-gray-900 justify-center items-center">
+      <Screen className="justify-center items-center">
         <ThemedText>Loading dashboard...</ThemedText>
-      </View>
+      </Screen>
     );
   }
 
   return (
-    <ScrollView className="flex-1 bg-gray-50 dark:bg-gray-900 p-4">
+    <Screen scroll scrollProps={{ contentContainerStyle: { padding: 16 } }}>
       <ThemedText variant="title" className="mb-4">
         Financial Health
       </ThemedText>
@@ -288,7 +284,9 @@ export default function DashboardScreen() {
         <ThemedText variant="subtitle" className="mb-3">
           This Month
         </ThemedText>
-        <BarChartComponent data={barData} maxValue={Math.max(totalIncome, totalExpense) * 1.2} />
+        <View style={{ width: chartWidth }}>
+          <BarChartComponent data={barData} maxValue={Math.max(totalIncome, totalExpense) * 1.2} />
+        </View>
       </View>
 
       {/* Expense Breakdown */}
@@ -307,10 +305,10 @@ export default function DashboardScreen() {
 
       <TouchableOpacity
         onPress={loadDashboard}
-        className="bg-blue-600 py-3 rounded-lg items-center"
+        className="bg-blue-600 py-3 rounded-lg items-center mb-4"
       >
         <ThemedText className="text-white font-semibold">Refresh Data</ThemedText>
       </TouchableOpacity>
-    </ScrollView>
+    </Screen>
   );
 }

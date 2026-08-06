@@ -24,6 +24,10 @@ export default function RootLayout() {
           <Stack.Screen name="accounts/edit" options={{ title: 'Edit Account', presentation: 'modal' }} />
           <Stack.Screen name="bills/create" options={{ title: 'Create Bill', presentation: 'modal' }} />
           <Stack.Screen name="debts/create" options={{ title: 'Add Debt/Receivable', presentation: 'modal' }} />
+          <Stack.Screen name="calculator" options={{ title: 'Budget Calculator' }} />
+          <Stack.Screen name="targets" options={{ title: 'Savings Targets' }} />
+          <Stack.Screen name="targets/create" options={{ title: 'Create Target', presentation: 'modal' }} />
+          <Stack.Screen name="export" options={{ title: 'Export & Backup' }} />
         </Stack>
         <StatusBar style="auto" />
       </ThemeProvider>

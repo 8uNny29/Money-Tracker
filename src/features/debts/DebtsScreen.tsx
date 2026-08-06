@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { router } from 'expo-router';
 import { useDebtRepository } from '@/src/db/repositories/debtRepository';
 import type { Debt } from '@/src/db/schema';
+import { Screen } from '@/src/components/Screen';
 import { ThemedText } from '@/src/components/ThemedText';
 import { Button } from '@/src/components/Button';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
@@ -131,14 +132,14 @@ export default function DebtsScreen() {
 
   if (loading) {
     return (
-      <View className="flex-1 bg-gray-50 dark:bg-gray-900 justify-center items-center">
+      <Screen className="justify-center items-center">
         <ThemedText>Loading debts...</ThemedText>
-      </View>
+      </Screen>
     );
   }
 
   return (
-    <View className="flex-1 bg-gray-50 dark:bg-gray-900 p-4">
+    <Screen className="p-4">
       <ThemedText variant="title" className="mb-4">
         Utang - Piutang
       </ThemedText>
@@ -196,10 +197,12 @@ export default function DebtsScreen() {
           renderItem={renderDebt}
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 80 }}
+          className="flex-1"
         />
       )}
 
       <Button title="Add Debt/Receivable" onPress={() => router.push('/debts/create')} className="mt-4" />
-    </View>
+    </Screen>
   );
 }

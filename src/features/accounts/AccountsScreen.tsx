@@ -1,8 +1,9 @@
-import { View, FlatList, TouchableOpacity, Text, Alert } from 'react-native';
+import { FlatList, TouchableOpacity, Alert, View } from 'react-native';
 import { useState, useEffect } from 'react';
 import { router } from 'expo-router';
 import { useAccountRepository } from '@/src/db/repositories/accountRepository';
 import type { Account } from '@/src/db/schema';
+import { Screen } from '@/src/components/Screen';
 import { ThemedText } from '@/src/components/ThemedText';
 import { Button } from '@/src/components/Button';
 import { formatCurrency } from '@/src/utils/formatters';
@@ -83,14 +84,14 @@ export default function AccountsScreen() {
 
   if (loading) {
     return (
-      <View className="flex-1 bg-gray-50 dark:bg-gray-900 justify-center items-center">
+      <Screen className="justify-center items-center">
         <ThemedText>Loading accounts...</ThemedText>
-      </View>
+      </Screen>
     );
   }
 
   return (
-    <View className="flex-1 bg-gray-50 dark:bg-gray-900 p-4">
+    <Screen className="p-4">
       <ThemedText variant="title" className="mb-4">
         Accounts
       </ThemedText>
@@ -111,6 +112,8 @@ export default function AccountsScreen() {
           renderItem={renderAccount}
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 80 }}
+          className="flex-1"
         />
       )}
 
@@ -119,6 +122,6 @@ export default function AccountsScreen() {
         onPress={() => router.push('/accounts/create')}
         className="mt-4"
       />
-    </View>
+    </Screen>
   );
 }
