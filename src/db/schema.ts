@@ -13,7 +13,7 @@ export interface Transaction {
   id: string;
   accountId: string;
   amount: number;
-  type: 'income' | 'expense' | 'transfer';
+  type: 'income' | 'expense' | 'transfer' | 'adjustment';
   category: string;
   date: string; // ISO string
   note: string;
@@ -64,7 +64,7 @@ export const SQL_CREATE_TABLES = `
     id TEXT PRIMARY KEY NOT NULL,
     accountId TEXT NOT NULL,
     amount REAL NOT NULL,
-    type TEXT NOT NULL CHECK(type IN ('income', 'expense', 'transfer')),
+    type TEXT NOT NULL CHECK(type IN ('income', 'expense', 'transfer', 'adjustment')),
     category TEXT NOT NULL,
     date TEXT NOT NULL,
     note TEXT,

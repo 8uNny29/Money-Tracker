@@ -98,9 +98,9 @@ export default function TransactionsScreen() {
         <View className="items-end">
           <ThemedText
             variant="subtitle"
-            className={item.type === 'income' ? 'text-green-600' : 'text-red-600'}
+            className={item.type === 'income' ? 'text-green-600' : item.type === 'expense' ? 'text-red-600' : 'text-gray-600'}
           >
-            {item.type === 'income' ? '+' : '-'}{formatCurrency(item.amount)}
+            {item.type === 'income' ? '+' : item.type === 'expense' ? '-' : '±'}{formatCurrency(item.amount)}
           </ThemedText>
         </View>
         <TouchableOpacity onPress={() => handleDelete(item.id)} className="ml-3 p-2">

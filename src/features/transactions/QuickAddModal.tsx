@@ -1,4 +1,4 @@
-import { View, Modal, ScrollView, TouchableOpacity, Text, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Modal, ScrollView, TouchableOpacity, Text, Alert } from 'react-native';
 import { useState } from 'react';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
 import type { Account } from '@/src/db/schema';
@@ -68,11 +68,7 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
 
   return (
     <Modal visible={visible} animationType="slide" transparent>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        className="flex-1 justify-end bg-black/50"
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
-      >
+      <View className="flex-1 justify-end bg-black/50">
         <View className="bg-white dark:bg-gray-800 rounded-t-3xl max-h-[90%]">
           <View className="flex-row justify-between items-center p-6 pb-4">
             <ThemedText variant="title">Add Transaction</ThemedText>
@@ -82,7 +78,7 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
           </View>
 
           <ScrollView
-            contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 200 }}
+            contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
@@ -190,7 +186,7 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
             <Button title="Save Transaction" onPress={handleSave} disabled={loading} />
           </ScrollView>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

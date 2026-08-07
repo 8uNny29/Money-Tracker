@@ -12,13 +12,13 @@ type BarChartProps = {
 
 export function BarChartComponent({ data, maxValue }: BarChartProps) {
   return (
-    <View style={{ overflow: 'hidden' }}>
+    <View style={{ overflow: 'hidden', alignItems: 'center' }}>
       <BarChart
         data={data}
-        barWidth={40}
-        spacing={60}
-        initialSpacing={40}
-        endSpacing={40}
+        barWidth={60}
+        spacing={40}
+        initialSpacing={30}
+        endSpacing={30}
         roundedTop
         roundedBottom
         hideRules
@@ -29,6 +29,7 @@ export function BarChartComponent({ data, maxValue }: BarChartProps) {
         maxValue={maxValue}
         isAnimated
         height={180}
+        width={220}
       />
     </View>
   );
