@@ -46,7 +46,8 @@ export default function CreateAccountScreen() {
       Alert.alert('Success', 'Account created successfully');
       router.back();
     } catch (error) {
-      Alert.alert('Error', 'Failed to create account');
+      console.error('Create account error:', error);
+      Alert.alert('Error', `Failed to create account: ${error}`);
     } finally {
       setLoading(false);
     }

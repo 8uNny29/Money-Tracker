@@ -1,3 +1,4 @@
+import { generateUUID } from '@/src/utils/uuid';
 import { useSQLiteContext } from 'expo-sqlite';
 import type { Transaction } from '../schema';
 
@@ -30,7 +31,7 @@ export function useTransactionRepository() {
   };
 
   const createTransaction = async (transaction: Omit<Transaction, 'id'>): Promise<string> => {
-    const id = crypto.randomUUID();
+    const id = generateUUID();
     
     await db.withTransactionAsync(async () => {
       // Insert transaction

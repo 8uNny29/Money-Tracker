@@ -1,3 +1,4 @@
+import { generateUUID } from '@/src/utils/uuid';
 import { useSQLiteContext } from 'expo-sqlite';
 import type { Bill } from '../schema';
 
@@ -13,7 +14,7 @@ export function useBillRepository() {
   };
 
   const createBill = async (bill: Omit<Bill, 'id'>): Promise<string> => {
-    const id = crypto.randomUUID();
+    const id = generateUUID();
     await db.runAsync(
       'INSERT INTO bills (id, title, amount, dueDate, frequency, isPaid, category) VALUES (?, ?, ?, ?, ?, ?, ?)',
       [id, bill.title, bill.amount, bill.dueDate, bill.frequency, bill.isPaid, bill.category]

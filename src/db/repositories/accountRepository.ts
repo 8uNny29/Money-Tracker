@@ -1,3 +1,4 @@
+import { generateUUID } from '@/src/utils/uuid';
 import { useSQLiteContext } from 'expo-sqlite';
 import type { Account } from '../schema';
 
@@ -13,7 +14,7 @@ export function useAccountRepository() {
   };
 
   const createAccount = async (account: Omit<Account, 'id'>): Promise<string> => {
-    const id = crypto.randomUUID();
+    const id = generateUUID();
     await db.runAsync(
       'INSERT INTO accounts (id, name, type, balance, color, isIncludedInNetWorth) VALUES (?, ?, ?, ?, ?, ?)',
       [id, account.name, account.type, account.balance, account.color, account.isIncludedInNetWorth]

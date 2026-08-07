@@ -1,3 +1,4 @@
+import { generateUUID } from '@/src/utils/uuid';
 import { useSQLiteContext } from 'expo-sqlite';
 import type { SavingsTarget } from '../schema';
 
@@ -19,7 +20,7 @@ export function useSavingsTargetRepository() {
   };
 
   const createTarget = async (target: Omit<SavingsTarget, 'id'>): Promise<string> => {
-    const id = crypto.randomUUID();
+    const id = generateUUID();
     await db.runAsync(
       'INSERT INTO savings_targets (id, name, targetAmount, currentAmount, targetDate, category) VALUES (?, ?, ?, ?, ?, ?)',
       [id, target.name, target.targetAmount, target.currentAmount, target.targetDate, target.category]
