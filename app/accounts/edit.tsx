@@ -67,17 +67,11 @@ export default function EditAccountScreen() {
 
     setLoading(true);
     try {
-      // Update account details
-      await repo.updateAccount(id, {
-        name: name.trim(),
-        type,
-        color,
-        isIncludedInNetWorth: isIncludedInNetWorth ? 1 : 0,
-        balance: newBalance,
-      });
-
-      // If balance changed, create adjustment transaction
+      // If balance changed, create adjustment transaction first
       if (Math.abs(balanceDiff) > 0.01) {
+        // Set balance to original, then let transaction adjust it
+        await repo.updateAccount(id, { balance: originalBalance });
+        
         await txRepo.createTransaction({
           accountId: id,
           amount: Math.abs(balanceDiff),
@@ -87,6 +81,14 @@ export default function EditAccountScreen() {
           note: 'Penyesuaian saldo manual',
         });
       }
+
+      // Update account details (without balance)
+      await repo.updateAccount(id, {
+        name: name.trim(),
+        type,
+        color,
+        isIncludedInNetWorth: isIncludedInNetWorth ? 1 : 0,
+      });
 
       Alert.alert('Success', 'Account updated successfully');
       router.back();
