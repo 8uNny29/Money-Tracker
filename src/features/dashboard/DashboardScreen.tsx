@@ -288,7 +288,7 @@ export default function DashboardScreen() {
           This Month
         </ThemedText>
         <View style={{ width: chartWidth }}>
-          <BarChartComponent data={barData} maxValue={Math.max(totalIncome, totalExpense) * 1.2} />
+          <BarChartComponent data={barData} maxValue={Math.max(totalIncome, totalExpense) * 1.2} width={chartWidth} />
         </View>
       </View>
 

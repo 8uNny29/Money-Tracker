@@ -1,4 +1,5 @@
 import { View, Modal, ScrollView, TouchableOpacity, Text, Alert } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
 import type { Account } from '@/src/db/schema';
@@ -26,6 +27,7 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const insets = useSafeAreaInsets();
   const txRepo = useTransactionRepository();
 
   const categories = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
@@ -78,7 +80,7 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
           </View>
 
           <ScrollView
-            contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
+            contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 64 + insets.bottom }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >

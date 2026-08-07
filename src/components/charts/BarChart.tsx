@@ -8,17 +8,24 @@ type BarChartProps = {
     frontColor: string;
   }>;
   maxValue?: number;
+  width?: number;
 };
 
-export function BarChartComponent({ data, maxValue }: BarChartProps) {
+const BAR_WIDTH = 40;
+const SPACING = 30;
+
+export function BarChartComponent({ data, maxValue, width }: BarChartProps) {
+  // Center 2 bars within available width without changing chart size
+  const leftover = width ? Math.max(8, (width - (data.length * BAR_WIDTH + (data.length - 1) * SPACING)) / 2) : 8;
+
   return (
-    <View style={{ overflow: 'hidden', alignItems: 'center' }}>
+    <View style={{ overflow: 'hidden' }}>
       <BarChart
         data={data}
-        barWidth={60}
-        spacing={40}
-        initialSpacing={30}
-        endSpacing={30}
+        barWidth={BAR_WIDTH}
+        spacing={SPACING}
+        initialSpacing={leftover}
+        endSpacing={leftover}
         roundedTop
         roundedBottom
         hideRules
@@ -29,7 +36,6 @@ export function BarChartComponent({ data, maxValue }: BarChartProps) {
         maxValue={maxValue}
         isAnimated
         height={180}
-        width={220}
       />
     </View>
   );
