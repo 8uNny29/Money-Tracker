@@ -1,4 +1,4 @@
-import { View, ScrollView, Alert, TouchableOpacity, Text } from 'react-native';
+import { View, ScrollView, KeyboardAvoidingView, Platform, Alert, TouchableOpacity, Text } from 'react-native';
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { useAccountRepository } from '@/src/db/repositories/accountRepository';

@@ -1,5 +1,6 @@
 import { View, ScrollView, TouchableOpacity, Alert, useWindowDimensions } from 'react-native';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { useAccountRepository } from '@/src/db/repositories/accountRepository';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
 import { useDebtRepository } from '@/src/db/repositories/debtRepository';
@@ -99,9 +100,11 @@ export default function DashboardScreen() {
     }
   };
 
-  useEffect(() => {
-    loadDashboard();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      loadDashboard();
+    }, [])
+  );
 
   const healthColors: Record<HealthStatus, string> = {
     healthy: '#10B981',

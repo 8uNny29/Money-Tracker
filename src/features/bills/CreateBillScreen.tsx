@@ -1,4 +1,4 @@
-import { View, ScrollView, Alert, TouchableOpacity, Text } from 'react-native';
+import { View, ScrollView, KeyboardAvoidingView, Platform, Alert, TouchableOpacity, Text } from 'react-native';
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { useBillRepository } from '@/src/db/repositories/billRepository';
@@ -58,7 +58,11 @@ export default function CreateBillScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-gray-50 dark:bg-gray-900 p-4">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      className="flex-1 bg-gray-50 dark:bg-gray-900"
+    >
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 100 }} keyboardShouldPersistTaps="handled">
       <ThemedText variant="title" className="mb-6">
         Create Bill
       </ThemedText>
@@ -146,5 +150,6 @@ export default function CreateBillScreen() {
         className="mt-3"
       />
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

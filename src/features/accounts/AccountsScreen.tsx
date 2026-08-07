@@ -1,5 +1,6 @@
 import { FlatList, TouchableOpacity, Alert, View } from 'react-native';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { router } from 'expo-router';
 import { useAccountRepository } from '@/src/db/repositories/accountRepository';
 import type { Account } from '@/src/db/schema';
@@ -26,9 +27,11 @@ export default function AccountsScreen() {
     }
   };
 
-  useEffect(() => {
-    loadAccounts();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      loadAccounts();
+    }, [])
+  );
 
   const handleDelete = async (id: string, name: string) => {
     Alert.alert(

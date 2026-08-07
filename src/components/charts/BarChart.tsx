@@ -16,7 +16,9 @@ export function BarChartComponent({ data, maxValue }: BarChartProps) {
       <BarChart
         data={data}
         barWidth={40}
-        spacing={30}
+        spacing={50}
+        initialSpacing={20}
+        endSpacing={20}
         roundedTop
         roundedBottom
         hideRules

@@ -1,4 +1,4 @@
-import { View, ScrollView, Alert, TouchableOpacity, Text } from 'react-native';
+import { View, ScrollView, KeyboardAvoidingView, Platform, Alert, TouchableOpacity, Text } from 'react-native';
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { useDebtRepository } from '@/src/db/repositories/debtRepository';
@@ -47,7 +47,11 @@ export default function CreateDebtScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-gray-50 dark:bg-gray-900 p-4">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      className="flex-1 bg-gray-50 dark:bg-gray-900"
+    >
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 100 }} keyboardShouldPersistTaps="handled">
       <ThemedText variant="title" className="mb-6">
         Add Debt/Receivable
       </ThemedText>
@@ -123,5 +127,6 @@ export default function CreateDebtScreen() {
         className="mt-3"
       />
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

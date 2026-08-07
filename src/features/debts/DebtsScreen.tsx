@@ -1,5 +1,6 @@
 import { View, FlatList, TouchableOpacity, Alert } from 'react-native';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { router } from 'expo-router';
 import { useDebtRepository } from '@/src/db/repositories/debtRepository';
 import type { Debt } from '@/src/db/schema';
@@ -42,9 +43,11 @@ export default function DebtsScreen() {
     }
   };
 
-  useEffect(() => {
-    loadDebts();
-  }, [filter]);
+  useFocusEffect(
+    useCallback(() => {
+      loadDebts();
+    }, [filter])
+  );
 
   const handleToggleSettled = async (id: string) => {
     try {

@@ -1,5 +1,6 @@
 import { View, FlatList, TouchableOpacity, Alert } from 'react-native';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { router } from 'expo-router';
 import { useBillRepository } from '@/src/db/repositories/billRepository';
 import type { Bill } from '@/src/db/schema';
@@ -28,9 +29,11 @@ export default function BillsScreen() {
     }
   };
 
-  useEffect(() => {
-    loadBills();
-  }, [filter]);
+  useFocusEffect(
+    useCallback(() => {
+      loadBills();
+    }, [filter])
+  );
 
   const handleTogglePaid = async (id: string) => {
     try {

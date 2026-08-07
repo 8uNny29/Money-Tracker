@@ -71,6 +71,7 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         className="flex-1 justify-end bg-black/50"
+        keyboardVerticalOffset={0}
       >
         <View className="bg-white dark:bg-gray-800 rounded-t-3xl max-h-[90%]">
           <View className="flex-row justify-between items-center p-6 pb-4">
@@ -81,7 +82,7 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
           </View>
 
           <ScrollView
-            contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 24, flexGrow: 1 }}
+            contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 120, flexGrow: 1 }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >

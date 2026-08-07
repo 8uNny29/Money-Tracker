@@ -1,5 +1,6 @@
 import { View, FlatList, TouchableOpacity, Text, Alert, KeyboardAvoidingView, Platform } from 'react-native';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
 import { useAccountRepository } from '@/src/db/repositories/accountRepository';
 import type { Transaction, Account } from '@/src/db/schema';
@@ -42,9 +43,11 @@ export default function TransactionsScreen() {
     }
   };
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [])
+  );
 
   const handleDelete = async (id: string) => {
     Alert.alert(
