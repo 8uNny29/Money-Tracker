@@ -1,6 +1,6 @@
-import { View, Modal, ScrollView, TouchableOpacity, Text, Alert } from 'react-native';
+import { View, Modal, ScrollView, TouchableOpacity, Text, Alert, Pressable, Keyboard } from 'react-native';
+import { useState, useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useState } from 'react';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
 import type { Account } from '@/src/db/schema';
 import { ThemedText } from '@/src/components/ThemedText';
@@ -26,11 +26,26 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
   const [accountId, setAccountId] = useState('');
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   const insets = useSafeAreaInsets();
   const txRepo = useTransactionRepository();
 
   const categories = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+
+  useEffect(() => {
+    const showListener = Keyboard.addListener('keyboardDidShow', (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+    });
+    const hideListener = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showListener.remove();
+      hideListener.remove();
+    };
+  }, []);
 
   const handleSave = async () => {
     if (!amount || parseFloat(amount) <= 0) {
@@ -70,124 +85,97 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
 
   return (
     <Modal visible={visible} animationType="slide" transparent>
-      <View className="flex-1 justify-end bg-black/50">
-        <View className="bg-white dark:bg-gray-800 rounded-t-3xl max-h-[90%]">
-          <View className="flex-row justify-between items-center p-6 pb-4">
-            <ThemedText variant="title">Add Transaction</ThemedText>
-            <TouchableOpacity onPress={onClose}>
-              <Feather name="x" size={24} color="#6B7280" />
+      <Pressable className="flex-1 bg-black/50" onPress={onClose} />
+      <View
+        className="mt-auto rounded-t-3xl bg-white px-6 pb-8 pt-6 dark:bg-gray-800"
+        style={{ paddingBottom: Math.max(insets.bottom, 32) + keyboardHeight }}
+      >
+        <View className="flex-row justify-between items-center mb-4">
+          <ThemedText variant="title">Add Transaction</ThemedText>
+          <TouchableOpacity onPress={onClose}>
+            <Feather name="x" size={24} color="#6B7280" />
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          {/* Type Toggle */}
+          <View className="flex-row mb-4">
+            <TouchableOpacity
+              onPress={() => setType('income')}
+              className={`flex-1 py-3 rounded-lg mr-2 ${
+                type === 'income' ? 'bg-green-600' : 'bg-gray-300 dark:bg-gray-700'
+              }`}
+            >
+              <Text className={`text-center font-semibold ${type === 'income' ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}>
+                Income
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setType('expense')}
+              className={`flex-1 py-3 rounded-lg ${
+                type === 'expense' ? 'bg-red-600' : 'bg-gray-300 dark:bg-gray-700'
+              }`}
+            >
+              <Text className={`text-center font-semibold ${type === 'expense' ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}>
+                Expense
+              </Text>
             </TouchableOpacity>
           </View>
 
-          <ScrollView
-            contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 64 + insets.bottom }}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
-            {/* Type Toggle */}
-            <View className="flex-row mb-4">
+          <Input label="Amount" value={amount} onChangeText={setAmount} keyboardType="numeric" placeholder="0" />
+
+          {/* Categories */}
+          <ThemedText variant="body" className="mb-2 font-medium">
+            Category
+          </ThemedText>
+          <View className="flex-row flex-wrap mb-4">
+            {categories.map((cat) => (
               <TouchableOpacity
-                onPress={() => setType('income')}
-                className={`flex-1 py-3 rounded-lg mr-2 ${
-                  type === 'income' ? 'bg-green-600' : 'bg-gray-300 dark:bg-gray-700'
+                key={cat}
+                onPress={() => setCategory(cat)}
+                className={`px-4 py-2 rounded-lg mr-2 mb-2 ${
+                  category === cat ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
                 }`}
               >
-                <Text
-                  className={`text-center font-semibold ${
-                    type === 'income' ? 'text-white' : 'text-gray-700 dark:text-gray-300'
-                  }`}
-                >
-                  Income
+                <Text className={`${category === cat ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}>
+                  {cat}
                 </Text>
               </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* Account Selection */}
+          <ThemedText variant="body" className="mb-2 font-medium">
+            Account
+          </ThemedText>
+          <View className="flex-row flex-wrap mb-4">
+            {accounts.map((acc) => (
               <TouchableOpacity
-                onPress={() => setType('expense')}
-                className={`flex-1 py-3 rounded-lg ${
-                  type === 'expense' ? 'bg-red-600' : 'bg-gray-300 dark:bg-gray-700'
+                key={acc.id}
+                onPress={() => setAccountId(acc.id)}
+                className={`px-4 py-2 rounded-lg mr-2 mb-2 flex-row items-center ${
+                  accountId === acc.id ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
                 }`}
               >
-                <Text
-                  className={`text-center font-semibold ${
-                    type === 'expense' ? 'text-white' : 'text-gray-700 dark:text-gray-300'
-                  }`}
-                >
-                  Expense
+                <View className="w-4 h-4 rounded-full mr-2" style={{ backgroundColor: acc.color }} />
+                <Text className={`${accountId === acc.id ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}>
+                  {acc.name}
                 </Text>
               </TouchableOpacity>
-            </View>
+            ))}
+          </View>
 
-            <Input
-              label="Amount"
-              value={amount}
-              onChangeText={setAmount}
-              keyboardType="numeric"
-              placeholder="0"
-            />
+          <Input
+            label="Note (Optional)"
+            value={note}
+            onChangeText={setNote}
+            placeholder="Add note..."
+            multiline
+            numberOfLines={3}
+          />
 
-            {/* Categories */}
-            <ThemedText variant="body" className="mb-2 font-medium">
-              Category
-            </ThemedText>
-            <View className="flex-row flex-wrap mb-4">
-              {categories.map((cat) => (
-                <TouchableOpacity
-                  key={cat}
-                  onPress={() => setCategory(cat)}
-                  className={`px-4 py-2 rounded-lg mr-2 mb-2 ${
-                    category === cat ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
-                  }`}
-                >
-                  <Text
-                    className={`${
-                      category === cat ? 'text-white' : 'text-gray-700 dark:text-gray-300'
-                    }`}
-                  >
-                    {cat}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            {/* Account Selection */}
-            <ThemedText variant="body" className="mb-2 font-medium">
-              Account
-            </ThemedText>
-            <View className="flex-row flex-wrap mb-4">
-              {accounts.map((acc) => (
-                <TouchableOpacity
-                  key={acc.id}
-                  onPress={() => setAccountId(acc.id)}
-                  className={`px-4 py-2 rounded-lg mr-2 mb-2 flex-row items-center ${
-                    accountId === acc.id ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
-                  }`}
-                >
-                  <View
-                    className="w-4 h-4 rounded-full mr-2"
-                    style={{ backgroundColor: acc.color }}
-                  />
-                  <Text
-                    className={`${
-                      accountId === acc.id ? 'text-white' : 'text-gray-700 dark:text-gray-300'
-                    }`}
-                  >
-                    {acc.name}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            <Input
-              label="Note (Optional)"
-              value={note}
-              onChangeText={setNote}
-              placeholder="Add note..."
-              multiline
-              numberOfLines={3}
-            />
-
-            <Button title="Save Transaction" onPress={handleSave} disabled={loading} />
-          </ScrollView>
-        </View>
+          <Button title="Save Transaction" onPress={handleSave} disabled={loading} />
+        </ScrollView>
       </View>
     </Modal>
   );
