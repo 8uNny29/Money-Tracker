@@ -176,12 +176,12 @@ eas update --branch preview --message "Fix UI bug"
 
 ## File Count Summary
 
-- **Source files:** 29 TypeScript/TSX files in `src/`
-- **App routes:** 15 files in `app/`
+- **Source files:** 30 TypeScript/TSX files in `src/`
+- **App routes:** 16 files in `app/`
 - **Total lines:** ~4,500 lines of code (excluding node_modules)
 - **Database tables:** 5 (fully utilized: 4, partial: 1 savings_targets)
 - **Repositories:** 5 with CRUD operations
-- **Screens:** 13 functional screens + 6 modals
+- **Screens:** 9 main routes + 6 modals = 15 total screens
 
 ---
 
