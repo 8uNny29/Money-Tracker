@@ -53,7 +53,7 @@ export default function CreateSavingsTargetScreen() {
   };
 
   return (
-    <Screen scroll scrollProps={{ contentContainerStyle: { padding: 16 } }}>
+    <Screen scroll scrollProps={{ contentContainerStyle: { padding: 16 } }} edges={['bottom']}>
       <ThemedText variant="title" className="mb-6">
         Create Savings Target
       </ThemedText>
