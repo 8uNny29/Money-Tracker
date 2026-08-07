@@ -36,7 +36,7 @@ export default function BudgetCalculatorScreen() {
   };
 
   return (
-    <Screen scroll scrollProps={{ contentContainerStyle: { padding: 16 } }}>
+    <Screen scroll scrollProps={{ contentContainerStyle: { padding: 16 } }} edges={['bottom']}>
       <ThemedText variant="title" className="mb-4">
         Budget Calculator
       </ThemedText>

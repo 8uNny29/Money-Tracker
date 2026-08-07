@@ -1,5 +1,6 @@
 import { View, FlatList, TouchableOpacity, Alert, Modal, Text, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { router } from 'expo-router';
 import { useSavingsTargetRepository } from '@/src/db/repositories/savingsTargetRepository';
 import type { SavingsTarget } from '@/src/db/schema';
@@ -29,9 +30,11 @@ export default function SavingsTargetsScreen() {
     }
   };
 
-  useEffect(() => {
-    loadTargets();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      loadTargets();
+    }, [])
+  );
 
   const handleDelete = async (id: string, name: string) => {
     Alert.alert('Delete Target', `Are you sure you want to delete "${name}"?`, [
@@ -145,7 +148,7 @@ export default function SavingsTargetsScreen() {
   }
 
   return (
-    <Screen className="p-4">
+    <Screen className="p-4" edges={['bottom']}>
       <ThemedText variant="title" className="mb-4">
         Savings Targets
       </ThemedText>
@@ -173,7 +176,7 @@ export default function SavingsTargetsScreen() {
 
       <Button
         title="Create Target"
-        onPress={() => router.push('/(tabs)/../targets/create' as any)}
+        onPress={() => router.push('/targets/create')}
         className="mt-4"
       />
 
