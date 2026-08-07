@@ -28,7 +28,8 @@ export function BarChartComponent({ data, maxValue, width }: BarChartProps) {
         endSpacing={leftover}
         roundedTop
         roundedBottom
-        hideRules
+        rulesColor="#D1D5DB"
+        rulesType="solid"
         xAxisThickness={0}
         yAxisThickness={0}
         yAxisTextStyle={{ color: '#9CA3AF', fontSize: 10 }}
