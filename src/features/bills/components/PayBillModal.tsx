@@ -1,4 +1,4 @@
-import { Modal, View, TouchableOpacity, Alert, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { Modal, View, TouchableOpacity, Alert, ScrollView, Keyboard } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState, useEffect } from 'react';
 import { ThemedText } from '@/src/components/ThemedText';
@@ -25,6 +25,7 @@ export function PayBillModal({ visible, bill, onClose, onSuccess }: PayBillModal
   const [category, setCategory] = useState('');
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   const insets = useSafeAreaInsets();
 
@@ -40,6 +41,20 @@ export function PayBillModal({ visible, bill, onClose, onSuccess }: PayBillModal
       setDate(new Date().toISOString().split('T')[0]);
     }
   }, [visible, bill]);
+
+  useEffect(() => {
+    const showListener = Keyboard.addListener('keyboardDidShow', (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+    });
+    const hideListener = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showListener.remove();
+      hideListener.remove();
+    };
+  }, []);
 
   const loadAccounts = async () => {
     try {
@@ -111,12 +126,8 @@ export function PayBillModal({ visible, bill, onClose, onSuccess }: PayBillModal
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        className="flex-1"
-      >
         <View className="flex-1 justify-end bg-black/50">
-          <View className="bg-white dark:bg-gray-900 rounded-t-3xl p-6 max-h-[85%]" style={{ paddingBottom: Math.max(insets.bottom, 24) }}>
+          <View className="bg-white dark:bg-gray-900 rounded-t-3xl p-6 max-h-[85%]" style={{ paddingBottom: Math.max(insets.bottom, 24) + keyboardHeight }}>
             <View className="flex-row justify-between items-center mb-4">
               <ThemedText variant="title">Bayar Tagihan</ThemedText>
               <TouchableOpacity onPress={onClose}>
@@ -132,7 +143,7 @@ export function PayBillModal({ visible, bill, onClose, onSuccess }: PayBillModal
                   {formatCurrency(bill.amount)}
                 </ThemedText>
                 <ThemedText variant="caption">
-                  Jatuh tempo: Tanggal {bill.dueDate} • {bill.frequency === 'monthly' ? 'Bulanan' : 'Tahunan'}
+                  Jatuh tempo: Tanggal {bill.dueDate} - {bill.frequency === 'monthly' ? 'Bulanan' : 'Tahunan'}
                 </ThemedText>
               </View>
 
@@ -206,7 +217,6 @@ export function PayBillModal({ visible, bill, onClose, onSuccess }: PayBillModal
             </View>
           </View>
         </View>
-      </KeyboardAvoidingView>
     </Modal>
   );
 }

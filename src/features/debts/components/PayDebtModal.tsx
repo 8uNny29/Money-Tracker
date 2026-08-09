@@ -1,4 +1,4 @@
-import { Modal, View, TouchableOpacity, Alert, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { Modal, View, TouchableOpacity, Alert, ScrollView, Keyboard } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState, useEffect } from 'react';
 import { ThemedText } from '@/src/components/ThemedText';
@@ -27,6 +27,7 @@ export function PayDebtModal({ visible, debt, onClose, onSuccess }: PayDebtModal
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
   const [remainingAmount, setRemainingAmount] = useState(0);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   const insets = useSafeAreaInsets();
 
@@ -45,6 +46,20 @@ export function PayDebtModal({ visible, debt, onClose, onSuccess }: PayDebtModal
       setDate(new Date().toISOString().split('T')[0]);
     }
   }, [visible, debt]);
+
+  useEffect(() => {
+    const showListener = Keyboard.addListener('keyboardDidShow', (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+    });
+    const hideListener = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showListener.remove();
+      hideListener.remove();
+    };
+  }, []);
 
   const loadAccounts = async () => {
     try {
@@ -130,12 +145,8 @@ export function PayDebtModal({ visible, debt, onClose, onSuccess }: PayDebtModal
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        className="flex-1"
-      >
         <View className="flex-1 justify-end bg-black/50">
-          <View className="bg-white dark:bg-gray-900 rounded-t-3xl p-6 max-h-[85%]" style={{ paddingBottom: Math.max(insets.bottom, 24) }}>
+          <View className="bg-white dark:bg-gray-900 rounded-t-3xl p-6 max-h-[85%]" style={{ paddingBottom: Math.max(insets.bottom, 24) + keyboardHeight }}>
             <View className="flex-row justify-between items-center mb-4">
               <ThemedText variant="title">
                 {debt.type === 'debt' ? 'Bayar Utang' : 'Terima Piutang'}
@@ -248,7 +259,6 @@ export function PayDebtModal({ visible, debt, onClose, onSuccess }: PayDebtModal
             </View>
           </View>
         </View>
-      </KeyboardAvoidingView>
     </Modal>
   );
 }
