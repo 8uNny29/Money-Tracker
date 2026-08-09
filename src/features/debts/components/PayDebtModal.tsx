@@ -1,4 +1,5 @@
-﻿import { Modal, View, TouchableOpacity, Alert, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { Modal, View, TouchableOpacity, Alert, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState, useEffect } from 'react';
 import { ThemedText } from '@/src/components/ThemedText';
 import { Button } from '@/src/components/Button';
@@ -26,6 +27,8 @@ export function PayDebtModal({ visible, debt, onClose, onSuccess }: PayDebtModal
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
   const [remainingAmount, setRemainingAmount] = useState(0);
+
+  const insets = useSafeAreaInsets();
 
   const accountRepo = useAccountRepository();
   const transactionRepo = useTransactionRepository();
@@ -132,7 +135,7 @@ export function PayDebtModal({ visible, debt, onClose, onSuccess }: PayDebtModal
         className="flex-1"
       >
         <View className="flex-1 justify-end bg-black/50">
-          <View className="bg-white dark:bg-gray-900 rounded-t-3xl p-6 max-h-[85%]">
+          <View className="bg-white dark:bg-gray-900 rounded-t-3xl p-6 max-h-[85%]" style={{ paddingBottom: Math.max(insets.bottom, 24) }}>
             <View className="flex-row justify-between items-center mb-4">
               <ThemedText variant="title">
                 {debt.type === 'debt' ? 'Bayar Utang' : 'Terima Piutang'}
@@ -142,7 +145,7 @@ export function PayDebtModal({ visible, debt, onClose, onSuccess }: PayDebtModal
               </TouchableOpacity>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               {/* Debt Info */}
               <View className={`p-4 rounded-lg mb-4 ${
                 debt.type === 'debt' ? 'bg-red-50 dark:bg-red-900/20' : 'bg-green-50 dark:bg-green-900/20'

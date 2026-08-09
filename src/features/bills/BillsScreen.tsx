@@ -1,4 +1,4 @@
-﻿import { View, FlatList, TouchableOpacity, Alert } from 'react-native';
+import { View, FlatList, TouchableOpacity, Alert } from 'react-native';
 import { useState, useEffect, useCallback } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { router } from 'expo-router';
@@ -110,7 +110,7 @@ export default function BillsScreen() {
         <TouchableOpacity onPress={() => handleTogglePaid(item)} className="mr-3">
           <View
             className={`w-6 h-6 rounded border-2 items-center justify-center ${
-              item.isPaid ? 'bg-green-600 border-green-600' : 'border-gray-400'
+              item.isPaid ? 'bg-green-600 border-green-600' : 'border-gray-400 dark:border-gray-600'
             }`}
           >
             {item.isPaid && <Feather name="check" size={16} color="white" />}
@@ -122,7 +122,7 @@ export default function BillsScreen() {
             {item.title}
           </ThemedText>
           <ThemedText variant="caption">
-            Due: Day {item.dueDate} • {item.frequency === 'monthly' ? 'Bulanan' : 'Tahunan'}
+            Due: Day {item.dueDate} â€¢ {item.frequency === 'monthly' ? 'Bulanan' : 'Tahunan'}
           </ThemedText>
           {item.isPaid && item.lastPaidDate && (
             <ThemedText variant="caption" className="text-green-600 dark:text-green-400">

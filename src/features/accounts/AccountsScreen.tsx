@@ -102,7 +102,7 @@ export default function AccountsScreen() {
       {accounts.length === 0 ? (
         <View className="flex-1 justify-center items-center">
           <Feather name="inbox" size={64} color="#9CA3AF" />
-          <ThemedText variant="subtitle" className="mt-4 text-gray-500">
+          <ThemedText variant="subtitle" className="mt-4 text-gray-500 dark:text-gray-400">
             No accounts yet
           </ThemedText>
           <ThemedText variant="caption" className="mt-2 text-center px-8">

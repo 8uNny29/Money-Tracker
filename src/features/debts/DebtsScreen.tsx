@@ -1,4 +1,4 @@
-﻿import { View, FlatList, TouchableOpacity, Alert } from 'react-native';
+import { View, FlatList, TouchableOpacity, Alert } from 'react-native';
 import { useState, useEffect, useCallback } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { router } from 'expo-router';
@@ -276,7 +276,7 @@ export default function DebtsScreen() {
           <View className="mt-3 pt-3 border-t border-gray-300 dark:border-gray-600">
             <ThemedText variant="subtitle" className="mb-2">Riwayat Pembayaran</ThemedText>
             {paymentHistory.length === 0 ? (
-              <ThemedText variant="caption" className="text-gray-500">Belum ada pembayaran</ThemedText>
+              <ThemedText variant="caption" className="text-gray-500 dark:text-gray-400">Belum ada pembayaran</ThemedText>
             ) : (
               paymentHistory.map((tx) => (
                 <View key={tx.id} className="flex-row justify-between items-center py-2 border-b border-gray-200 dark:border-gray-700">

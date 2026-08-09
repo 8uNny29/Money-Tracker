@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
 type BarChartProps = {
   data: Array<{
@@ -15,6 +16,10 @@ const BAR_WIDTH = 40;
 const SPACING = 30;
 
 export function BarChartComponent({ data, maxValue, width }: BarChartProps) {
+  const colorScheme = useColorScheme();
+  const rulesColor = colorScheme === 'dark' ? '#374151' : '#D1D5DB';
+  const yAxisTextColor = colorScheme === 'dark' ? '#6B7280' : '#9CA3AF';
+
   // Center 2 bars within available width without changing chart size
   const leftover = width ? Math.max(8, (width - (data.length * BAR_WIDTH + (data.length - 1) * SPACING)) / 2) : 8;
 
@@ -28,11 +33,11 @@ export function BarChartComponent({ data, maxValue, width }: BarChartProps) {
         endSpacing={leftover}
         roundedTop
         roundedBottom
-        rulesColor="#D1D5DB"
+        rulesColor={rulesColor}
         rulesType="solid"
         xAxisThickness={0}
         yAxisThickness={0}
-        yAxisTextStyle={{ color: '#9CA3AF', fontSize: 10 }}
+        yAxisTextStyle={{ color: yAxisTextColor, fontSize: 10 }}
         noOfSections={4}
         maxValue={maxValue}
         isAnimated

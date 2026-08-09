@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { PieChart } from 'react-native-gifted-charts';
 import { ThemedText } from '../ThemedText';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
 type DonutChartProps = {
   data: Array<{
@@ -13,6 +14,9 @@ type DonutChartProps = {
 };
 
 export function DonutChart({ data, centerLabel, centerValue }: DonutChartProps) {
+  const colorScheme = useColorScheme();
+  const innerCircleColor = colorScheme === 'dark' ? '#1F2937' : '#F9FAFB';
+
   return (
     <View className="items-center" style={{ overflow: 'hidden' }}>
       <View style={{ height: 200, justifyContent: 'center', alignItems: 'center' }}>
@@ -21,11 +25,11 @@ export function DonutChart({ data, centerLabel, centerValue }: DonutChartProps) 
           donut
           radius={90}
           innerRadius={60}
-          innerCircleColor="#F9FAFB"
+          innerCircleColor={innerCircleColor}
           centerLabelComponent={() => (
             <View className="items-center">
               {centerLabel && (
-                <ThemedText variant="caption" className="text-gray-400">
+                <ThemedText variant="caption" className="text-gray-400 dark:text-gray-500">
                   {centerLabel}
                 </ThemedText>
               )}

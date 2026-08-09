@@ -183,11 +183,11 @@ export default function EditAccountScreen() {
             className={`w-6 h-6 rounded border-2 mr-3 items-center justify-center ${
               isIncludedInNetWorth
                 ? 'bg-blue-600 border-blue-600'
-                : 'border-gray-400'
+                : 'border-gray-400 dark:border-gray-600'
             }`}
           >
             {isIncludedInNetWorth && (
-              <Text className="text-white text-xs">✓</Text>
+              <Text className="text-white text-xs">Ã¢Å“â€œ</Text>
             )}
           </View>
           <ThemedText variant="body">Include in Net Worth</ThemedText>

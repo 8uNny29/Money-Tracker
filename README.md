@@ -1,4 +1,4 @@
-﻿# Money Tracker
+# Money Tracker
 
 Aplikasi **personal money tracker** berbasis mobile, **100% offline / local-first**: semua data disimpan di device lewat SQLite, tanpa backend eksternal. Berisi fitur pencatatan transaksi, health score keuangan, tagihan, utang-piutang, target tabungan, dan kalkulator budget.
 
@@ -172,6 +172,12 @@ Detail: [PROJECT_SUMMARY.md](./PROJECT_SUMMARY.md).
 ---
 
 ## Changelog
+### v1.1.1 — 2026-08-09
+- **UI/UX Bug Fixes**
+  - Dark mode: chart components (DonutChart, BarChart) sekarang mengikuti tema sistem; inner circle donut & grid bar chart tidak lagi terang di dark mode
+  - Keyboard handling: kolom input tidak lagi tertutup keyboard di semua create/edit screens (Account, Bill, Debt, Target, Budget Calculator)
+  - Safe area Android: bottom sheet payment modal (Pay Bill, Pay Debt) sekarang memiliki padding bottom untuk navigation bar Android
+  - Border & text: semua elemen border dan text abu-abu sekarang memiliki varian dark mode yang konsisten
 
 ### v1.1.0 — 2026-08-09
 - **Integrasi Bills & Debts dengan Accounts + Transactions**

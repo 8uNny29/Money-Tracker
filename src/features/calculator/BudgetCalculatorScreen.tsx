@@ -36,7 +36,7 @@ export default function BudgetCalculatorScreen() {
   };
 
   return (
-    <Screen scroll scrollProps={{ contentContainerStyle: { padding: 16 } }} edges={['bottom']}>
+    <Screen scroll scrollProps={{ contentContainerStyle: { padding: 16 } }} edges={['bottom']} keyboardAvoiding>
       <ThemedText variant="title" className="mb-4">
         Budget Calculator
       </ThemedText>
@@ -147,7 +147,7 @@ export default function BudgetCalculatorScreen() {
         {!isValid && (
           <View className="flex-row items-center mt-2 bg-red-100 dark:bg-red-900/20 p-2 rounded">
             <Feather name="alert-circle" size={16} color="#DC2626" />
-            <ThemedText variant="caption" className="ml-2 text-red-600">
+            <ThemedText variant="caption" className="ml-2 text-red-600 dark:text-red-400">
               Total must equal 100%
             </ThemedText>
           </View>
@@ -165,7 +165,7 @@ export default function BudgetCalculatorScreen() {
             <ThemedText variant="caption" className="text-red-800 dark:text-red-300">
               Needs ({needs}%)
             </ThemedText>
-            <ThemedText variant="title" className="text-red-600 font-bold">
+            <ThemedText variant="title" className="text-red-600 dark:text-red-400 font-bold">
               {formatCurrency(allocation.needs)}
             </ThemedText>
           </View>
@@ -174,7 +174,7 @@ export default function BudgetCalculatorScreen() {
             <ThemedText variant="caption" className="text-yellow-800 dark:text-yellow-300">
               Wants ({wants}%)
             </ThemedText>
-            <ThemedText variant="title" className="text-yellow-600 font-bold">
+            <ThemedText variant="title" className="text-yellow-600 dark:text-yellow-400 font-bold">
               {formatCurrency(allocation.wants)}
             </ThemedText>
           </View>
@@ -183,7 +183,7 @@ export default function BudgetCalculatorScreen() {
             <ThemedText variant="caption" className="text-green-800 dark:text-green-300">
               Savings & Debt ({savings}%)
             </ThemedText>
-            <ThemedText variant="title" className="text-green-600 font-bold">
+            <ThemedText variant="title" className="text-green-600 dark:text-green-400 font-bold">
               {formatCurrency(allocation.savings)}
             </ThemedText>
           </View>

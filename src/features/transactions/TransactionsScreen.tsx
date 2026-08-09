@@ -1,4 +1,4 @@
-﻿import { View, FlatList, TouchableOpacity, Text, Alert } from 'react-native';
+import { View, FlatList, TouchableOpacity, Text, Alert } from 'react-native';
 import { useState, useEffect, useCallback } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
@@ -200,7 +200,7 @@ export default function TransactionsScreen() {
       {filteredTransactions.length === 0 ? (
         <View className="flex-1 justify-center items-center">
           <Feather name="file-text" size={64} color="#9CA3AF" />
-          <ThemedText variant="subtitle" className="mt-4 text-gray-500">
+          <ThemedText variant="subtitle" className="mt-4 text-gray-500 dark:text-gray-400">
             No transactions yet
           </ThemedText>
         </View>
