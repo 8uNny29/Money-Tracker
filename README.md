@@ -10,7 +10,7 @@ Semua nilai moneter diformat dalam **Rupiah (IDR)**. Dikembangkan dengan Expo SD
 
 ## [BASE] Status Proyek
 
-- **Version:** 1.0.0 — Phase 1–3 Selesai
+- **Version:** 1.1.0 — Bills & Debts Integration
 - **Package / App ID:** `com.bunny.moneytracker`
 - **Build:** distribusi internal arm64-v8a APK (EAS Build)
 - **Detail lengkap:** lihat [PROJECT_SUMMARY.md](./PROJECT_SUMMARY.md)
@@ -43,7 +43,7 @@ src/
 ├─ components/          # Reusable UI: Button, Input, Screen, ThemedText, charts/
 ├─ db/
 │  ├─ schema.ts         # SQL table definitions + TypeScript types
-│  ├─ client.ts         # Init SQLite (PRAGMA WAL, foreign keys)
+│  ├─ client.ts         # Init SQLite (PRAGMA WAL, foreign keys) + versioned migration
 │  └─ repositories/     # 5 repo: account, transaction, bill, debt, savingsTarget
 ├─ features/            # Modul per fitur (dashboard, transactions, accounts, bills,
 │   │                    #  debts, calculator, targets, export, tools)
@@ -69,12 +69,12 @@ Definisi lengkap + type di [`src/db/schema.ts`](./src/db/schema.ts).
 | Tabel | Isi inti |
 | --- | --- |
 | `accounts` | Multi-rekening: `cash`, `bank`, `e-wallet`, `investment` · type, balance, color, flag net worth |
-| `transactions` | Transaksi: `income`, `expense`, `transfer`, `adjustment` · amount, category, date, note, `accountId` FK |
-| `bills` | Tagihan rutin: `dueDate` (1–31), `frequency` monthly/yearly, `isPaid` |
-| `debts` | Utang/piutang: `type` (`debt`/`receivable`), amount, dueDate, `isSettled` |
+| `transactions` | Transaksi: `income`, `expense`, `transfer`, `adjustment` · amount, category, date, note, `accountId` FK, `billId` FK, `debtId` FK |
+| `bills` | Tagihan rutin: `dueDate` (1–31), `frequency` monthly/yearly, `isPaid`, `lastPaidDate` |
+| `debts` | Utang/piutang: `type` (`debt`/`receivable`), amount, dueDate, `isSettled`, `paidAmount` |
 | `savings_targets` | Target tabungan: `category` (`emergency_fund`/`purchase`/`investment`), progress |
 
-Relasi utama: `transactions.accountId` → `accounts.id`. Berkat `ON DELETE CASCADE` + SQLite foreign keys aktif.
+Relasi utama: `transactions.accountId` → `accounts.id`, `transactions.billId` → `bills.id`, `transactions.debtId` → `debts.id`. Berkat `ON DELETE CASCADE` / `ON DELETE SET NULL` + SQLite foreign keys aktif.
 
 ---
 
@@ -112,6 +112,7 @@ Implementasi formula di [`src/utils/calculations.ts`](./src/utils/calculations.t
 | 1 · Core Foundation | SQLite + TypeScript strict, multi-account, Quick Add transaksi, riwayat transaksi, auto-balance |
 | 2 · Kesehatan Keuangan | Health Score, metrik **Savings Rate**, **Emergency Fund Runway**, **Debt Service Ratio**, chart bar + donut, Net Worth, tagihan & utang/piutang |
 | 3 · Advanced Tools | Kalkulator Budget 50/30/20, Savings Targets, Export CSV / JSON backup / PDF, tab Tools hub |
+| 4 · Integration | **Bills & Debts terintegrasi dengan Accounts + Transactions**: pembayaran otomatis tercatat, angsuran bertahap, auto-reset tagihan, badge transaksi |
 
 Detail lengkap tiap fitur: [PROJECT_SUMMARY.md](./PROJECT_SUMMARY.md).
 
@@ -171,6 +172,25 @@ Detail: [PROJECT_SUMMARY.md](./PROJECT_SUMMARY.md).
 ---
 
 ## Changelog
+
+### v1.1.0 — 2026-08-09
+- **Integrasi Bills & Debts dengan Accounts + Transactions**
+  - Pembayaran tagihan/utang otomatis membuat transaksi expense/income
+  - Saldo akun otomatis ter-update saat bayar/terima piutang
+  - Modal konfirmasi pembayaran: pilih akun, tanggal, kategori editable, warning saldo kurang
+  - Angsuran bertahap untuk utang/piutang (bayar sebagian, progress bar, auto-settled saat lunas)
+  - Riwayat pembayaran per debt dengan undo per transaksi
+  - Auto-reset tagihan bulanan/tahunan ke periode berikutnya
+  - Badge transaksi: `Tagihan` (biru), `Utang` (merah), `Piutang` (hijau)
+  - Undo payment: uncheck bill/debt → batalkan transaksi → saldo pulih otomatis
+  - Debt lunas tetap tampil di list dengan badge `Lunas` dan opsi uncheck untuk reset semua pembayaran
+- **Database Migration System**
+  - Versioned migration via `PRAGMA user_version` (v1 → v2)
+  - Schema changes: `transactions.billId`, `transactions.debtId`, `bills.lastPaidDate`, `debts.paidAmount`
+  - Data lama aman saat upgrade
+- **Bug Fixes**
+  - Fix UI filter transaksi: hapus baris chip horizontal yang melebar, kembalikan segmented control bawaan
+  - Fix debt lunas hilang dari list: semua tab sekarang menampilkan debt lunas dengan visual muted
 
 ### v1.0.0 — 2026-08-08
 - Versi README pertama yang menggantikan template Expo starter.
