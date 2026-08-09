@@ -1,4 +1,4 @@
-import { generateUUID } from '@/src/utils/uuid';
+﻿import { generateUUID } from '@/src/utils/uuid';
 import { useSQLiteContext } from 'expo-sqlite';
 import type { Transaction } from '../schema';
 
@@ -30,14 +30,41 @@ export function useTransactionRepository() {
     );
   };
 
+  const getLinkedTransactions = async (filter: 'bill' | 'debt' | 'manual'): Promise<Transaction[]> => {
+    if (filter === 'bill') {
+      return await db.getAllAsync<Transaction>(
+        'SELECT * FROM transactions WHERE billId IS NOT NULL ORDER BY date DESC'
+      );
+    } else if (filter === 'debt') {
+      return await db.getAllAsync<Transaction>(
+        'SELECT * FROM transactions WHERE debtId IS NOT NULL ORDER BY date DESC'
+      );
+    } else {
+      return await db.getAllAsync<Transaction>(
+        'SELECT * FROM transactions WHERE billId IS NULL AND debtId IS NULL ORDER BY date DESC'
+      );
+    }
+  };
+
   const createTransaction = async (transaction: Omit<Transaction, 'id'>): Promise<string> => {
     const id = generateUUID();
     
     await db.withTransactionAsync(async () => {
       // Insert transaction
       await db.runAsync(
-        'INSERT INTO transactions (id, accountId, amount, type, category, date, note, receiptImagePath) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        [id, transaction.accountId, transaction.amount, transaction.type, transaction.category, transaction.date, transaction.note || '', transaction.receiptImagePath || null]
+        'INSERT INTO transactions (id, accountId, amount, type, category, date, note, receiptImagePath, billId, debtId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+          id,
+          transaction.accountId,
+          transaction.amount,
+          transaction.type,
+          transaction.category,
+          transaction.date,
+          transaction.note || '',
+          transaction.receiptImagePath || null,
+          transaction.billId || null,
+          transaction.debtId || null,
+        ]
       );
       
       // Update account balance
@@ -93,6 +120,7 @@ export function useTransactionRepository() {
     getTransactionsByAccount,
     getTransactionsByDateRange,
     getTransactionsByType,
+    getLinkedTransactions,
     createTransaction,
     deleteTransaction,
     getTotalByType,

@@ -1,14 +1,16 @@
-import { View, FlatList, TouchableOpacity, Alert } from 'react-native';
+﻿import { View, FlatList, TouchableOpacity, Alert } from 'react-native';
 import { useState, useEffect, useCallback } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { router } from 'expo-router';
 import { useDebtRepository } from '@/src/db/repositories/debtRepository';
+import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
 import type { Debt } from '@/src/db/schema';
 import { Screen } from '@/src/components/Screen';
 import { ThemedText } from '@/src/components/ThemedText';
 import { Button } from '@/src/components/Button';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { Feather } from '@expo/vector-icons';
+import { PayDebtModal } from './components/PayDebtModal';
 
 export default function DebtsScreen() {
   const [debts, setDebts] = useState<Debt[]>([]);
@@ -16,22 +18,27 @@ export default function DebtsScreen() {
   const [loading, setLoading] = useState(true);
   const [totalDebt, setTotalDebt] = useState(0);
   const [totalReceivable, setTotalReceivable] = useState(0);
+  const [selectedDebt, setSelectedDebt] = useState<Debt | null>(null);
+  const [payModalVisible, setPayModalVisible] = useState(false);
+  const [expandedDebtId, setExpandedDebtId] = useState<string | null>(null);
+  const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
 
-  const repo = useDebtRepository();
+  const debtRepo = useDebtRepository();
+  const transactionRepo = useTransactionRepository();
 
   const loadDebts = async () => {
     try {
       let data: Debt[];
       if (filter === 'all') {
-        data = await repo.getActiveDebts();
+        data = await debtRepo.getActiveDebts();
       } else {
-        data = await repo.getDebtsByType(filter);
+        data = await debtRepo.getDebtsByType(filter);
       }
       setDebts(data);
 
       const [debt, receivable] = await Promise.all([
-        repo.getTotalByType('debt'),
-        repo.getTotalByType('receivable'),
+        debtRepo.getTotalByType('debt'),
+        debtRepo.getTotalByType('receivable'),
       ]);
       setTotalDebt(debt);
       setTotalReceivable(receivable);
@@ -49,13 +56,53 @@ export default function DebtsScreen() {
     }, [filter])
   );
 
-  const handleToggleSettled = async (id: string) => {
-    try {
-      await repo.toggleSettledStatus(id);
-      loadDebts();
-    } catch (error) {
-      Alert.alert('Error', 'Failed to update debt status');
+  const handlePayPress = (debt: Debt) => {
+    setSelectedDebt(debt);
+    setPayModalVisible(true);
+  };
+
+  const handleToggleExpand = async (debtId: string) => {
+    if (expandedDebtId === debtId) {
+      setExpandedDebtId(null);
+      setPaymentHistory([]);
+    } else {
+      setExpandedDebtId(debtId);
+      try {
+        const history = await debtRepo.getPaymentTransactions(debtId);
+        setPaymentHistory(history);
+      } catch (error) {
+        console.error('Failed to load payment history:', error);
+      }
     }
+  };
+
+  const handleUndoPayment = async (transactionId: string, amount: number, debtId: string) => {
+    Alert.alert(
+      'Batalkan Pembayaran',
+      `Batalkan pembayaran ${formatCurrency(amount)}? Saldo akun akan dikembalikan.`,
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Batalkan',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              // Delete transaction (will auto-reverse balance)
+              await transactionRepo.deleteTransaction(transactionId);
+              
+              // Remove payment from debt
+              await debtRepo.removePayment(debtId, amount);
+              
+              loadDebts();
+              handleToggleExpand(debtId); // Refresh history
+            } catch (error) {
+              console.error('Failed to undo payment:', error);
+              Alert.alert('Error', 'Gagal membatalkan pembayaran');
+            }
+          },
+        },
+      ]
+    );
   };
 
   const handleDelete = async (id: string, personName: string) => {
@@ -66,7 +113,7 @@ export default function DebtsScreen() {
         style: 'destructive',
         onPress: async () => {
           try {
-            await repo.deleteDebt(id);
+            await debtRepo.deleteDebt(id);
             loadDebts();
           } catch (error) {
             Alert.alert('Error', 'Failed to delete debt');
@@ -76,62 +123,133 @@ export default function DebtsScreen() {
     ]);
   };
 
-  const renderDebt = ({ item }: { item: Debt }) => (
-    <View
-      className={`p-4 rounded-lg mb-3 flex-row items-center ${
-        item.type === 'debt' ? 'bg-red-50 dark:bg-red-900/20' : 'bg-green-50 dark:bg-green-900/20'
-      }`}
-    >
-      <TouchableOpacity onPress={() => handleToggleSettled(item.id)} className="mr-3">
-        <View
-          className={`w-6 h-6 rounded border-2 items-center justify-center ${
-            item.isSettled
-              ? 'bg-green-600 border-green-600'
-              : item.type === 'debt'
-              ? 'border-red-600'
-              : 'border-green-600'
-          }`}
-        >
-          {item.isSettled && <Feather name="check" size={16} color="white" />}
-        </View>
-      </TouchableOpacity>
+  const renderDebt = ({ item }: { item: Debt }) => {
+    const remaining = item.amount - item.paidAmount;
+    const isExpanded = expandedDebtId === item.id;
 
-      <View className="flex-1">
-        <View className="flex-row items-center mb-1">
-          <ThemedText variant="subtitle" className={item.isSettled ? 'line-through opacity-50' : ''}>
-            {item.personName}
-          </ThemedText>
-          <View
-            className={`ml-2 px-2 py-1 rounded ${
-              item.type === 'debt' ? 'bg-red-600' : 'bg-green-600'
-            }`}
-          >
-            <ThemedText variant="caption" className="text-white text-xs">
-              {item.type === 'debt' ? 'Utang' : 'Piutang'}
-            </ThemedText>
+    return (
+      <View
+        className={`p-4 rounded-lg mb-3 ${
+          item.type === 'debt' ? 'bg-red-50 dark:bg-red-900/20' : 'bg-green-50 dark:bg-green-900/20'
+        }`}
+      >
+        <TouchableOpacity onPress={() => handleToggleExpand(item.id)}>
+          <View className="flex-row items-center mb-2">
+            <View
+              className={`w-6 h-6 rounded border-2 items-center justify-center mr-3 ${
+                item.isSettled
+                  ? 'bg-green-600 border-green-600'
+                  : item.type === 'debt'
+                  ? 'border-red-600'
+                  : 'border-green-600'
+              }`}
+            >
+              {item.isSettled && <Feather name="check" size={16} color="white" />}
+            </View>
+
+            <View className="flex-1">
+              <View className="flex-row items-center mb-1">
+                <ThemedText variant="subtitle" className={item.isSettled ? 'line-through opacity-50' : ''}>
+                  {item.personName}
+                </ThemedText>
+                <View
+                  className={`ml-2 px-2 py-1 rounded ${
+                    item.type === 'debt' ? 'bg-red-600' : 'bg-green-600'
+                  }`}
+                >
+                  <ThemedText variant="caption" className="text-white text-xs">
+                    {item.type === 'debt' ? 'Utang' : 'Piutang'}
+                  </ThemedText>
+                </View>
+              </View>
+              <ThemedText variant="caption">Due: {formatDate(item.dueDate)}</ThemedText>
+              {item.notes && (
+                <ThemedText variant="caption" className="italic mt-1">
+                  {item.notes}
+                </ThemedText>
+              )}
+            </View>
+
+            <View className="items-end">
+              <TouchableOpacity onPress={() => handleDelete(item.id, item.personName)} className="p-2">
+                <Feather name="trash-2" size={18} color="#EF4444" />
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
-        <ThemedText variant="caption">Due: {formatDate(item.dueDate)}</ThemedText>
-        {item.notes && (
-          <ThemedText variant="caption" className="italic mt-1">
-            {item.notes}
-          </ThemedText>
-        )}
-        <ThemedText
-          variant="body"
-          className={`font-bold mt-1 ${
-            item.type === 'debt' ? 'text-red-600' : 'text-green-600'
-          }`}
-        >
-          {formatCurrency(item.amount)}
-        </ThemedText>
-      </View>
 
-      <TouchableOpacity onPress={() => handleDelete(item.id, item.personName)} className="p-2">
-        <Feather name="trash-2" size={18} color="#EF4444" />
-      </TouchableOpacity>
-    </View>
-  );
+          {/* Amount Info */}
+          <View className="mt-2 mb-2">
+            <View className="flex-row justify-between">
+              <ThemedText variant="caption">Total:</ThemedText>
+              <ThemedText variant="caption">{formatCurrency(item.amount)}</ThemedText>
+            </View>
+            {item.paidAmount > 0 && (
+              <>
+                <View className="flex-row justify-between">
+                  <ThemedText variant="caption">Sudah dibayar:</ThemedText>
+                  <ThemedText variant="caption" className="text-green-600 dark:text-green-400">
+                    {formatCurrency(item.paidAmount)}
+                  </ThemedText>
+                </View>
+                <View className="flex-row justify-between mt-1">
+                  <ThemedText variant="body" className="font-bold">Sisa:</ThemedText>
+                  <ThemedText variant="body" className="font-bold">
+                    {formatCurrency(remaining)}
+                  </ThemedText>
+                </View>
+              </>
+            )}
+            {item.paidAmount === 0 && (
+              <ThemedText variant="body" className="font-bold mt-1">
+                {formatCurrency(item.amount)}
+              </ThemedText>
+            )}
+          </View>
+
+          {/* Progress Bar */}
+          {item.paidAmount > 0 && (
+            <View className="bg-gray-200 dark:bg-gray-700 h-2 rounded-full mb-2">
+              <View
+                className="bg-green-600 h-2 rounded-full"
+                style={{ width: `${Math.min((item.paidAmount / item.amount) * 100, 100)}%` }}
+              />
+            </View>
+          )}
+        </TouchableOpacity>
+
+        {/* Payment History (Expanded) */}
+        {isExpanded && (
+          <View className="mt-3 pt-3 border-t border-gray-300 dark:border-gray-600">
+            <ThemedText variant="subtitle" className="mb-2">Riwayat Pembayaran</ThemedText>
+            {paymentHistory.length === 0 ? (
+              <ThemedText variant="caption" className="text-gray-500">Belum ada pembayaran</ThemedText>
+            ) : (
+              paymentHistory.map((tx) => (
+                <View key={tx.id} className="flex-row justify-between items-center py-2 border-b border-gray-200 dark:border-gray-700">
+                  <View className="flex-1">
+                    <ThemedText variant="body">{formatCurrency(tx.amount)}</ThemedText>
+                    <ThemedText variant="caption">{formatDate(tx.date)}</ThemedText>
+                  </View>
+                  <TouchableOpacity onPress={() => handleUndoPayment(tx.id, tx.amount, item.id)}>
+                    <Feather name="x-circle" size={20} color="#EF4444" />
+                  </TouchableOpacity>
+                </View>
+              ))
+            )}
+          </View>
+        )}
+
+        {/* Pay Button */}
+        {!item.isSettled && (
+          <Button
+            title={item.paidAmount > 0 ? 'Bayar Lagi' : 'Bayar'}
+            onPress={() => handlePayPress(item)}
+            style={{ marginTop: 8 }}
+          />
+        )}
+      </View>
+    );
+  };
 
   if (loading) {
     return (
@@ -144,24 +262,20 @@ export default function DebtsScreen() {
   return (
     <Screen className="p-4">
       <ThemedText variant="title" className="mb-4">
-        Utang - Piutang
+        Utang & Piutang
       </ThemedText>
 
       {/* Summary */}
-      <View className="flex-row mb-4">
-        <View className="flex-1 bg-red-100 dark:bg-red-900/30 p-4 rounded-lg mr-2">
-          <ThemedText variant="caption" className="text-red-800 dark:text-red-300 mb-1">
-            Total Utang
-          </ThemedText>
-          <ThemedText variant="subtitle" className="text-red-600 font-bold">
+      <View className="flex-row gap-2 mb-4">
+        <View className="flex-1 bg-red-100 dark:bg-red-900/30 p-3 rounded-lg">
+          <ThemedText variant="caption">Total Utang</ThemedText>
+          <ThemedText variant="body" className="font-bold text-red-600 dark:text-red-400">
             {formatCurrency(totalDebt)}
           </ThemedText>
         </View>
-        <View className="flex-1 bg-green-100 dark:bg-green-900/30 p-4 rounded-lg ml-2">
-          <ThemedText variant="caption" className="text-green-800 dark:text-green-300 mb-1">
-            Total Piutang
-          </ThemedText>
-          <ThemedText variant="subtitle" className="text-green-600 font-bold">
+        <View className="flex-1 bg-green-100 dark:bg-green-900/30 p-3 rounded-lg">
+          <ThemedText variant="caption">Total Piutang</ThemedText>
+          <ThemedText variant="body" className="font-bold text-green-600 dark:text-green-400">
             {formatCurrency(totalReceivable)}
           </ThemedText>
         </View>
@@ -169,43 +283,83 @@ export default function DebtsScreen() {
 
       {/* Filter */}
       <View className="flex-row mb-4">
-        {(['all', 'debt', 'receivable'] as const).map((f) => (
-          <TouchableOpacity
-            key={f}
-            onPress={() => setFilter(f)}
-            className={`flex-1 py-2 rounded-lg mx-1 ${
-              filter === f ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
-            }`}
+        <TouchableOpacity
+          onPress={() => setFilter('all')}
+          className={`flex-1 py-2 rounded-lg mr-2 ${
+            filter === 'all' ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
+          }`}
+        >
+          <ThemedText
+            variant="body"
+            className={`text-center ${filter === 'all' ? 'text-white' : ''}`}
           >
-            <ThemedText
-              variant="caption"
-              className={`text-center capitalize ${filter === f ? 'text-white' : ''}`}
-            >
-              {f === 'all' ? 'All' : f === 'debt' ? 'Utang' : 'Piutang'}
-            </ThemedText>
-          </TouchableOpacity>
-        ))}
+            Semua
+          </ThemedText>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => setFilter('debt')}
+          className={`flex-1 py-2 rounded-lg mr-2 ${
+            filter === 'debt' ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
+          }`}
+        >
+          <ThemedText
+            variant="body"
+            className={`text-center ${filter === 'debt' ? 'text-white' : ''}`}
+          >
+            Utang
+          </ThemedText>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => setFilter('receivable')}
+          className={`flex-1 py-2 rounded-lg ${
+            filter === 'receivable' ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
+          }`}
+        >
+          <ThemedText
+            variant="body"
+            className={`text-center ${filter === 'receivable' ? 'text-white' : ''}`}
+          >
+            Piutang
+          </ThemedText>
+        </TouchableOpacity>
       </View>
 
+      {/* Debts List */}
       {debts.length === 0 ? (
         <View className="flex-1 justify-center items-center">
-          <Feather name="dollar-sign" size={64} color="#9CA3AF" />
-          <ThemedText variant="subtitle" className="mt-4 text-gray-500">
-            No debts/receivables
+          <Feather name="file-text" size={48} color="#9CA3AF" />
+          <ThemedText variant="body" className="text-gray-500 mt-4">
+            Tidak ada {filter === 'debt' ? 'utang' : filter === 'receivable' ? 'piutang' : 'data'}
           </ThemedText>
         </View>
       ) : (
         <FlatList
           data={debts}
           renderItem={renderDebt}
-          keyExtractor={(item) => item.id}
-          showsVerticalScrollIndicator={false}
+          keyExtractor={item => item.id}
           contentContainerStyle={{ paddingBottom: 80 }}
-          className="flex-1"
         />
       )}
 
-      <Button title="Add Debt/Receivable" onPress={() => router.push('/debts/create')} className="mt-4" />
+      {/* FAB */}
+      <TouchableOpacity
+        onPress={() => router.push('/debts/create')}
+        className="absolute bottom-6 right-6 bg-blue-600 w-14 h-14 rounded-full items-center justify-center shadow-lg"
+        style={{ elevation: 5 }}
+      >
+        <Feather name="plus" size={24} color="white" />
+      </TouchableOpacity>
+
+      {/* Payment Modal */}
+      <PayDebtModal
+        visible={payModalVisible}
+        debt={selectedDebt}
+        onClose={() => {
+          setPayModalVisible(false);
+          setSelectedDebt(null);
+        }}
+        onSuccess={loadDebts}
+      />
     </Screen>
   );
 }

@@ -1,4 +1,4 @@
-// Database Table Schemas & TypeScript Types
+﻿// Database Table Schemas & TypeScript Types
 
 export interface Account {
   id: string;
@@ -18,6 +18,8 @@ export interface Transaction {
   date: string; // ISO string
   note: string;
   receiptImagePath?: string;
+  billId?: string; // Link to bills table
+  debtId?: string; // Link to debts table
 }
 
 export interface Bill {
@@ -28,6 +30,7 @@ export interface Bill {
   frequency: 'monthly' | 'yearly';
   isPaid: number;
   category: string;
+  lastPaidDate?: string; // ISO string, tracks last payment date for auto-reset
 }
 
 export interface Debt {
@@ -38,6 +41,7 @@ export interface Debt {
   dueDate: string;
   isSettled: number;
   notes: string;
+  paidAmount: number; // Tracks installment payments, auto-settled when paidAmount >= amount
 }
 
 export interface SavingsTarget {
@@ -69,7 +73,11 @@ export const SQL_CREATE_TABLES = `
     date TEXT NOT NULL,
     note TEXT,
     receiptImagePath TEXT,
-    FOREIGN KEY (accountId) REFERENCES accounts(id) ON DELETE CASCADE
+    billId TEXT,
+    debtId TEXT,
+    FOREIGN KEY (accountId) REFERENCES accounts(id) ON DELETE CASCADE,
+    FOREIGN KEY (billId) REFERENCES bills(id) ON DELETE SET NULL,
+    FOREIGN KEY (debtId) REFERENCES debts(id) ON DELETE SET NULL
   );
 
   CREATE TABLE IF NOT EXISTS bills (
@@ -79,7 +87,8 @@ export const SQL_CREATE_TABLES = `
     dueDate INTEGER NOT NULL CHECK(dueDate >= 1 AND dueDate <= 31),
     frequency TEXT NOT NULL CHECK(frequency IN ('monthly', 'yearly')),
     isPaid INTEGER NOT NULL DEFAULT 0,
-    category TEXT NOT NULL
+    category TEXT NOT NULL,
+    lastPaidDate TEXT
   );
 
   CREATE TABLE IF NOT EXISTS debts (
@@ -89,7 +98,8 @@ export const SQL_CREATE_TABLES = `
     amount REAL NOT NULL,
     dueDate TEXT NOT NULL,
     isSettled INTEGER NOT NULL DEFAULT 0,
-    notes TEXT
+    notes TEXT,
+    paidAmount REAL NOT NULL DEFAULT 0
   );
 
   CREATE TABLE IF NOT EXISTS savings_targets (

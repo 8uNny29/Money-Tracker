@@ -1,4 +1,4 @@
-import { generateUUID } from '@/src/utils/uuid';
+﻿import { generateUUID } from '@/src/utils/uuid';
 import { useSQLiteContext } from 'expo-sqlite';
 import type { Debt } from '../schema';
 
@@ -23,8 +23,8 @@ export function useDebtRepository() {
   const createDebt = async (debt: Omit<Debt, 'id'>): Promise<string> => {
     const id = generateUUID();
     await db.runAsync(
-      'INSERT INTO debts (id, personName, type, amount, dueDate, isSettled, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [id, debt.personName, debt.type, debt.amount, debt.dueDate, debt.isSettled, debt.notes]
+      'INSERT INTO debts (id, personName, type, amount, dueDate, isSettled, notes, paidAmount) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [id, debt.personName, debt.type, debt.amount, debt.dueDate, debt.isSettled, debt.notes, debt.paidAmount || 0]
     );
     return id;
   };
@@ -48,12 +48,51 @@ export function useDebtRepository() {
     await db.runAsync('UPDATE debts SET isSettled = NOT isSettled WHERE id = ?', [id]);
   };
 
+  const addPayment = async (id: string, paymentAmount: number): Promise<void> => {
+    const debt = await db.getFirstAsync<Debt>('SELECT * FROM debts WHERE id = ?', [id]);
+    if (!debt) throw new Error('Debt not found');
+
+    const newPaidAmount = debt.paidAmount + paymentAmount;
+    const isSettled = newPaidAmount >= debt.amount ? 1 : 0;
+
+    await db.runAsync(
+      'UPDATE debts SET paidAmount = ?, isSettled = ? WHERE id = ?',
+      [newPaidAmount, isSettled, id]
+    );
+  };
+
+  const removePayment = async (id: string, paymentAmount: number): Promise<void> => {
+    const debt = await db.getFirstAsync<Debt>('SELECT * FROM debts WHERE id = ?', [id]);
+    if (!debt) throw new Error('Debt not found');
+
+    const newPaidAmount = Math.max(0, debt.paidAmount - paymentAmount);
+    const isSettled = newPaidAmount >= debt.amount ? 1 : 0;
+
+    await db.runAsync(
+      'UPDATE debts SET paidAmount = ?, isSettled = ? WHERE id = ?',
+      [newPaidAmount, isSettled, id]
+    );
+  };
+
+  const getRemainingAmount = async (id: string): Promise<number> => {
+    const debt = await db.getFirstAsync<Debt>('SELECT amount, paidAmount FROM debts WHERE id = ?', [id]);
+    if (!debt) return 0;
+    return Math.max(0, debt.amount - debt.paidAmount);
+  };
+
   const getTotalByType = async (type: 'debt' | 'receivable'): Promise<number> => {
     const result = await db.getFirstAsync<{ total: number }>(
-      'SELECT COALESCE(SUM(amount), 0) as total FROM debts WHERE type = ? AND isSettled = 0',
+      'SELECT COALESCE(SUM(amount - paidAmount), 0) as total FROM debts WHERE type = ? AND isSettled = 0',
       [type]
     );
     return result?.total || 0;
+  };
+
+  const getPaymentTransactions = async (debtId: string): Promise<any[]> => {
+    return await db.getAllAsync(
+      'SELECT * FROM transactions WHERE debtId = ? ORDER BY date DESC',
+      [debtId]
+    );
   };
 
   return {
@@ -64,6 +103,10 @@ export function useDebtRepository() {
     updateDebt,
     deleteDebt,
     toggleSettledStatus,
+    addPayment,
+    removePayment,
+    getRemainingAmount,
     getTotalByType,
+    getPaymentTransactions,
   };
 }

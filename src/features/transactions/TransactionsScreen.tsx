@@ -1,4 +1,4 @@
-import { View, FlatList, TouchableOpacity, Text, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+﻿import { View, FlatList, TouchableOpacity, Text, Alert, ScrollView } from 'react-native';
 import { useState, useEffect, useCallback } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
@@ -10,10 +10,14 @@ import { formatCurrency, formatDate, groupTransactionsByDate, getMonthStartISO, 
 import { QuickAddModal } from './QuickAddModal';
 import { Feather } from '@expo/vector-icons';
 
+type FilterType = 'all' | 'income' | 'expense';
+type SourceFilterType = 'all' | 'manual' | 'bill' | 'debt';
+
 export default function TransactionsScreen() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
-  const [filter, setFilter] = useState<'all' | 'income' | 'expense'>('all');
+  const [filter, setFilter] = useState<FilterType>('all');
+  const [sourceFilter, setSourceFilter] = useState<SourceFilterType>('all');
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [totalIncome, setTotalIncome] = useState(0);
@@ -24,11 +28,24 @@ export default function TransactionsScreen() {
 
   const loadData = async () => {
     try {
-      const [txData, accData] = await Promise.all([
-        txRepo.getTransactionsByDateRange(getMonthStartISO(), getMonthEndISO()),
-        accRepo.getAllAccounts(),
-      ]);
+      let txData: Transaction[];
+      
+      if (sourceFilter === 'all') {
+        txData = await txRepo.getTransactionsByDateRange(getMonthStartISO(), getMonthEndISO());
+      } else {
+        const allTx = await txRepo.getTransactionsByDateRange(getMonthStartISO(), getMonthEndISO());
+        if (sourceFilter === 'manual') {
+          txData = allTx.filter(tx => !tx.billId && !tx.debtId);
+        } else if (sourceFilter === 'bill') {
+          txData = allTx.filter(tx => tx.billId);
+        } else {
+          txData = allTx.filter(tx => tx.debtId);
+        }
+      }
+
       setTransactions(txData);
+      
+      const accData = await accRepo.getAllAccounts();
       setAccounts(accData);
 
       const income = await txRepo.getTotalByType('income', getMonthStartISO(), getMonthEndISO());
@@ -46,10 +63,19 @@ export default function TransactionsScreen() {
   useFocusEffect(
     useCallback(() => {
       loadData();
-    }, [])
+    }, [sourceFilter])
   );
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: string, tx: Transaction) => {
+    if (tx.billId || tx.debtId) {
+      Alert.alert(
+        'Tidak Bisa Dihapus',
+        'Transaksi ini terhubung dengan tagihan/utang. Batalkan pembayaran dari halaman Bills/Debts.',
+        [{ text: 'OK' }]
+      );
+      return;
+    }
+
     Alert.alert(
       'Delete Transaction',
       'Are you sure? This will also update account balance.',
@@ -78,8 +104,19 @@ export default function TransactionsScreen() {
 
   const groupedTransactions = groupTransactionsByDate(filteredTransactions);
 
+  const getBadgeInfo = (tx: Transaction) => {
+    if (tx.billId) {
+      return { label: 'Tagihan', color: 'bg-blue-600' };
+    } else if (tx.debtId) {
+      return { label: tx.type === 'expense' ? 'Utang' : 'Piutang', color: tx.type === 'expense' ? 'bg-red-600' : 'bg-green-600' };
+    }
+    return null;
+  };
+
   const renderTransaction = ({ item }: { item: Transaction }) => {
     const account = accounts.find((a) => a.id === item.accountId);
+    const badge = getBadgeInfo(item);
+
     return (
       <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-2 flex-row items-center">
         <View
@@ -87,7 +124,16 @@ export default function TransactionsScreen() {
           style={{ backgroundColor: account?.color || '#6B7280' }}
         />
         <View className="flex-1">
-          <ThemedText variant="subtitle">{item.category}</ThemedText>
+          <View className="flex-row items-center gap-2">
+            <ThemedText variant="subtitle">{item.category}</ThemedText>
+            {badge && (
+              <View className={`px-2 py-0.5 rounded ${badge.color}`}>
+                <ThemedText variant="caption" className="text-white text-xs">
+                  {badge.label}
+                </ThemedText>
+              </View>
+            )}
+          </View>
           <ThemedText variant="caption">{account?.name}</ThemedText>
           {item.note && (
             <ThemedText variant="caption" className="italic">
@@ -103,7 +149,7 @@ export default function TransactionsScreen() {
             {item.type === 'income' ? '+' : item.type === 'expense' ? '-' : '±'}{formatCurrency(item.amount)}
           </ThemedText>
         </View>
-        <TouchableOpacity onPress={() => handleDelete(item.id)} className="ml-3 p-2">
+        <TouchableOpacity onPress={() => handleDelete(item.id, item)} className="ml-3 p-2">
           <Feather name="trash-2" size={18} color="#EF4444" />
         </TouchableOpacity>
       </View>
@@ -145,8 +191,8 @@ export default function TransactionsScreen() {
         </View>
       </View>
 
-      {/* Filter */}
-      <View className="flex-row mb-4">
+      {/* Type Filter */}
+      <View className="flex-row mb-3">
         {(['all', 'income', 'expense'] as const).map((f) => (
           <TouchableOpacity
             key={f}
@@ -165,6 +211,29 @@ export default function TransactionsScreen() {
           </TouchableOpacity>
         ))}
       </View>
+
+      {/* Source Filter */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-4">
+        <View className="flex-row gap-2">
+          {(['all', 'manual', 'bill', 'debt'] as const).map((f) => (
+            <TouchableOpacity
+              key={f}
+              onPress={() => setSourceFilter(f)}
+              className={`px-3 py-1.5 rounded-full ${
+                sourceFilter === f ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-700'
+              }`}
+            >
+              <Text
+                className={`text-sm ${
+                  sourceFilter === f ? 'text-white' : 'text-gray-700 dark:text-gray-300'
+                }`}
+              >
+                {f === 'all' ? 'Semua' : f === 'manual' ? 'Manual' : f === 'bill' ? 'Tagihan' : 'Utang/Piutang'}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </ScrollView>
 
       {/* Transactions List */}
       {filteredTransactions.length === 0 ? (

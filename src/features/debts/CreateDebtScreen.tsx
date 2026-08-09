@@ -1,4 +1,4 @@
-import { View, ScrollView, KeyboardAvoidingView, Platform, Alert, TouchableOpacity, Text } from 'react-native';
+﻿import { View, ScrollView, KeyboardAvoidingView, Platform, Alert, TouchableOpacity, Text } from 'react-native';
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { useDebtRepository } from '@/src/db/repositories/debtRepository';
@@ -36,6 +36,7 @@ export default function CreateDebtScreen() {
         dueDate: dueDate || getTodayISO(),
         isSettled: 0,
         notes: notes.trim(),
+        paidAmount: 0,
       });
       Alert.alert('Success', `${type === 'debt' ? 'Utang' : 'Piutang'} created successfully`);
       router.back();
