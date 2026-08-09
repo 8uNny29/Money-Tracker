@@ -19,6 +19,7 @@ export function BarChartComponent({ data, maxValue, width }: BarChartProps) {
   const colorScheme = useColorScheme();
   const rulesColor = colorScheme === 'dark' ? '#374151' : '#D1D5DB';
   const yAxisTextColor = colorScheme === 'dark' ? '#6B7280' : '#9CA3AF';
+  const xAxisLabelTextColor = colorScheme === 'dark' ? '#9CA3AF' : '#6B7280';
 
   // Center 2 bars within available width without changing chart size
   const leftover = width ? Math.max(8, (width - (data.length * BAR_WIDTH + (data.length - 1) * SPACING)) / 2) : 8;
@@ -38,6 +39,7 @@ export function BarChartComponent({ data, maxValue, width }: BarChartProps) {
         xAxisThickness={0}
         yAxisThickness={0}
         yAxisTextStyle={{ color: yAxisTextColor, fontSize: 10 }}
+        xAxisLabelTextStyle={{ color: xAxisLabelTextColor, fontSize: 12 }}
         noOfSections={4}
         maxValue={maxValue}
         isAnimated

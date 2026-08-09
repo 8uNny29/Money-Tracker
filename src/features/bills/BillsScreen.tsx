@@ -122,7 +122,7 @@ export default function BillsScreen() {
             {item.title}
           </ThemedText>
           <ThemedText variant="caption">
-            Due: Day {item.dueDate} â€¢ {item.frequency === 'monthly' ? 'Bulanan' : 'Tahunan'}
+            Due: Day {item.dueDate} - {item.frequency === 'monthly' ? 'Bulanan' : 'Tahunan'}
           </ThemedText>
           {item.isPaid && item.lastPaidDate && (
             <ThemedText variant="caption" className="text-green-600 dark:text-green-400">

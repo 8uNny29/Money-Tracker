@@ -128,7 +128,7 @@ export default function TransactionsScreen() {
         <View className="items-end">
           <ThemedText
             variant="subtitle"
-            className={item.type === 'income' ? 'text-green-600' : item.type === 'expense' ? 'text-red-600' : 'text-gray-600'}
+            className={item.type === 'income' ? 'text-green-600 dark:text-green-400' : item.type === 'expense' ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'}
           >
             {item.type === 'income' ? '+' : item.type === 'expense' ? '-' : '±'}{formatCurrency(item.amount)}
           </ThemedText>
@@ -156,19 +156,19 @@ export default function TransactionsScreen() {
         <View className="flex-row justify-between">
           <View>
             <ThemedText variant="caption">Income</ThemedText>
-            <ThemedText variant="subtitle" className="text-green-600">
+            <ThemedText variant="subtitle" className="text-green-600 dark:text-green-400">
               {formatCurrency(totalIncome)}
             </ThemedText>
           </View>
           <View>
             <ThemedText variant="caption">Expense</ThemedText>
-            <ThemedText variant="subtitle" className="text-red-600">
+            <ThemedText variant="subtitle" className="text-red-600 dark:text-red-400">
               {formatCurrency(totalExpense)}
             </ThemedText>
           </View>
           <View>
             <ThemedText variant="caption">Net</ThemedText>
-            <ThemedText variant="subtitle" className={totalIncome - totalExpense >= 0 ? 'text-green-600' : 'text-red-600'}>
+            <ThemedText variant="subtitle" className={totalIncome - totalExpense >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
               {formatCurrency(totalIncome - totalExpense)}
             </ThemedText>
           </View>

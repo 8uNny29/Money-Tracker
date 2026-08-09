@@ -175,10 +175,12 @@ Detail: [PROJECT_SUMMARY.md](./PROJECT_SUMMARY.md).
 ### v1.1.1 — 2026-08-09
 - **UI/UX Bug Fixes**
   - Dark mode: chart components (DonutChart, BarChart) sekarang mengikuti tema sistem; inner circle donut & grid bar chart tidak lagi terang di dark mode
+  - Dark mode: teks "Status Keuangan" di Dashboard & label Income/Expense di chart tetap kontras di dark mode
+  - Dark mode: amount transaction (income hijau, expense merah) sekarang menggunakan shade terang (400) untuk kontras lebih baik
+  - Dark mode: ThemedText component diperbaiki agar tidak menimpa warna eksplisit (text-white, text-green-600, dll)
   - Keyboard handling: kolom input tidak lagi tertutup keyboard di semua create/edit screens (Account, Bill, Debt, Target, Budget Calculator)
   - Safe area Android: bottom sheet payment modal (Pay Bill, Pay Debt) sekarang memiliki padding bottom untuk navigation bar Android
   - Border & text: semua elemen border dan text abu-abu sekarang memiliki varian dark mode yang konsisten
-
 ### v1.1.0 — 2026-08-09
 - **Integrasi Bills & Debts dengan Accounts + Transactions**
   - Pembayaran tagihan/utang otomatis membuat transaksi expense/income
