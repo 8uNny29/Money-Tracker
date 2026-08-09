@@ -30,7 +30,7 @@ export default function DebtsScreen() {
     try {
       let data: Debt[];
       if (filter === 'all') {
-        data = await debtRepo.getActiveDebts();
+        data = await debtRepo.getAllDebts();
       } else {
         data = await debtRepo.getDebtsByType(filter);
       }
@@ -73,6 +73,45 @@ export default function DebtsScreen() {
       } catch (error) {
         console.error('Failed to load payment history:', error);
       }
+    }
+  };
+
+  const handleToggleSettled = async (debt: Debt) => {
+    if (debt.isSettled) {
+      // Unsettled: reset all payments
+      Alert.alert(
+        'Batalkan Semua Pembayaran',
+        `Ini akan menghapus semua transaksi pembayaran ${debt.type === 'debt' ? 'utang' : 'piutang'} dan mengembalikan saldo akun. Lanjutkan?`,
+        [
+          { text: 'Batal', style: 'cancel' },
+          {
+            text: 'Batalkan',
+            style: 'destructive',
+            onPress: async () => {
+              try {
+                // Get all linked transactions
+                const transactions = await debtRepo.getPaymentTransactions(debt.id);
+                
+                // Delete all linked transactions (will auto-reverse balance)
+                for (const tx of transactions) {
+                  await transactionRepo.deleteTransaction(tx.id);
+                }
+                
+                // Reset debt
+                await debtRepo.resetAllPayments(debt.id);
+                
+                loadDebts();
+              } catch (error) {
+                console.error('Failed to unsettled debt:', error);
+                Alert.alert('Error', 'Gagal membatalkan pembayaran');
+              }
+            },
+          },
+        ]
+      );
+    } else {
+      // Do nothing for now - user can only pay via "Bayar" button
+      return;
     }
   };
 
@@ -130,30 +169,36 @@ export default function DebtsScreen() {
     return (
       <View
         className={`p-4 rounded-lg mb-3 ${
-          item.type === 'debt' ? 'bg-red-50 dark:bg-red-900/20' : 'bg-green-50 dark:bg-green-900/20'
+          item.isSettled 
+            ? 'bg-gray-100 dark:bg-gray-800 opacity-60'
+            : item.type === 'debt' 
+              ? 'bg-red-50 dark:bg-red-900/20' 
+              : 'bg-green-50 dark:bg-green-900/20'
         }`}
       >
         <TouchableOpacity onPress={() => handleToggleExpand(item.id)}>
           <View className="flex-row items-center mb-2">
-            <View
-              className={`w-6 h-6 rounded border-2 items-center justify-center mr-3 ${
-                item.isSettled
-                  ? 'bg-green-600 border-green-600'
-                  : item.type === 'debt'
-                  ? 'border-red-600'
-                  : 'border-green-600'
-              }`}
-            >
-              {item.isSettled && <Feather name="check" size={16} color="white" />}
-            </View>
+            <TouchableOpacity onPress={() => handleToggleSettled(item)} className="mr-3">
+              <View
+                className={`w-6 h-6 rounded border-2 items-center justify-center ${
+                  item.isSettled
+                    ? 'bg-green-600 border-green-600'
+                    : item.type === 'debt'
+                    ? 'border-red-600'
+                    : 'border-green-600'
+                }`}
+              >
+                {item.isSettled && <Feather name="check" size={16} color="white" />}
+              </View>
+            </TouchableOpacity>
 
             <View className="flex-1">
-              <View className="flex-row items-center mb-1">
-                <ThemedText variant="subtitle" className={item.isSettled ? 'line-through opacity-50' : ''}>
+              <View className="flex-row items-center mb-1 flex-wrap gap-2">
+                <ThemedText variant="subtitle" className={item.isSettled ? 'line-through' : ''}>
                   {item.personName}
                 </ThemedText>
                 <View
-                  className={`ml-2 px-2 py-1 rounded ${
+                  className={`px-2 py-1 rounded ${
                     item.type === 'debt' ? 'bg-red-600' : 'bg-green-600'
                   }`}
                 >
@@ -161,6 +206,13 @@ export default function DebtsScreen() {
                     {item.type === 'debt' ? 'Utang' : 'Piutang'}
                   </ThemedText>
                 </View>
+                {item.isSettled && (
+                  <View className="px-2 py-1 rounded bg-green-600">
+                    <ThemedText variant="caption" className="text-white text-xs">
+                      Lunas
+                    </ThemedText>
+                  </View>
+                )}
               </View>
               <ThemedText variant="caption">Due: {formatDate(item.dueDate)}</ThemedText>
               {item.notes && (
@@ -191,12 +243,14 @@ export default function DebtsScreen() {
                     {formatCurrency(item.paidAmount)}
                   </ThemedText>
                 </View>
-                <View className="flex-row justify-between mt-1">
-                  <ThemedText variant="body" className="font-bold">Sisa:</ThemedText>
-                  <ThemedText variant="body" className="font-bold">
-                    {formatCurrency(remaining)}
-                  </ThemedText>
-                </View>
+                {!item.isSettled && (
+                  <View className="flex-row justify-between mt-1">
+                    <ThemedText variant="body" className="font-bold">Sisa:</ThemedText>
+                    <ThemedText variant="body" className="font-bold">
+                      {formatCurrency(remaining)}
+                    </ThemedText>
+                  </View>
+                )}
               </>
             )}
             {item.paidAmount === 0 && (

@@ -15,7 +15,7 @@ export function useDebtRepository() {
 
   const getDebtsByType = async (type: 'debt' | 'receivable'): Promise<Debt[]> => {
     return await db.getAllAsync<Debt>(
-      'SELECT * FROM debts WHERE type = ? AND isSettled = 0 ORDER BY dueDate ASC',
+      'SELECT * FROM debts WHERE type = ? ORDER BY dueDate ASC',
       [type]
     );
   };
@@ -74,6 +74,13 @@ export function useDebtRepository() {
     );
   };
 
+  const resetAllPayments = async (id: string): Promise<void> => {
+    await db.runAsync(
+      'UPDATE debts SET paidAmount = 0, isSettled = 0 WHERE id = ?',
+      [id]
+    );
+  };
+
   const getRemainingAmount = async (id: string): Promise<number> => {
     const debt = await db.getFirstAsync<Debt>('SELECT amount, paidAmount FROM debts WHERE id = ?', [id]);
     if (!debt) return 0;
@@ -105,6 +112,7 @@ export function useDebtRepository() {
     toggleSettledStatus,
     addPayment,
     removePayment,
+    resetAllPayments,
     getRemainingAmount,
     getTotalByType,
     getPaymentTransactions,

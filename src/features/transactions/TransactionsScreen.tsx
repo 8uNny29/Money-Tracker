@@ -1,4 +1,4 @@
-﻿import { View, FlatList, TouchableOpacity, Text, Alert, ScrollView } from 'react-native';
+﻿import { View, FlatList, TouchableOpacity, Text, Alert } from 'react-native';
 import { useState, useEffect, useCallback } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
@@ -11,13 +11,11 @@ import { QuickAddModal } from './QuickAddModal';
 import { Feather } from '@expo/vector-icons';
 
 type FilterType = 'all' | 'income' | 'expense';
-type SourceFilterType = 'all' | 'manual' | 'bill' | 'debt';
 
 export default function TransactionsScreen() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [filter, setFilter] = useState<FilterType>('all');
-  const [sourceFilter, setSourceFilter] = useState<SourceFilterType>('all');
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [totalIncome, setTotalIncome] = useState(0);
@@ -28,21 +26,7 @@ export default function TransactionsScreen() {
 
   const loadData = async () => {
     try {
-      let txData: Transaction[];
-      
-      if (sourceFilter === 'all') {
-        txData = await txRepo.getTransactionsByDateRange(getMonthStartISO(), getMonthEndISO());
-      } else {
-        const allTx = await txRepo.getTransactionsByDateRange(getMonthStartISO(), getMonthEndISO());
-        if (sourceFilter === 'manual') {
-          txData = allTx.filter(tx => !tx.billId && !tx.debtId);
-        } else if (sourceFilter === 'bill') {
-          txData = allTx.filter(tx => tx.billId);
-        } else {
-          txData = allTx.filter(tx => tx.debtId);
-        }
-      }
-
+      const txData = await txRepo.getTransactionsByDateRange(getMonthStartISO(), getMonthEndISO());
       setTransactions(txData);
       
       const accData = await accRepo.getAllAccounts();
@@ -63,7 +47,7 @@ export default function TransactionsScreen() {
   useFocusEffect(
     useCallback(() => {
       loadData();
-    }, [sourceFilter])
+    }, [])
   );
 
   const handleDelete = async (id: string, tx: Transaction) => {
@@ -192,7 +176,7 @@ export default function TransactionsScreen() {
       </View>
 
       {/* Type Filter */}
-      <View className="flex-row mb-3">
+      <View className="flex-row mb-4">
         {(['all', 'income', 'expense'] as const).map((f) => (
           <TouchableOpacity
             key={f}
@@ -211,29 +195,6 @@ export default function TransactionsScreen() {
           </TouchableOpacity>
         ))}
       </View>
-
-      {/* Source Filter */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-4">
-        <View className="flex-row gap-2">
-          {(['all', 'manual', 'bill', 'debt'] as const).map((f) => (
-            <TouchableOpacity
-              key={f}
-              onPress={() => setSourceFilter(f)}
-              className={`px-3 py-1.5 rounded-full ${
-                sourceFilter === f ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-700'
-              }`}
-            >
-              <Text
-                className={`text-sm ${
-                  sourceFilter === f ? 'text-white' : 'text-gray-700 dark:text-gray-300'
-                }`}
-              >
-                {f === 'all' ? 'Semua' : f === 'manual' ? 'Manual' : f === 'bill' ? 'Tagihan' : 'Utang/Piutang'}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </ScrollView>
 
       {/* Transactions List */}
       {filteredTransactions.length === 0 ? (
