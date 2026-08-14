@@ -93,6 +93,8 @@ export default function TransactionsScreen() {
       return { label: 'Tagihan', color: 'bg-blue-600' };
     } else if (tx.debtId) {
       return { label: tx.type === 'expense' ? 'Utang' : 'Piutang', color: tx.type === 'expense' ? 'bg-red-600' : 'bg-green-600' };
+    } else if (tx.type === 'transfer') {
+      return { label: 'Transfer', color: 'bg-purple-600' };
     }
     return null;
   };
@@ -100,6 +102,24 @@ export default function TransactionsScreen() {
   const renderTransaction = ({ item }: { item: Transaction }) => {
     const account = accounts.find((a) => a.id === item.accountId);
     const badge = getBadgeInfo(item);
+    
+    // Determine amount display for transfers
+    const isTransferOut = item.type === 'transfer' && item.category.startsWith('Transfer ke');
+    const isTransferIn = item.type === 'transfer' && item.category.startsWith('Transfer dari');
+    
+    let amountPrefix = '';
+    let amountColor = 'text-gray-600 dark:text-gray-400';
+    
+    if (item.type === 'income') {
+      amountPrefix = '+';
+      amountColor = 'text-green-600 dark:text-green-400';
+    } else if (item.type === 'expense') {
+      amountPrefix = '-';
+      amountColor = 'text-red-600 dark:text-red-400';
+    } else if (item.type === 'transfer') {
+      amountPrefix = isTransferOut ? '-' : '+';
+      amountColor = 'text-purple-600 dark:text-purple-400';
+    }
 
     return (
       <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-2 flex-row items-center">
@@ -126,11 +146,8 @@ export default function TransactionsScreen() {
           )}
         </View>
         <View className="items-end">
-          <ThemedText
-            variant="subtitle"
-            className={item.type === 'income' ? 'text-green-600 dark:text-green-400' : item.type === 'expense' ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'}
-          >
-            {item.type === 'income' ? '+' : item.type === 'expense' ? '-' : '±'}{formatCurrency(item.amount)}
+          <ThemedText variant="subtitle" className={amountColor}>
+            {amountPrefix}{formatCurrency(item.amount)}
           </ThemedText>
         </View>
         <TouchableOpacity onPress={() => handleDelete(item.id, item)} className="ml-3 p-2">

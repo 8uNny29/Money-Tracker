@@ -9,10 +9,12 @@ import { ThemedText } from '@/src/components/ThemedText';
 import { Button } from '@/src/components/Button';
 import { formatCurrency } from '@/src/utils/formatters';
 import { Feather } from '@expo/vector-icons';
+import { TransferModal } from './components/TransferModal';
 
 export default function AccountsScreen() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
+  const [transferModalVisible, setTransferModalVisible] = useState(false);
   const repo = useAccountRepository();
 
   const loadAccounts = async () => {
@@ -53,6 +55,11 @@ export default function AccountsScreen() {
         },
       ]
     );
+  };
+
+  const handleTransferSuccess = () => {
+    setTransferModalVisible(false);
+    loadAccounts();
   };
 
   const renderAccount = ({ item }: { item: Account }) => (
@@ -120,10 +127,25 @@ export default function AccountsScreen() {
         />
       )}
 
-      <Button
-        title="Add Account"
-        onPress={() => router.push('/accounts/create')}
-        className="mt-4"
+      <View className="flex-row gap-2">
+        <Button
+          title="Transfer"
+          onPress={() => setTransferModalVisible(true)}
+          className="flex-1"
+          disabled={accounts.length < 2}
+        />
+        <Button
+          title="Add Account"
+          onPress={() => router.push('/accounts/create')}
+          className="flex-1"
+        />
+      </View>
+
+      <TransferModal
+        visible={transferModalVisible}
+        onClose={() => setTransferModalVisible(false)}
+        onSuccess={handleTransferSuccess}
+        accounts={accounts}
       />
     </Screen>
   );
