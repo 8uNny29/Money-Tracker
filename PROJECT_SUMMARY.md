@@ -192,11 +192,8 @@ docs/
 
 ---
 
-## Build Configuration
 ## Database Schema (v3)
 
-**eas.json:**
-- `preview` profile: APK, arm64-v8a only, internal distribution
 **Migration History:**
 - v1 → v2: Added `billId`, `debtId`, `lastPaidDate`, `paidAmount`
 - v2 → v3: Added `toAccountId` for transfer transactions
