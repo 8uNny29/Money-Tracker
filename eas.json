@@ -15,7 +15,10 @@
         "gradleCommand": ":app:assembleRelease",
         "image": "latest"
       },
-      "channel": "preview"
+      "channel": "preview",
+      "cache": {
+        "disabled": true
+      }
     },
     "production": {
       "android": {
