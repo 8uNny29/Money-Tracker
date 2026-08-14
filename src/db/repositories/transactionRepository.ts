@@ -52,7 +52,7 @@ export function useTransactionRepository() {
     await db.withTransactionAsync(async () => {
       // Insert transaction
       await db.runAsync(
-        'INSERT INTO transactions (id, accountId, amount, type, category, date, note, receiptImagePath, billId, debtId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO transactions (id, accountId, amount, type, category, date, note, receiptImagePath, billId, debtId, toAccountId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         [
           id,
           transaction.accountId,
@@ -64,6 +64,7 @@ export function useTransactionRepository() {
           transaction.receiptImagePath || null,
           transaction.billId || null,
           transaction.debtId || null,
+          transaction.toAccountId || null,
         ]
       );
       
@@ -91,13 +92,17 @@ export function useTransactionRepository() {
       
       // Reverse balance update based on type
       if (tx.type === 'transfer') {
-        // For transfer: determine if this is "from" or "to" by category
-        const isTransferOut = tx.category.startsWith('Transfer ke');
-        const operator = isTransferOut ? '+' : '-'; // Reverse the transfer
+        // For transfer: reverse both accounts
         await db.runAsync(
-          `UPDATE accounts SET balance = balance ${operator} ? WHERE id = ?`,
+          'UPDATE accounts SET balance = balance + ? WHERE id = ?',
           [Math.abs(tx.amount), tx.accountId]
         );
+        if (tx.toAccountId) {
+          await db.runAsync(
+            'UPDATE accounts SET balance = balance - ? WHERE id = ?',
+            [Math.abs(tx.amount), tx.toAccountId]
+          );
+        }
       } else {
         // For income/expense
         const isIncome = tx.type === 'income';
@@ -132,25 +137,10 @@ export function useTransactionRepository() {
     amount: number,
     note: string,
     date: string
-  ): Promise<{ fromTxId: string; toTxId: string }> => {
-    const fromTxId = generateUUID();
-    const toTxId = generateUUID();
+  ): Promise<string> => {
+    const id = generateUUID();
 
     await db.withTransactionAsync(async () => {
-      // Get account names for category labels
-      const fromAccount = await db.getFirstAsync<Account>(
-        'SELECT name FROM accounts WHERE id = ?',
-        [fromAccountId]
-      );
-      const toAccount = await db.getFirstAsync<Account>(
-        'SELECT name FROM accounts WHERE id = ?',
-        [toAccountId]
-      );
-
-      if (!fromAccount || !toAccount) {
-        throw new Error('Account not found');
-      }
-
       // Check if source account has sufficient balance
       const sourceBalance = await db.getFirstAsync<{ balance: number }>(
         'SELECT balance FROM accounts WHERE id = ?',
@@ -161,24 +151,18 @@ export function useTransactionRepository() {
         throw new Error('Insufficient balance');
       }
 
-      // Create transfer-out transaction (from source)
+      // Create single transfer transaction
       await db.runAsync(
-        'INSERT INTO transactions (id, accountId, amount, type, category, date, note) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [fromTxId, fromAccountId, amount, 'transfer', `Transfer ke ${toAccount.name}`, date, note]
+        'INSERT INTO transactions (id, accountId, amount, type, category, date, note, toAccountId) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [id, fromAccountId, amount, 'transfer', 'Transfer', date, note, toAccountId]
       );
 
-      // Create transfer-in transaction (to destination)
-      await db.runAsync(
-        'INSERT INTO transactions (id, accountId, amount, type, category, date, note) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [toTxId, toAccountId, amount, 'transfer', `Transfer dari ${fromAccount.name}`, date, note]
-      );
-
-      // Update balances
+      // Update balances for both accounts
       await db.runAsync('UPDATE accounts SET balance = balance - ? WHERE id = ?', [amount, fromAccountId]);
       await db.runAsync('UPDATE accounts SET balance = balance + ? WHERE id = ?', [amount, toAccountId]);
     });
 
-    return { fromTxId, toTxId };
+    return id;
   };
 
   return {

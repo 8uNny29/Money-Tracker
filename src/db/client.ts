@@ -1,7 +1,7 @@
-﻿import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
+import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
 import { SQL_CREATE_TABLES } from './schema';
 
-const CURRENT_DB_VERSION = 2;
+const CURRENT_DB_VERSION = 3;
 
 async function migrateToV2(db: SQLiteDatabase) {
   console.log('🔄 Migrating database to version 2...');
@@ -25,6 +25,17 @@ async function migrateToV2(db: SQLiteDatabase) {
   console.log('✅ Migration to version 2 complete');
 }
 
+async function migrateToV3(db: SQLiteDatabase) {
+  console.log('🔄 Migrating database to version 3...');
+  
+  // Add toAccountId column to transactions table for transfer support
+  await db.execAsync(`
+    ALTER TABLE transactions ADD COLUMN toAccountId TEXT;
+  `);
+  
+  console.log('✅ Migration to version 3 complete');
+}
+
 export async function initializeDatabase(db: SQLiteDatabase) {
   try {
     // Enable WAL mode for better concurrent performance
@@ -44,6 +55,9 @@ export async function initializeDatabase(db: SQLiteDatabase) {
     if (currentVersion < CURRENT_DB_VERSION) {
       if (currentVersion < 2) {
         await migrateToV2(db);
+      }
+      if (currentVersion < 3) {
+        await migrateToV3(db);
       }
       
       // Update version

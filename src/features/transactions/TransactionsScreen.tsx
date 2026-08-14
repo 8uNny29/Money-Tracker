@@ -94,7 +94,7 @@ export default function TransactionsScreen() {
     } else if (tx.debtId) {
       return { label: tx.type === 'expense' ? 'Utang' : 'Piutang', color: tx.type === 'expense' ? 'bg-red-600' : 'bg-green-600' };
     } else if (tx.type === 'transfer') {
-      return { label: 'Transfer', color: 'bg-purple-600' };
+      return { label: 'Transfer', color: 'bg-orange-600' };
     }
     return null;
   };
@@ -103,9 +103,8 @@ export default function TransactionsScreen() {
     const account = accounts.find((a) => a.id === item.accountId);
     const badge = getBadgeInfo(item);
     
-    // Determine amount display for transfers
-    const isTransferOut = item.type === 'transfer' && item.category.startsWith('Transfer ke');
-    const isTransferIn = item.type === 'transfer' && item.category.startsWith('Transfer dari');
+    // For transfer: get destination account name
+    const toAccount = item.toAccountId ? accounts.find((a) => a.id === item.toAccountId) : null;
     
     let amountPrefix = '';
     let amountColor = 'text-gray-600 dark:text-gray-400';
@@ -117,8 +116,8 @@ export default function TransactionsScreen() {
       amountPrefix = '-';
       amountColor = 'text-red-600 dark:text-red-400';
     } else if (item.type === 'transfer') {
-      amountPrefix = isTransferOut ? '-' : '+';
-      amountColor = 'text-purple-600 dark:text-purple-400';
+      amountPrefix = '';
+      amountColor = 'text-orange-600 dark:text-orange-400';
     }
 
     return (
@@ -138,7 +137,13 @@ export default function TransactionsScreen() {
               </View>
             )}
           </View>
-          <ThemedText variant="caption">{account?.name}</ThemedText>
+          {item.type === 'transfer' && toAccount ? (
+            <ThemedText variant="caption">
+              {account?.name} → {toAccount.name}
+            </ThemedText>
+          ) : (
+            <ThemedText variant="caption">{account?.name}</ThemedText>
+          )}
           {item.note && (
             <ThemedText variant="caption" className="italic">
               {item.note}

@@ -1,4 +1,4 @@
-﻿// Database Table Schemas & TypeScript Types
+// Database Table Schemas & TypeScript Types
 
 export interface Account {
   id: string;
@@ -20,6 +20,7 @@ export interface Transaction {
   receiptImagePath?: string;
   billId?: string; // Link to bills table
   debtId?: string; // Link to debts table
+  toAccountId?: string; // For transfer transactions: destination account
 }
 
 export interface Bill {
@@ -75,7 +76,9 @@ export const SQL_CREATE_TABLES = `
     receiptImagePath TEXT,
     billId TEXT,
     debtId TEXT,
+    toAccountId TEXT,
     FOREIGN KEY (accountId) REFERENCES accounts(id) ON DELETE CASCADE,
+    FOREIGN KEY (toAccountId) REFERENCES accounts(id) ON DELETE SET NULL,
     FOREIGN KEY (billId) REFERENCES bills(id) ON DELETE SET NULL,
     FOREIGN KEY (debtId) REFERENCES debts(id) ON DELETE SET NULL
   );
