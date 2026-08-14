@@ -1,16 +1,16 @@
 # Money Tracker
 
-Aplikasi **personal money tracker** berbasis mobile, **100% offline / local-first**: semua data disimpan di device lewat SQLite, tanpa backend eksternal. Berisi fitur pencatatan transaksi, health score keuangan, tagihan, utang-piutang, target tabungan, dan kalkulator budget.
+Aplikasi **personal money tracker** berbasis mobile, **100% offline / local-first**: semua data disimpan di device lewat SQLite, tanpa backend eksternal. Berisi fitur pencatatan transaksi, health score keuangan, tagihan, utang-piutang, target tabungan, transfer saldo antar akun, dan kalkulator budget.
 
 Semua nilai moneter diformat dalam **Rupiah (IDR)**. Dikembangkan dengan Expo SDK 54.
 
-> **Untuk pembaca:** README ini dirancang sebagai *context document* agar **AI coding agent & developer** cepat memahami proyek. **Bagian [BASE] bersifat stabil dan jangan diedit.** Saat proyek berubah, update **hanya** bagian [DINAMIS] dan tambahkan entri [Changelog] — blok inti tetap utuh.
+> **Untuk pembaca:** README ini dirancang sebagai *context document* agar **AI coding agent & developer** cepat memahami proyek. **Bagian [BASE] bersifat stabil dan jangan diedit.** Saat proyek berubah, update **hanya** bagian [DINAMIS] dan tambahkan entri [Changelog] – blok inti tetap utuh.
 
 ---
 
 ## [BASE] Status Proyek
 
-- **Version:** 1.1.0 — Bills & Debts Integration
+- **Version:** 1.2.0 – Transfer Saldo Antar Akun
 - **Package / App ID:** `com.bunny.moneytracker`
 - **Build:** distribusi internal arm64-v8a APK (EAS Build)
 - **Detail lengkap:** lihat [PROJECT_SUMMARY.md](./PROJECT_SUMMARY.md)
@@ -62,19 +62,19 @@ app/
 
 ---
 
-## [BASE] Data Model (SQLite — 5 tabel)
+## [BASE] Data Model (SQLite – 5 tabel)
 
 Definisi lengkap + type di [`src/db/schema.ts`](./src/db/schema.ts).
 
 | Tabel | Isi inti |
 | --- | --- |
 | `accounts` | Multi-rekening: `cash`, `bank`, `e-wallet`, `investment` · type, balance, color, flag net worth |
-| `transactions` | Transaksi: `income`, `expense`, `transfer`, `adjustment` · amount, category, date, note, `accountId` FK, `billId` FK, `debtId` FK |
+| `transactions` | Transaksi: `income`, `expense`, `transfer`, `adjustment` · amount, category, date, note, `accountId` FK, `toAccountId` FK (transfer), `billId` FK, `debtId` FK |
 | `bills` | Tagihan rutin: `dueDate` (1–31), `frequency` monthly/yearly, `isPaid`, `lastPaidDate` |
 | `debts` | Utang/piutang: `type` (`debt`/`receivable`), amount, dueDate, `isSettled`, `paidAmount` |
 | `savings_targets` | Target tabungan: `category` (`emergency_fund`/`purchase`/`investment`), progress |
 
-Relasi utama: `transactions.accountId` → `accounts.id`, `transactions.billId` → `bills.id`, `transactions.debtId` → `debts.id`. Berkat `ON DELETE CASCADE` / `ON DELETE SET NULL` + SQLite foreign keys aktif.
+Relasi utama: `transactions.accountId` → `accounts.id`, `transactions.toAccountId` → `accounts.id` (untuk transfer), `transactions.billId` → `bills.id`, `transactions.debtId` → `debts.id`. Berkat `ON DELETE CASCADE` / `ON DELETE SET NULL` + SQLite foreign keys aktif.
 
 ---
 
@@ -90,15 +90,15 @@ Implementasi formula di [`src/utils/calculations.ts`](./src/utils/calculations.t
 | Overall Health | gabungan 3 metrik | critical jika debt >40% atau runway <1 bln; healthy ≥2 'good'; warning ≥2 'warning' |
 
 - **Budget Calculator:** aturan **50/30/20** (Needs/Wants/Savings) + alokasi kustom. Fungsi `calculateBudgetAllocation`.
+- **Transfer Saldo:** Type `transfer` **tidak masuk** kalkulasi income/expense. Balance update otomatis untuk kedua akun.
 - Catatan data: Emergency Runway memakai pengeluaran bulan berjalan (bukan rata-rata 3 bulan); Debt Service Ratio mengasumsikan 10% cicilan per bulan. Lihat [Known Limitations](#known-limitations).
 
 ---
 
-## [BASE] Konvensi Kode
+## [BASE] UI/UX Design
 
-- **TypeScript strict**; semua query SQLite **async**.
-- **Format nilai** via `src/utils/formatters.ts` → `formatCurrency` (IDR), `formatDate`.
-- **Safe-area** (`SafeAreaView`) di semua screen; **keyboard avoidance** di modals (iOS/Android).
+- **Safe-area handling:** `SafeAreaView` edges=['top'] di semua screens; modal punya dynamic `paddingBottom` untuk keyboard + notch.
+- **Keyboard handling:** Input field auto-adjust saat keyboard muncul (iOS/Android).
 - **List** pakai `FlatList` dengan padding untuk clearance FAB; chart width responsif via `useWindowDimensions`.
 - **Dark mode** otomatis.
 - **Empty states**: ikon + teks bantu saat data kosong.
@@ -113,6 +113,7 @@ Implementasi formula di [`src/utils/calculations.ts`](./src/utils/calculations.t
 | 2 · Kesehatan Keuangan | Health Score, metrik **Savings Rate**, **Emergency Fund Runway**, **Debt Service Ratio**, chart bar + donut, Net Worth, tagihan & utang/piutang |
 | 3 · Advanced Tools | Kalkulator Budget 50/30/20, Savings Targets, Export CSV / JSON backup / PDF, tab Tools hub |
 | 4 · Integration | **Bills & Debts terintegrasi dengan Accounts + Transactions**: pembayaran otomatis tercatat, angsuran bertahap, auto-reset tagihan, badge transaksi |
+| 5 · Transfer Saldo | **Transfer antar akun**: 1 transaksi, tidak masuk income/expense, badge oranye, display "From → To" |
 
 Detail lengkap tiap fitur: [PROJECT_SUMMARY.md](./PROJECT_SUMMARY.md).
 
@@ -154,7 +155,7 @@ eas update --branch preview --message "Pesan"
 
 ## [DINAMIS] Known Limitations
 
-1. Transfer transaksi belum sepenuhnya didukung (field akun tujuan belum aktif).
+1. Transfer transaksi: Field `toAccountId` hanya untuk transfer; transaksi income/expense tetap single account.
 2. Gambar struk: UI ada, integrasi `expo-image-picker` belum jalan.
 3. Notifikasi tagihan belum diimplementasikan (`expo-notifications` belum terpasang).
 4. JSON backup ada, fungsi **restore** belum dibangun.
@@ -165,14 +166,26 @@ eas update --branch preview --message "Pesan"
 
 ## [DINAMIS] Roadmap
 
-Review: audit UI & fix bug APK → implementasi restore JSON → notifikasi tagihan → foto transaksi → transfer type → produksi AAB → alur `eas update`.
+Review: audit UI & fix bug APK → implementasi restore JSON → notifikasi tagihan → foto transaksi → produksi AAB → alur `eas update`.
 
 Detail: [PROJECT_SUMMARY.md](./PROJECT_SUMMARY.md).
 
 ---
 
 ## Changelog
-### v1.1.1 — 2026-08-09
+### v1.2.0 – 2026-08-14
+- **Transfer Saldo Antar Akun**
+  - Single transaction dengan field `toAccountId` (tidak lagi dual transaction)
+  - Database migration v2 → v3: tambah kolom `toAccountId` di tabel `transactions`
+  - Transfer tidak masuk kalkulasi income/expense (type `transfer` auto-excluded dari `getTotalByType`)
+  - Badge "Transfer" dengan warna **oranye** (bukan ungu)
+  - Display: Category "Transfer", subtitle "From Account → To Account" (tidak ada truncation)
+  - Balance otomatis update kedua akun: sumber berkurang, tujuan bertambah
+  - Delete transfer: reverse balance kedua akun otomatis
+  - Entry point: tombol "Transfer" di tab Accounts (disabled jika akun < 2)
+  - Validasi: block transfer jika saldo sumber tidak cukup
+
+### v1.1.1 – 2026-08-09
 - **UI/UX Bug Fixes**
   - Dark mode: chart components (DonutChart, BarChart) sekarang mengikuti tema sistem; inner circle donut & grid bar chart tidak lagi terang di dark mode
   - Dark mode: teks "Status Keuangan" di Dashboard & label Income/Expense di chart tetap kontras di dark mode
@@ -181,7 +194,8 @@ Detail: [PROJECT_SUMMARY.md](./PROJECT_SUMMARY.md).
   - Keyboard handling: kolom input tidak lagi tertutup keyboard di semua create/edit screens (Account, Bill, Debt, Target, Budget Calculator)
   - Safe area Android: bottom sheet payment modal (Pay Bill, Pay Debt) sekarang memiliki padding bottom untuk navigation bar Android
   - Border & text: semua elemen border dan text abu-abu sekarang memiliki varian dark mode yang konsisten
-### v1.1.0 — 2026-08-09
+
+### v1.1.0 – 2026-08-09
 - **Integrasi Bills & Debts dengan Accounts + Transactions**
   - Pembayaran tagihan/utang otomatis membuat transaksi expense/income
   - Saldo akun otomatis ter-update saat bayar/terima piutang
@@ -200,7 +214,7 @@ Detail: [PROJECT_SUMMARY.md](./PROJECT_SUMMARY.md).
   - Fix UI filter transaksi: hapus baris chip horizontal yang melebar, kembalikan segmented control bawaan
   - Fix debt lunas hilang dari list: semua tab sekarang menampilkan debt lunas dengan visual muted
 
-### v1.0.0 — 2026-08-08
+### v1.0.0 – 2026-08-08
 - Versi README pertama yang menggantikan template Expo starter.
 - Blok [BASE] stabil pertama kali ditetapkan.
 - Konten inti diambil dari `PROJECT_SUMMARY.md`.
