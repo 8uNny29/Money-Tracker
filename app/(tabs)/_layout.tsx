@@ -47,7 +47,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="debts"
         options={{
-          title: 'Hutang',
+          title: 'Debts',
           tabBarIcon: ({ color }) => <Feather name="dollar-sign" size={24} color={color} />,
         }}
       />

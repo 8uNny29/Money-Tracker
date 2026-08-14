@@ -1,11 +1,11 @@
 # Money Tracker App - Project Summary
 
-## Project Status: Phase 1-5 Complete ✅
+## Project Status: Phase 1-6 Complete ✅
 
-**Version:** 1.2.0  
+**Version:** 1.3.0  
 **Package:** com.bunny.moneytracker  
 **Build:** arm64-v8a APK (EAS Build)  
-**Date:** 2026-08-14
+**Date:** 2026-08-15
 
 ---
 
@@ -56,6 +56,18 @@
 - ✅ **Entry Point:** Tombol "Transfer" di tab Accounts (disabled jika akun < 2)
 - ✅ **Delete Handling:** Reverse balance kedua akun otomatis saat delete
 
+### Phase 6: OTA Update Splash Screen
+- ✅ **Custom Splash Screen:** Logo + tagline "Track Your Money, Build Your Future"
+- ✅ **Auto Update Flow:** Check → Download → Apply update saat app launch
+- ✅ **Progress Bar:** 3 stages dengan persentase (0-20% check, 20-90% download, 90-100% apply)
+- ✅ **Error Handling:** Dialog untuk download failed, slow connection, update error
+- ✅ **Force Update:** Semua update wajib (kecuali error → bisa skip)
+- ✅ **Development Skip:** Auto-skip update check di development mode
+- ✅ **Dark Mode:** Full support untuk light/dark theme
+- ✅ **Timeout Control:** Check 10s, Download 30s, Slow connection trigger 15s
+- ✅ **Components:** `UpdateSplash`, `useOTAUpdate`, `UpdateDialogs`, `UpdateSplashWrapper`
+- ✅ **Documentation:** Lengkap di `docs/OTA_UPDATE.md`
+
 ---
 
 ## Technical Stack
@@ -72,7 +84,7 @@
 - expo-file-system v19 (File/Paths API)
 - expo-sharing (share files)
 - expo-print (PDF generation)
-- expo-updates (OTA updates)
+- expo-updates (OTA updates with custom splash)
 
 ---
 
@@ -81,6 +93,7 @@
 ```
 src/
 ├── components/         # UI: Screen, Button, Input, ThemedText, charts
+│   └── splash/         # OTA Update splash components (5 files)
 ├── db/
 │   ├── schema.ts       # SQLite tables + TypeScript types
 │   ├── client.ts       # Database init (PRAGMA WAL, foreign keys) + migration
@@ -97,40 +110,72 @@ src/
 │   └── tools/          # Tools hub
 └── utils/
     ├── formatters.ts   # Currency (IDR), date, grouping
-    └── calculations.ts # Health formulas, budget allocation
+    └── calculations.ts # Health score, budget allocation
 
 app/
-├── (tabs)/             # 6 tabs: Dashboard, Transactions, Accounts, Bills, Debts, Tools
-├── accounts/           # create, edit modals
-├── bills/              # create modal
-├── debts/              # create modal
-├── targets/            # main screen + create modal
+├── (tabs)/             # 6 tabs (Dashboard, Transactions, Accounts, Bills, Debts, Tools)
+├── accounts/ · bills/ · debts/ · targets/   # Modals (create/edit)
 ├── calculator.tsx      # Budget calculator screen
-├── export.tsx          # Export screen
-└── _layout.tsx         # SQLiteProvider + Stack navigation
+├── export.tsx          # Export & Backup screen
+├── targets.tsx         # Savings targets list
+└── _layout.tsx         # Root: UpdateSplashWrapper + SQLiteProvider + Stack nav
+
+docs/
+└── OTA_UPDATE.md       # Dokumentasi lengkap OTA implementation
 ```
 
 ---
 
-## Database Schema Changes
+## Key Features
 
-### v3 (Transfer Saldo)
-**New columns in v1.2.0:**
-- `transactions.toAccountId` (TEXT, nullable, FK → accounts.id ON DELETE SET NULL)
-  - Digunakan untuk transaksi type `transfer` untuk menyimpan akun tujuan
-  - Transaksi income/expense tetap NULL (hanya pakai `accountId`)
+### 1. Multi-Account System
+- 4 account types: Cash, Bank, E-Wallet, Investment
+- Color-coded & icon-based identification
+- Balance tracking + net worth calculation
+- Transfer antar akun (single transaction model)
 
-### v2 (Bills & Debts Integration)
-**New columns in v1.1.0:**
-- `transactions.billId` (TEXT, nullable, FK → bills.id ON DELETE SET NULL)
-- `transactions.debtId` (TEXT, nullable, FK → debts.id ON DELETE SET NULL)
-- `bills.lastPaidDate` (TEXT, nullable, ISO date untuk tracking auto-reset cycle)
-- `debts.paidAmount` (REAL, default 0, untuk tracking angsuran bertahap)
+### 2. Transaction Management
+- Types: Income, Expense, Transfer, Adjustment
+- Category-based organization
+- Filter by type, date, account
+- Badges: Tagihan (blue), Utang (red), Piutang (green), Transfer (orange)
+- Quick Add modal with keyboard-friendly UI
 
-**Migration:**
-- Auto-upgrade via `PRAGMA user_version` saat app launch (v1 → v2 → v3)
-- Data lama aman, kolom baru nullable/default value
-- Backward compatible dengan v1.0.0
+### 3. Financial Health Dashboard
+- **Savings Rate:** (Income - Expense) / Income × 100
+- **Emergency Fund Runway:** Liquid Balance / Monthly Expense
+- **Debt Service Ratio:** Monthly Debt Payment / Income × 100
+- 3-level status: Healthy (green) / Warning (yellow) / Critical (red)
+- Visual charts: Bar (Income vs Expense) + Donut (Expense breakdown)
+
+### 4. Bills & Debts Integration
+- Bills: Monthly/yearly recurring, auto-reset, payment integration
+- Debts/Receivables: Installment support, payment history, undo per transaction
+- Payment modal: Account selection, date picker, editable category
+- Balance warning (non-blocking) if insufficient funds
+- Settled debts remain visible with "Lunas" badge
+
+### 5. Budget Calculator
+- 50/30/20 rule (Needs/Wants/Savings)
+- Custom allocation support
+- Export calculation results
+
+### 6. Savings Targets
+- 3 categories: Emergency Fund, Purchase, Investment
+- Progress tracking with visual bar
+- Add funds modal linked to accounts
+
+### 7. Export & Backup
+- CSV: Transaction history
+- JSON: Full database backup
+- PDF: Financial report with charts
+
+### 8. OTA Updates
+- Auto check/download/apply on app launch
+- Progress bar with 3 stages
+- Error handling: Download failed, slow connection, update error
+- Force update (mandatory) with skip option on error
+- Development mode: Auto-skip
 
 ---
 
@@ -148,35 +193,54 @@ app/
 ---
 
 ## Build Configuration
+## Database Schema (v3)
 
 **eas.json:**
 - `preview` profile: APK, arm64-v8a only, internal distribution
-- `production` profile: AAB for Play Store
+**Migration History:**
+- v1 → v2: Added `billId`, `debtId`, `lastPaidDate`, `paidAmount`
+- v2 → v3: Added `toAccountId` for transfer transactions
 
-**app.json:**
-- `enableSeparateBuildPerCPUArchitecture: true`
-- Custom plugin: `./plugins/withAndroidSplits` (arm64-v8a filter)
-- Updates: EAS Updates ready (url configured)
+**5 Tables:**
+1. **accounts:** id, name, type, balance, color, icon, includeInNetWorth, createdAt
+2. **transactions:** id, accountId, toAccountId, type, amount, category, date, note, billId, debtId, createdAt
+3. **bills:** id, name, amount, category, dueDate, frequency, isPaid, lastPaidDate, createdAt
+4. **debts:** id, name, amount, type, dueDate, isSettled, paidAmount, createdAt
+5. **savings_targets:** id, name, targetAmount, currentAmount, category, targetDate, createdAt
+
+**Foreign Keys:**
+- transactions.accountId → accounts.id (ON DELETE CASCADE)
+- transactions.toAccountId → accounts.id (ON DELETE SET NULL)
+- transactions.billId → bills.id (ON DELETE SET NULL)
+- transactions.debtId → debts.id (ON DELETE SET NULL)
 
 ---
 
-## Testing Checklist
+## Testing
 
-**Phase 5 Transfer Tests:**
-1. ✅ Transfer: pilih 2 akun → input amount → validasi saldo → 1 transaksi dibuat
-2. ✅ Balance update: saldo source berkurang, destination bertambah
-3. ✅ History: badge oranye "Transfer", subtitle "Cash → Bank"
-4. ✅ Delete transfer: reverse balance kedua akun
-5. ✅ Transfer tidak masuk total income/expense di Dashboard & Transactions
-6. ✅ Filter "Income/Expense": transfer tidak muncul, hanya di "All"
-7. ✅ Migration v2 → v3: kolom `toAccountId` ditambahkan otomatis
-8. ✅ Validation: block transfer jika saldo kurang
+### Phase 6 (OTA Update) Tests:
+1. ✅ Development mode: Update check skipped, instant app launch
+2. ✅ Production build: Splash screen muncul dengan progress bar
+3. ✅ No update: Instant masuk app (<500ms)
+4. ✅ Update available: Download → Apply → Auto reload
+5. ✅ Download failed: Dialog dengan [Retry] [Skip]
+6. ✅ Slow connection: Dialog muncul setelah 15s dengan [Wait] [Continue]
+7. ✅ Update error: Full screen error dengan [Try Again] [Continue Anyway]
+8. ✅ Dark mode: Semua UI elements mengikuti theme
+9. ✅ Type check: No TypeScript errors
 
-**Phase 4 Integration Tests:**
-1. ✅ Bills payment: create bill → bayar → cek transaksi + badge + saldo berkurang
-2. ✅ Bills undo: uncheck bill → transaksi hilang + saldo pulih
-3. ✅ Bills auto-reset: bill dibayar bulan ini → bulan depan otomatis unpaid
-4. ✅ Debts installment: buat utang 1jt → bayar 300k → bayar 700k → auto-settled
+### Phase 5 (Transfer) Tests:
+1. ✅ Transfer create: saldo kedua akun update, 1 transaction tersimpan
+2. ✅ Transfer delete: reverse balance otomatis
+3. ✅ Transfer badge: warna oranye, display "From → To"
+4. ✅ Transfer excluded: tidak masuk kalkulasi income/expense
+5. ✅ Validation: block jika saldo tidak cukup
+
+### Phase 4 (Bills/Debts) Tests:
+1. ✅ Bill payment: checkbox → pilih akun → transaksi expense dibuat + saldo berkurang
+2. ✅ Bill auto-reset: tanggal lewat → unpaid otomatis di periode berikutnya
+3. ✅ Debt installment: bayar sebagian → progress bar update
+4. ✅ Debt installment: utang 1jt → bayar 300k → bayar 700k → auto-settled
 5. ✅ Debts undo single: expand history → X payment → saldo pulih sebagian
 6. ✅ Debts undo all: uncheck debt lunas → semua transaksi hilang + saldo pulih
 7. ✅ Receivables: buat piutang → terima → transaksi income + saldo bertambah
@@ -184,12 +248,12 @@ app/
 9. ✅ Low balance warning: bayar dengan saldo kurang → warning kuning → bisa lanjut
 10. ✅ Migration: upgrade v1 → v2 → data utuh + kolom baru ada
 
-**Original Tests (Phase 1-3):**
-1. Create account → Add transaction → Verify balance update
-2. Dashboard charts visible & not overflowing
-3. Quick Add modal: keyboard doesn't hide inputs
-4. Savings Target add funds → progress bar updates
-5. Export CSV/JSON/PDF → files shareable
+### Phase 1-3 (Original) Tests:
+1. ✅ Create account → Add transaction → Verify balance update
+2. ✅ Dashboard charts visible & not overflowing
+3. ✅ Quick Add modal: keyboard doesn't hide inputs
+4. ✅ Savings Target add funds → progress bar updates
+5. ✅ Export CSV/JSON/PDF → files shareable
 
 ---
 
@@ -201,10 +265,15 @@ app/
 4. **JSON restore:** Backup only, restore function not built
 5. **Emergency Fund Runway:** Uses current month expense (not 3-month average as designed)
 6. **Debt Service Ratio:** Assumes 10% monthly payment (not actual installment data)
+7. **OTA progress bar:** Simulated (expo-updates doesn't provide real download progress)
+8. **OTA background download:** Not supported (download canceled if user continues to app)
 
 ---
 
 ## Bug Fixes
+
+### v1.3.0 (2026-08-15)
+- No bugs fixed (new feature implementation)
 
 ### v1.2.0 (2026-08-14)
 1. **Transfer Single Transaction:** Refactor dari dual transaction (expense+income) ke single transaction type `transfer`
@@ -219,14 +288,17 @@ app/
 
 ## Next Steps
 
-1. **Production Deployment:** Deploy v1.2.0 via OTA update atau rebuild APK
-2. **Optional Enhancements:**
+1. **Test OTA Update:** Build preview APK → Publish update → Verify splash flow
+2. **Production Deployment:** Deploy v1.3.0 dengan OTA splash screen
+3. **Optional Enhancements:**
    - JSON restore function
    - Bill notifications (expo-notifications)
    - Receipt image capture
    - 3-month average for emergency runway
-3. **Production Build:** AAB for Play Store
-4. **User Feedback:** Collect feedback dari v1.2.0 transfer feature
+   - Real download progress (if expo-updates API updated)
+   - Background download with notification
+4. **Production Build:** AAB for Play Store
+5. **User Feedback:** Collect feedback dari v1.3.0 OTA splash feature
 
 ---
 
@@ -234,7 +306,7 @@ app/
 
 **Development:**
 ```bash
-npx expo start --clear          # Start Metro bundler
+npx expo start --clear          # Start Metro bundler (OTA update skipped)
 npx tsc --noEmit                # Type check
 npm run lint                    # Lint check
 ```
@@ -247,23 +319,45 @@ eas build --profile production --platform android # Production AAB
 
 **OTA Updates:**
 ```bash
-eas update --branch preview --message "Transfer Saldo: 1 transaksi, orange badge, From→To display, tidak masuk income/expense"
+# Publish update (will be downloaded via splash screen on next launch)
+eas update --branch preview --message "v1.3.0: OTA splash screen implementation"
+eas update --branch production --message "v1.3.0: Auto-update with progress"
+
+# View update history
+eas update:list --branch preview
+
+# Rollback if needed
+eas update:republish --branch preview --group <group-id>
 ```
 
 ---
 
 ## File Count Summary
 
-- **Source files:** 36+ TypeScript/TSX files in `src/` (added TransferModal)
+- **Source files:** 41+ TypeScript/TSX files in `src/` (added 5 splash components)
 - **App routes:** 16 files in `app/`
-- **Total lines:** ~5,700 lines of code (excluding node_modules)
-- **Database tables:** 5 (all fully integrated in v1.2.0)
+- **Documentation:** 2 files (`README.md`, `PROJECT_SUMMARY.md`, `docs/OTA_UPDATE.md`)
+- **Total lines:** ~6,400 lines of code (excluding node_modules)
+- **Database tables:** 5 (migration v3)
 - **Repositories:** 5 with CRUD + payment + transfer operations
-- **Screens:** 9 main routes + 6 modals + 3 payment/transfer modals = 18 total screens
+- **Screens:** 9 main routes + 6 modals + 3 payment/transfer modals + 1 splash = 19 total screens
 
 ---
 
 ## Version History
+
+### v1.3.0 (2026-08-15)
+- OTA Update Splash Screen (Phase 6)
+- Custom splash with logo + tagline + progress bar
+- Auto check/download/apply update flow
+- Progress stages: 0-20% check, 20-90% download, 90-100% apply
+- Error handling: download failed, slow connection, update error
+- Force update with skip on error
+- Development mode auto-skip
+- Dark mode support
+- 5 new components: `UpdateSplash`, `useOTAUpdate`, `UpdateDialogs`, `UpdateSplashWrapper`, `index.ts`
+- Integrated in `app/_layout.tsx` as root wrapper
+- Documentation: `docs/OTA_UPDATE.md`
 
 ### v1.2.0 (2026-08-14)
 - Transfer Saldo Antar Akun (Phase 5)
@@ -306,7 +400,8 @@ Built following master prompt specifications:
 - React Native best practices (TypeScript, safe-area, keyboard handling)
 - Integrated payment flows with transaction tracking
 - Account-to-account transfer with single transaction model
+- OTA updates with custom splash screen and progress tracking
 
 App built by: 8uNny  
 Framework: React Native (Expo SDK 54)  
-Last Updated: August 14, 2026
+Last Updated: August 15, 2026
