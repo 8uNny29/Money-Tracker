@@ -1,19 +1,30 @@
-import { View, TouchableOpacity, Alert } from 'react-native';
+﻿import { View, TouchableOpacity, Alert } from 'react-native';
 import { useState } from 'react';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import * as DocumentPicker from 'expo-document-picker';
 import { printToFileAsync } from 'expo-print';
+import { useSQLiteContext } from 'expo-sqlite';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
 import { useAccountRepository } from '@/src/db/repositories/accountRepository';
+import { useBillRepository } from '@/src/db/repositories/billRepository';
+import { useDebtRepository } from '@/src/db/repositories/debtRepository';
+import { useSavingsTargetRepository } from '@/src/db/repositories/savingsTargetRepository';
 import { Screen } from '@/src/components/Screen';
 import { ThemedText } from '@/src/components/ThemedText';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { Feather } from '@expo/vector-icons';
+import { RestoreService } from './restoreService';
+import * as FileSystem from 'expo-file-system/legacy';
 
 export default function ExportScreen() {
   const [loading, setLoading] = useState(false);
+  const db = useSQLiteContext();
   const txRepo = useTransactionRepository();
   const accRepo = useAccountRepository();
+  const billRepo = useBillRepository();
+  const debtRepo = useDebtRepository();
+  const targetRepo = useSavingsTargetRepository();
 
   const exportCSV = async () => {
     setLoading(true);
@@ -48,17 +59,24 @@ export default function ExportScreen() {
   const exportJSON = async () => {
     setLoading(true);
     try {
-      const [transactions, accounts] = await Promise.all([
+      const [transactions, accounts, bills, debts, targets] = await Promise.all([
         txRepo.getAllTransactions(),
         accRepo.getAllAccounts(),
+        billRepo.getAllBills(),
+        debtRepo.getAllDebts(),
+        targetRepo.getAllTargets(),
       ]);
 
       const backup = {
-        version: '1.0',
+        version: '3.0',
         exportDate: new Date().toISOString(),
+        schemaVersion: 3,
         data: {
           accounts,
           transactions,
+          bills,
+          debts,
+          savings_targets: targets,
         },
       };
 
@@ -179,13 +197,79 @@ export default function ExportScreen() {
     }
   };
 
+  const restoreBackup = async () => {
+    try {
+      // Show confirmation dialog first
+      Alert.alert(
+        'Restore Backup',
+        '⚠️ This will replace ALL existing data with data from the backup file. This action cannot be undone.\n\nAre you sure you want to continue?',
+        [
+          {
+            text: 'Cancel',
+            style: 'cancel',
+          },
+          {
+            text: 'Restore',
+            style: 'destructive',
+            onPress: async () => {
+              setLoading(true);
+              try {
+                // Pick JSON file
+                const result = await DocumentPicker.getDocumentAsync({
+                  type: 'application/json',
+                  copyToCacheDirectory: true,
+                });
+
+                if (result.canceled) {
+                  setLoading(false);
+                  return;
+                }
+
+                const fileUri = result.assets[0].uri;
+
+                // Read file content
+                const content = await FileSystem.readAsStringAsync(fileUri);
+
+                // Restore using service
+                const restoreService = new RestoreService(db);
+                const restoreResult = await restoreService.restoreFromJSON(content);
+
+                if (restoreResult.success && restoreResult.counts) {
+                  Alert.alert(
+                    'Restore Successful',
+                    `Backup restored successfully!\n\n` +
+                      `Accounts: ${restoreResult.counts.accounts}\n` +
+                      `Transactions: ${restoreResult.counts.transactions}\n` +
+                      `Bills: ${restoreResult.counts.bills}\n` +
+                      `Debts: ${restoreResult.counts.debts}\n` +
+                      `Savings Targets: ${restoreResult.counts.savings_targets}`
+                  );
+                } else {
+                  Alert.alert('Restore Failed', restoreResult.message);
+                }
+              } catch (error) {
+                console.error('Restore failed:', error);
+                Alert.alert('Error', 'Failed to restore backup: ' + (error instanceof Error ? error.message : 'Unknown error'));
+              } finally {
+                setLoading(false);
+              }
+            },
+          },
+        ]
+      );
+    } catch (error) {
+      console.error('Restore error:', error);
+      Alert.alert('Error', 'Failed to open file picker');
+    }
+  };
+
   return (
     <Screen scroll scrollProps={{ contentContainerStyle: { padding: 16 } }} edges={['bottom']}>
       <ThemedText variant="title" className="mb-4">
         Export & Backup
       </ThemedText>
 
-      <ThemedText variant="body" className="mb-4 text-gray-600 dark:text-gray-400">
+      <ThemedText variant="body" className="mb-6 text-gray-600 dark:text-gray-400">
         Export your financial data or create a backup to restore later.
       </ThemedText>
 
@@ -230,6 +314,25 @@ export default function ExportScreen() {
         <View className="flex-1">
           <ThemedText variant="subtitle">PDF Report</ThemedText>
           <ThemedText variant="caption">Printable financial summary</ThemedText>
+        </View>
+        <Feather name="chevron-right" size={20} color="#9CA3AF" />
+      </TouchableOpacity>
+
+      <View className="h-px bg-gray-200 dark:bg-gray-700 my-4" />
+
+      <TouchableOpacity
+        onPress={restoreBackup}
+        disabled={loading}
+        className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-3 flex-row items-center border-2 border-orange-200 dark:border-orange-900/50"
+      >
+        <View className="w-12 h-12 bg-orange-100 dark:bg-orange-900/30 rounded-full items-center justify-center mr-4">
+          <Feather name="upload" size={24} color="#F97316" />
+        </View>
+        <View className="flex-1">
+          <ThemedText variant="subtitle">Restore from Backup</ThemedText>
+          <ThemedText variant="caption" className="text-orange-600 dark:text-orange-400">
+            Replace all data with backup file
+          </ThemedText>
         </View>
         <Feather name="chevron-right" size={20} color="#9CA3AF" />
       </TouchableOpacity>
