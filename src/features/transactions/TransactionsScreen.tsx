@@ -1,5 +1,5 @@
-import { View, FlatList, TouchableOpacity, Text, Alert, Modal } from 'react-native';
-import { useState, useCallback } from 'react';
+import { View, FlatList, TouchableOpacity, Text, Alert, Modal, Keyboard } from 'react-native';
+import { useState, useCallback, useEffect } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
 import { useAccountRepository } from '@/src/db/repositories/accountRepository';
@@ -9,6 +9,7 @@ import { ThemedText } from '@/src/components/ThemedText';
 import { formatCurrency, formatDate, groupTransactionsByDate, getMonthRangeISO, formatMonthYear } from '@/src/utils/formatters';
 import { QuickAddModal } from './QuickAddModal';
 import { Feather } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type FilterType = 'all' | 'income' | 'expense';
 
@@ -23,6 +24,9 @@ export default function TransactionsScreen() {
   const [pickerYear, setPickerYear] = useState(new Date().getFullYear());
   const [totalIncome, setTotalIncome] = useState(0);
   const [totalExpense, setTotalExpense] = useState(0);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  const insets = useSafeAreaInsets();
 
   const txRepo = useTransactionRepository();
   const accRepo = useAccountRepository();
@@ -54,6 +58,20 @@ export default function TransactionsScreen() {
       loadData();
     }, [monthOffset])
   );
+
+  useEffect(() => {
+    const showListener = Keyboard.addListener('keyboardDidShow', (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+    });
+    const hideListener = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showListener.remove();
+      hideListener.remove();
+    };
+  }, []);
 
   const handleDelete = async (id: string, tx: Transaction) => {
     if (tx.billId || tx.debtId) {
@@ -287,7 +305,9 @@ export default function TransactionsScreen() {
         animationType="fade"
         onRequestClose={() => setPickerVisible(false)}
       >
-        <View className="flex-1 bg-black/50 justify-end">
+        <View 
+          className="flex-1 bg-black/50 justify-end" 
+          style={{ paddingBottom: Math.max(insets.bottom, 32) + keyboardHeight }}>
           <TouchableOpacity
             activeOpacity={1}
             onPress={() => setPickerVisible(false)}
