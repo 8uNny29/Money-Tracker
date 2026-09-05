@@ -1,12 +1,12 @@
-import { View, FlatList, TouchableOpacity, Text, Alert } from 'react-native';
-import { useState, useEffect, useCallback } from 'react';
+import { View, FlatList, TouchableOpacity, Text, Alert, Modal } from 'react-native';
+import { useState, useCallback } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
 import { useAccountRepository } from '@/src/db/repositories/accountRepository';
 import type { Transaction, Account } from '@/src/db/schema';
 import { Screen } from '@/src/components/Screen';
 import { ThemedText } from '@/src/components/ThemedText';
-import { formatCurrency, formatDate, groupTransactionsByDate, getMonthStartISO, getMonthEndISO } from '@/src/utils/formatters';
+import { formatCurrency, formatDate, groupTransactionsByDate, getMonthRangeISO, formatMonthYear, getPastMonths } from '@/src/utils/formatters';
 import { QuickAddModal } from './QuickAddModal';
 import { Feather } from '@expo/vector-icons';
 
@@ -18,22 +18,26 @@ export default function TransactionsScreen() {
   const [filter, setFilter] = useState<FilterType>('all');
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
+  const [monthOffset, setMonthOffset] = useState(0);
+  const [pickerVisible, setPickerVisible] = useState(false);
   const [totalIncome, setTotalIncome] = useState(0);
   const [totalExpense, setTotalExpense] = useState(0);
 
   const txRepo = useTransactionRepository();
   const accRepo = useAccountRepository();
 
+  const { start, end, year, month } = getMonthRangeISO(monthOffset);
+
   const loadData = async () => {
     try {
-      const txData = await txRepo.getTransactionsByDateRange(getMonthStartISO(), getMonthEndISO());
+      const txData = await txRepo.getTransactionsByDateRange(start, end);
       setTransactions(txData);
-      
+
       const accData = await accRepo.getAllAccounts();
       setAccounts(accData);
 
-      const income = await txRepo.getTotalByType('income', getMonthStartISO(), getMonthEndISO());
-      const expense = await txRepo.getTotalByType('expense', getMonthStartISO(), getMonthEndISO());
+      const income = await txRepo.getTotalByType('income', start, end);
+      const expense = await txRepo.getTotalByType('expense', start, end);
       setTotalIncome(income);
       setTotalExpense(expense);
     } catch (error) {
@@ -47,7 +51,7 @@ export default function TransactionsScreen() {
   useFocusEffect(
     useCallback(() => {
       loadData();
-    }, [])
+    }, [monthOffset])
   );
 
   const handleDelete = async (id: string, tx: Transaction) => {
@@ -172,9 +176,35 @@ export default function TransactionsScreen() {
 
   return (
     <Screen className="p-4">
+      {/* Month navigation */}
+      <View className="flex-row items-center justify-between mb-4">
+        <TouchableOpacity
+          onPress={() => setMonthOffset((o) => o - 1)}
+          className="p-2 bg-white dark:bg-gray-800 rounded-lg"
+        >
+          <Feather name="chevron-left" size={20} color="#6B7280" />
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => setPickerVisible(true)}
+          className="flex-row items-center px-4 py-2 bg-white dark:bg-gray-800 rounded-lg"
+        >
+          <ThemedText variant="subtitle" className="font-semibold">
+            {formatMonthYear(year, month)}
+          </ThemedText>
+          <Feather name="chevron-down" size={16} color="#6B7280" />
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => setMonthOffset((o) => Math.min(0, o + 1))}
+          disabled={monthOffset >= 0}
+          className={`p-2 rounded-lg ${monthOffset >= 0 ? 'bg-gray-200 dark:bg-gray-700 opacity-50' : 'bg-white dark:bg-gray-800'}`}
+        >
+          <Feather name="chevron-right" size={20} color="#6B7280" />
+        </TouchableOpacity>
+      </View>
+
       {/* Summary */}
       <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-4">
-        <ThemedText variant="caption" className="mb-2">This Month</ThemedText>
+        <ThemedText variant="caption" className="mb-2">{formatMonthYear(year, month)}</ThemedText>
         <View className="flex-row justify-between">
           <View>
             <ThemedText variant="caption">Income</ThemedText>
@@ -245,6 +275,50 @@ export default function TransactionsScreen() {
           className="flex-1"
         />
       )}
+
+      {/* Month picker */}
+      <Modal
+        visible={pickerVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPickerVisible(false)}
+      >
+        <View className="flex-1 bg-black/50 justify-end">
+          <TouchableOpacity
+            activeOpacity={1}
+            onPress={() => setPickerVisible(false)}
+            className="flex-1"
+          />
+          <View className="bg-white dark:bg-gray-800 rounded-t-2xl p-4" style={{ maxHeight: '60%' }}>
+            <ThemedText variant="subtitle" className="mb-3 text-center font-semibold">
+              Pilih Bulan
+            </ThemedText>
+            <FlatList
+              data={getPastMonths(12)}
+              keyExtractor={(item) => String(item.offset)}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  onPress={() => {
+                    setMonthOffset(item.offset);
+                    setPickerVisible(false);
+                  }}
+                  className={`py-3 px-4 rounded-lg mb-1 flex-row items-center justify-between ${
+                    item.offset === monthOffset ? 'bg-blue-600' : ''
+                  }`}
+                >
+                  <ThemedText className={item.offset === monthOffset ? 'text-white font-semibold' : ''}>
+                    {item.label}
+                  </ThemedText>
+                  {item.offset === monthOffset && (
+                    <Feather name="check" size={18} color="white" />
+                  )}
+                </TouchableOpacity>
+              )}
+              showsVerticalScrollIndicator={false}
+            />
+          </View>
+        </View>
+      </Modal>
 
       {/* FAB */}
       <TouchableOpacity

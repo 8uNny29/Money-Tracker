@@ -187,7 +187,7 @@ export default function EditAccountScreen() {
             }`}
           >
             {isIncludedInNetWorth && (
-              <Text className="text-white text-xs">Ã¢Å“â€œ</Text>
+              <Text className="text-white text-xs">✓</Text>
             )}
           </View>
           <ThemedText variant="body">Include in Net Worth</ThemedText>

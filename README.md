@@ -169,13 +169,9 @@ Detail: [docs/OTA_UPDATE.md](./docs/OTA_UPDATE.md)
 
 ## [DINAMIS] Known Limitations
 
-1. Transfer transaksi: Field `toAccountId` hanya untuk transfer; transaksi income/expense tetap single account.
-2. Gambar struk: UI ada, integrasi `expo-image-picker` belum jalan.
-3. Notifikasi tagihan belum diimplementasikan (`expo-notifications` belum terpasang).
-4. JSON backup ada, fungsi **restore** belum dibangun.
-5. Emergency Fund Runway memakai pengeluaran bulan berjalan (bukan rata-rata 3 bulan).
-6. Debt Service Ratio mengasumsikan 10% cicilan/bulan (bukan data aktual).
-7. OTA update progress bar: Simulasi (expo-updates tidak provide real download progress).
+1. Notifikasi tagihan belum diimplementasikan (`expo-notifications` belum terpasang).
+2. Emergency Fund Runway memakai pengeluaran bulan berjalan (bukan rata-rata 3 bulan).
+3. Key Metrics & Status Keuangan Dashboard dihitung dari bulan kalender berjalan saja (income/expense via `getMonthStartISO`/`getMonthEndISO`), sehingga awal bulan tampil turun/Bahaya sampai ada transaksi baru. Rencana: rolling rata-rata 3 bulan.
 
 ---
 
