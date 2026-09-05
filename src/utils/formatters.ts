@@ -56,20 +56,6 @@ export function formatMonthYear(year: number, month: number): string {
   }).format(new Date(year, month, 1));
 }
 
-// Daftar bulan ke belakang untuk month picker (offset 0 = bulan ini).
-// ponytail: cukup 12 bulan; tambah pencarian tahun kalau riwayat > 1 tahun.
-export function getPastMonths(count: number = 12): { offset: number; year: number; month: number; label: string }[] {
-  const now = new Date();
-  return Array.from({ length: count }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    return {
-      offset: -i,
-      year: d.getFullYear(),
-      month: d.getMonth(),
-      label: formatMonthYear(d.getFullYear(), d.getMonth()),
-    };
-  });
-}
 
 export function groupTransactionsByDate<T extends { date: string }>(transactions: T[]): Record<string, T[]> {
   return transactions.reduce((groups, tx) => {

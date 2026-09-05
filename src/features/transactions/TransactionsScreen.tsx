@@ -6,7 +6,7 @@ import { useAccountRepository } from '@/src/db/repositories/accountRepository';
 import type { Transaction, Account } from '@/src/db/schema';
 import { Screen } from '@/src/components/Screen';
 import { ThemedText } from '@/src/components/ThemedText';
-import { formatCurrency, formatDate, groupTransactionsByDate, getMonthRangeISO, formatMonthYear, getPastMonths } from '@/src/utils/formatters';
+import { formatCurrency, formatDate, groupTransactionsByDate, getMonthRangeISO, formatMonthYear } from '@/src/utils/formatters';
 import { QuickAddModal } from './QuickAddModal';
 import { Feather } from '@expo/vector-icons';
 
@@ -20,6 +20,7 @@ export default function TransactionsScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [monthOffset, setMonthOffset] = useState(0);
   const [pickerVisible, setPickerVisible] = useState(false);
+  const [pickerYear, setPickerYear] = useState(new Date().getFullYear());
   const [totalIncome, setTotalIncome] = useState(0);
   const [totalExpense, setTotalExpense] = useState(0);
 
@@ -185,7 +186,10 @@ export default function TransactionsScreen() {
           <Feather name="chevron-left" size={20} color="#6B7280" />
         </TouchableOpacity>
         <TouchableOpacity
-          onPress={() => setPickerVisible(true)}
+          onPress={() => {
+            setPickerYear(year);
+            setPickerVisible(true);
+          }}
           className="flex-row items-center px-4 py-2 bg-white dark:bg-gray-800 rounded-lg"
         >
           <ThemedText variant="subtitle" className="font-semibold">
@@ -289,33 +293,67 @@ export default function TransactionsScreen() {
             onPress={() => setPickerVisible(false)}
             className="flex-1"
           />
-          <View className="bg-white dark:bg-gray-800 rounded-t-2xl p-4" style={{ maxHeight: '60%' }}>
+          <View className="bg-white dark:bg-gray-800 rounded-t-2xl p-4" style={{ maxHeight: '70%' }}>
             <ThemedText variant="subtitle" className="mb-3 text-center font-semibold">
               Pilih Bulan
             </ThemedText>
-            <FlatList
-              data={getPastMonths(12)}
-              keyExtractor={(item) => String(item.offset)}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  onPress={() => {
-                    setMonthOffset(item.offset);
-                    setPickerVisible(false);
-                  }}
-                  className={`py-3 px-4 rounded-lg mb-1 flex-row items-center justify-between ${
-                    item.offset === monthOffset ? 'bg-blue-600' : ''
-                  }`}
-                >
-                  <ThemedText className={item.offset === monthOffset ? 'text-white font-semibold' : ''}>
-                    {item.label}
-                  </ThemedText>
-                  {item.offset === monthOffset && (
-                    <Feather name="check" size={18} color="white" />
-                  )}
-                </TouchableOpacity>
-              )}
-              showsVerticalScrollIndicator={false}
-            />
+            {/* Year navigation */}
+            <View className="flex-row items-center justify-between mb-3">
+              <TouchableOpacity
+                onPress={() => setPickerYear((y) => y - 1)}
+                className="p-2 bg-gray-200 dark:bg-gray-700 rounded-lg"
+              >
+                <Feather name="chevron-left" size={18} color="#6B7280" />
+              </TouchableOpacity>
+              <ThemedText variant="subtitle" className="font-bold">
+                {pickerYear}
+              </ThemedText>
+              <TouchableOpacity
+                onPress={() => setPickerYear((y) => y + 1)}
+                className="p-2 bg-gray-200 dark:bg-gray-700 rounded-lg"
+              >
+                <Feather name="chevron-right" size={18} color="#6B7280" />
+              </TouchableOpacity>
+            </View>
+            {/* Month grid */}
+            <View className="flex-row flex-wrap justify-between">
+              {Array.from({ length: 12 }, (_, m) => {
+                const now = new Date();
+                const offset = (pickerYear - now.getFullYear()) * 12 + (m - now.getMonth());
+                const selected = offset === monthOffset;
+                const isFuture = offset > 0;
+                return (
+                  <TouchableOpacity
+                    key={m}
+                    disabled={isFuture}
+                    onPress={() => {
+                      setMonthOffset(offset);
+                      setPickerVisible(false);
+                    }}
+                    className={`w-[31%] py-3 rounded-lg mb-2 items-center ${
+                      selected ? 'bg-blue-600' : isFuture ? 'bg-gray-100 dark:bg-gray-800 opacity-40' : 'bg-gray-200 dark:bg-gray-700'
+                    }`}
+                  >
+                    <ThemedText
+                      variant="caption"
+                      className={selected ? 'text-white font-semibold' : ''}
+                    >
+                      {formatMonthYear(pickerYear, m).split(' ')[0]}
+                    </ThemedText>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <TouchableOpacity
+              onPress={() => {
+                setPickerYear(new Date().getFullYear());
+                setMonthOffset(0);
+                setPickerVisible(false);
+              }}
+              className="py-3 items-center mt-1"
+            >
+              <ThemedText className="text-blue-600 font-semibold">Bulan Ini</ThemedText>
+            </TouchableOpacity>
           </View>
         </View>
       </Modal>
