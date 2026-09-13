@@ -69,11 +69,9 @@ export function useTransactionRepository() {
         ]
       );
       
-      // Update account balance (Bunga Bank menambah saldo walau type-nya adjustment)
-      const addsBalance =
-        transaction.type === 'income' ||
-        (transaction.type === 'adjustment' && transaction.category === BUNGA_BANK_CATEGORY);
-      const operator = addsBalance ? '+' : '-';
+      // Update account balance
+      const isIncome = transaction.type === 'income';
+      const operator = isIncome ? '+' : '-';
       await db.runAsync(
         `UPDATE accounts SET balance = balance ${operator} ? WHERE id = ?`,
         [Math.abs(transaction.amount), transaction.accountId]
@@ -107,11 +105,8 @@ export function useTransactionRepository() {
           );
         }
       } else {
-        // Reverse: income & Bunga Bank added balance, expense & Purifikasi subtracted
-        const addedBalance =
-          tx.type === 'income' ||
-          (tx.type === 'adjustment' && tx.category === BUNGA_BANK_CATEGORY);
-        const operator = addedBalance ? '-' : '+'; // Reverse the operation
+        const isIncome = tx.type === 'income';
+        const operator = isIncome ? '-' : '+'; // Reverse the operation
         await db.runAsync(
           `UPDATE accounts SET balance = balance ${operator} ? WHERE id = ?`,
           [Math.abs(tx.amount), tx.accountId]

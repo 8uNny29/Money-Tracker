@@ -65,7 +65,9 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
 
     setLoading(true);
     try {
-      const finalType: 'income' | 'expense' | 'adjustment' = isNonHalal ? 'adjustment' : type;
+      // Type tetap income/expense agar lolos CHECK constraint di DB lama
+      // (tanpa adjustment). Exclusion metrik via kategori di getTotalByType.
+      const finalType = type;
       const finalCategory = isNonHalal
         ? (type === 'income' ? BUNGA_BANK_CATEGORY : PURIFIKASI_CATEGORY)
         : category;
@@ -84,7 +86,7 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
       setNote('');
       setIsNonHalal(false);
     } catch (error) {
-      Alert.alert('Error', 'Failed to add transaction');
+      Alert.alert('Error', error instanceof Error ? error.message : 'Failed to add transaction');
     } finally {
       setLoading(false);
     }
