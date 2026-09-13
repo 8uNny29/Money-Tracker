@@ -21,6 +21,7 @@ import {
   type HealthStatus,
 } from '@/src/utils/calculations';
 import { Feather } from '@expo/vector-icons';
+import { isPurifikasiTx } from '@/src/utils/purification';
 
 export default function DashboardScreen() {
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -33,6 +34,7 @@ export default function DashboardScreen() {
   const [emergencyRunway, setEmergencyRunway] = useState(0);
   const [debtRatio, setDebtRatio] = useState(0);
   const [expenseByCategory, setExpenseByCategory] = useState<Record<string, number>>({});
+  const [pendingPurification, setPendingPurification] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const { width } = useWindowDimensions();
@@ -44,15 +46,17 @@ export default function DashboardScreen() {
 
   const loadDashboard = async () => {
     try {
-      const [accs, income, expense] = await Promise.all([
+      const [accs, income, expense, pending] = await Promise.all([
         accRepo.getAllAccounts(),
         txRepo.getTotalByType('income', getMonthStartISO(), getMonthEndISO()),
         txRepo.getTotalByType('expense', getMonthStartISO(), getMonthEndISO()),
+        txRepo.getPendingPurification(),
       ]);
 
       setAccounts(accs);
       setTotalIncome(income);
       setTotalExpense(expense);
+      setPendingPurification(pending);
 
       const netWorthCalc = accs
         .filter((a) => a.isIncludedInNetWorth === 1)
@@ -86,7 +90,7 @@ export default function DashboardScreen() {
       setHealthStatus(health);
 
       const txs = await txRepo.getTransactionsByDateRange(getMonthStartISO(), getMonthEndISO());
-      const expenseTxs = txs.filter((t) => t.type === 'expense');
+      const expenseTxs = txs.filter((t) => t.type === 'expense' && !isPurifikasiTx(t));
       const categoryMap: Record<string, number> = {};
       expenseTxs.forEach((tx) => {
         categoryMap[tx.category] = (categoryMap[tx.category] || 0) + tx.amount;
@@ -184,6 +188,24 @@ export default function DashboardScreen() {
           </ThemedText>
         </View>
       </View>
+
+      {/* Pending purification reminder: only when bunga mengendap > 0 */}
+      {pendingPurification > 0 && (
+        <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-4 border-l-4 border-gray-500">
+          <View className="flex-row items-center justify-between">
+            <View className="flex-1 mr-3">
+              <ThemedText variant="caption">Bunga belum dibuang</ThemedText>
+              <ThemedText variant="subtitle" className="font-bold">
+                {formatCurrency(pendingPurification)}
+              </ThemedText>
+              <ThemedText variant="caption" className="text-gray-500">
+                Bukan sedekah, tanpa niat pahala. Salurkan ke kemaslahatan umum.
+              </ThemedText>
+            </View>
+            <Feather name="alert-circle" size={28} color="#6B7280" />
+          </View>
+        </View>
+      )}
 
       {/* Key Metrics */}
       <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-4">

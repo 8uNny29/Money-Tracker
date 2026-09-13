@@ -7,6 +7,7 @@ import { ThemedText } from '@/src/components/ThemedText';
 import { Input } from '@/src/components/Input';
 import { Button } from '@/src/components/Button';
 import { getTodayISO } from '@/src/utils/formatters';
+import { BUNGA_BANK_CATEGORY, PURIFIKASI_CATEGORY } from '@/src/utils/purification';
 import { Feather } from '@expo/vector-icons';
 
 const INCOME_CATEGORIES = ['Gaji', 'Freelance', 'Bonus', 'Investasi', 'Lainnya'];
@@ -25,6 +26,7 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
   const [category, setCategory] = useState('');
   const [accountId, setAccountId] = useState('');
   const [note, setNote] = useState('');
+  const [isNonHalal, setIsNonHalal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
@@ -52,7 +54,7 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
       Alert.alert('Error', 'Please enter valid amount');
       return;
     }
-    if (!category) {
+    if (!isNonHalal && !category) {
       Alert.alert('Error', 'Please select category');
       return;
     }
@@ -63,19 +65,24 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
 
     setLoading(true);
     try {
+      const finalType: 'income' | 'expense' | 'adjustment' = isNonHalal ? 'adjustment' : type;
+      const finalCategory = isNonHalal
+        ? (type === 'income' ? BUNGA_BANK_CATEGORY : PURIFIKASI_CATEGORY)
+        : category;
       await txRepo.createTransaction({
         accountId,
         amount: parseFloat(amount),
-        type,
-        category,
+        type: finalType,
+        category: finalCategory,
         date: getTodayISO(),
         note: note.trim(),
       });
-      Alert.alert('Success', 'Transaction added');
+      Alert.alert('Success', isNonHalal ? 'Transaksi non-halal dicatat' : 'Transaction added');
       onSuccess();
       setAmount('');
       setCategory('');
       setNote('');
+      setIsNonHalal(false);
     } catch (error) {
       Alert.alert('Error', 'Failed to add transaction');
     } finally {
@@ -107,7 +114,7 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
               }`}
             >
               <Text className={`text-center font-semibold ${type === 'income' ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}>
-                Income
+                {isNonHalal ? 'Masuk (Bunga)' : 'Income'}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -117,32 +124,58 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
               }`}
             >
               <Text className={`text-center font-semibold ${type === 'expense' ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}>
-                Expense
+                {isNonHalal ? 'Keluar (Buang)' : 'Expense'}
               </Text>
             </TouchableOpacity>
           </View>
+
+          {/* Non-halal toggle: bunga bank / dana riba — saldo update, metrik tidak */}
+          <TouchableOpacity
+            onPress={() => setIsNonHalal(!isNonHalal)}
+            className="flex-row items-center mb-4"
+          >
+            <View
+              className={`w-6 h-6 rounded border-2 mr-3 items-center justify-center ${
+                isNonHalal ? 'bg-gray-600 border-gray-600' : 'border-gray-400 dark:border-gray-600'
+              }`}
+            >
+              {isNonHalal && (
+                <Text className="text-white text-xs">✓</Text>
+              )}
+            </View>
+            <View className="flex-1">
+              <ThemedText variant="body">Bunga / dana non-halal</ThemedText>
+              <ThemedText variant="caption" className="text-gray-500">
+                Tidak dihitung income/expense. Saldo akun tetap update.
+              </ThemedText>
+            </View>
+          </TouchableOpacity>
 
           <Input label="Amount" value={amount} onChangeText={setAmount} keyboardType="numeric" placeholder="0" />
 
           {/* Categories */}
           <ThemedText variant="body" className="mb-2 font-medium">
-            Category
+            {isNonHalal
+              ? `Category: ${type === 'income' ? BUNGA_BANK_CATEGORY : PURIFIKASI_CATEGORY} (otomatis)`
+              : 'Category'}
           </ThemedText>
-          <View className="flex-row flex-wrap mb-4">
-            {categories.map((cat) => (
-              <TouchableOpacity
-                key={cat}
-                onPress={() => setCategory(cat)}
-                className={`px-4 py-2 rounded-lg mr-2 mb-2 ${
-                  category === cat ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
-                }`}
-              >
-                <Text className={`${category === cat ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}>
-                  {cat}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          {!isNonHalal && (
+            <View className="flex-row flex-wrap mb-4">
+              {categories.map((cat) => (
+                <TouchableOpacity
+                  key={cat}
+                  onPress={() => setCategory(cat)}
+                  className={`px-4 py-2 rounded-lg mr-2 mb-2 ${
+                    category === cat ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
+                  }`}
+                >
+                  <Text className={`${category === cat ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}>
+                    {cat}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
 
           {/* Account Selection */}
           <ThemedText variant="body" className="mb-2 font-medium">

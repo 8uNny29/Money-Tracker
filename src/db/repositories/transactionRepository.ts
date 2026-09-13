@@ -1,4 +1,5 @@
 import { generateUUID } from '@/src/utils/uuid';
+import { BUNGA_BANK_CATEGORY, PURIFIKASI_CATEGORY } from '@/src/utils/purification';
 import { useSQLiteContext } from 'expo-sqlite';
 import type { Transaction, Account } from '../schema';
 
@@ -68,9 +69,11 @@ export function useTransactionRepository() {
         ]
       );
       
-      // Update account balance
-      const isIncome = transaction.type === 'income';
-      const operator = isIncome ? '+' : '-';
+      // Update account balance (Bunga Bank menambah saldo walau type-nya adjustment)
+      const addsBalance =
+        transaction.type === 'income' ||
+        (transaction.type === 'adjustment' && transaction.category === BUNGA_BANK_CATEGORY);
+      const operator = addsBalance ? '+' : '-';
       await db.runAsync(
         `UPDATE accounts SET balance = balance ${operator} ? WHERE id = ?`,
         [Math.abs(transaction.amount), transaction.accountId]
@@ -104,9 +107,11 @@ export function useTransactionRepository() {
           );
         }
       } else {
-        // For income/expense
-        const isIncome = tx.type === 'income';
-        const operator = isIncome ? '-' : '+'; // Reverse the operation
+        // Reverse: income & Bunga Bank added balance, expense & Purifikasi subtracted
+        const addedBalance =
+          tx.type === 'income' ||
+          (tx.type === 'adjustment' && tx.category === BUNGA_BANK_CATEGORY);
+        const operator = addedBalance ? '-' : '+'; // Reverse the operation
         await db.runAsync(
           `UPDATE accounts SET balance = balance ${operator} ? WHERE id = ?`,
           [Math.abs(tx.amount), tx.accountId]
@@ -119,8 +124,9 @@ export function useTransactionRepository() {
   };
 
   const getTotalByType = async (type: 'income' | 'expense', startDate?: string, endDate?: string): Promise<number> => {
-    let query = 'SELECT COALESCE(SUM(amount), 0) as total FROM transactions WHERE type = ?';
-    const params: any[] = [type];
+    // Dana non-halal selalu dikecualikan dari income/expense walau type-nya cocok
+    let query = 'SELECT COALESCE(SUM(amount), 0) as total FROM transactions WHERE type = ? AND category NOT IN (?, ?)';
+    const params: any[] = [type, BUNGA_BANK_CATEGORY, PURIFIKASI_CATEGORY];
     
     if (startDate && endDate) {
       query += ' AND date >= ? AND date <= ?';
@@ -129,6 +135,14 @@ export function useTransactionRepository() {
     
     const result = await db.getFirstAsync<{ total: number }>(query, params);
     return result?.total || 0;
+  };
+
+  const getPendingPurification = async (): Promise<number> => {
+    const result = await db.getFirstAsync<{ pending: number }>(
+      'SELECT COALESCE(SUM(CASE WHEN category = ? THEN amount WHEN category = ? THEN -amount ELSE 0 END), 0) as pending FROM transactions',
+      [BUNGA_BANK_CATEGORY, PURIFIKASI_CATEGORY]
+    );
+    return result?.pending || 0;
   };
 
   const createTransfer = async (
@@ -174,6 +188,7 @@ export function useTransactionRepository() {
     createTransaction,
     deleteTransaction,
     getTotalByType,
+    getPendingPurification,
     createTransfer,
   };
 }

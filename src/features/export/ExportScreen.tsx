@@ -14,6 +14,7 @@ import { Screen } from '@/src/components/Screen';
 import { ThemedText } from '@/src/components/ThemedText';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { Feather } from '@expo/vector-icons';
+import { isNonHalalTx, BUNGA_BANK_CATEGORY, PURIFIKASI_CATEGORY } from '@/src/utils/purification';
 import { RestoreService } from './restoreService';
 import * as FileSystem from 'expo-file-system/legacy';
 
@@ -106,10 +107,16 @@ export default function ExportScreen() {
 
       const totalBalance = accounts.reduce((sum, a) => sum + a.balance, 0);
       const totalIncome = transactions
-        .filter((t) => t.type === 'income')
+        .filter((t) => t.type === 'income' && !isNonHalalTx(t))
         .reduce((sum, t) => sum + t.amount, 0);
       const totalExpense = transactions
-        .filter((t) => t.type === 'expense')
+        .filter((t) => t.type === 'expense' && !isNonHalalTx(t))
+        .reduce((sum, t) => sum + t.amount, 0);
+      const bungaMasuk = transactions
+        .filter((t) => t.category === BUNGA_BANK_CATEGORY)
+        .reduce((sum, t) => sum + t.amount, 0);
+      const purifikasiKeluar = transactions
+        .filter((t) => t.category === PURIFIKASI_CATEGORY)
         .reduce((sum, t) => sum + t.amount, 0);
 
       const html = `
@@ -134,6 +141,8 @@ export default function ExportScreen() {
               <p><strong>Total Income:</strong> ${formatCurrency(totalIncome)}</p>
               <p><strong>Total Expense:</strong> ${formatCurrency(totalExpense)}</p>
               <p><strong>Net:</strong> ${formatCurrency(totalIncome - totalExpense)}</p>
+              <p><strong>Bunga diterima (non-halal):</strong> ${formatCurrency(bungaMasuk)}</p>
+              <p><strong>Purifikasi disalurkan:</strong> ${formatCurrency(purifikasiKeluar)}</p>
             </div>
 
             <h2>Accounts</h2>

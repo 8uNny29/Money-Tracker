@@ -8,6 +8,7 @@ import { Screen } from '@/src/components/Screen';
 import { ThemedText } from '@/src/components/ThemedText';
 import { formatCurrency, formatDate, groupTransactionsByDate, getMonthRangeISO, formatMonthYear } from '@/src/utils/formatters';
 import { QuickAddModal } from './QuickAddModal';
+import { isBungaTx, isPurifikasiTx } from '@/src/utils/purification';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -116,6 +117,10 @@ export default function TransactionsScreen() {
       return { label: 'Tagihan', color: 'bg-blue-600' };
     } else if (tx.debtId) {
       return { label: tx.type === 'expense' ? 'Utang' : 'Piutang', color: tx.type === 'expense' ? 'bg-red-600' : 'bg-green-600' };
+    } else if (isBungaTx(tx)) {
+      return { label: 'Bunga', color: 'bg-gray-500' };
+    } else if (isPurifikasiTx(tx)) {
+      return { label: 'Purifikasi', color: 'bg-gray-500' };
     } else if (tx.type === 'transfer') {
       return { label: 'Transfer', color: 'bg-orange-600' };
     }
@@ -141,6 +146,12 @@ export default function TransactionsScreen() {
     } else if (item.type === 'transfer') {
       amountPrefix = '';
       amountColor = 'text-orange-600 dark:text-orange-400';
+    } else if (isBungaTx(item)) {
+      amountPrefix = '+';
+      amountColor = 'text-gray-500 dark:text-gray-400';
+    } else if (isPurifikasiTx(item)) {
+      amountPrefix = '-';
+      amountColor = 'text-gray-500 dark:text-gray-400';
     }
 
     return (
