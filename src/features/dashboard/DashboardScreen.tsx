@@ -303,13 +303,6 @@ export default function DashboardScreen() {
           />
         </View>
       )}
-
-      <TouchableOpacity
-        onPress={loadDashboard}
-        className="bg-blue-600 py-3 rounded-lg items-center mb-4"
-      >
-        <ThemedText className="text-white font-semibold">Refresh Data</ThemedText>
-      </TouchableOpacity>
     </Screen>
   );
 }
