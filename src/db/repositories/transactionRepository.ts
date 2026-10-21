@@ -49,11 +49,11 @@ export function useTransactionRepository() {
 
   const createTransaction = async (transaction: Omit<Transaction, 'id'>): Promise<string> => {
     const id = generateUUID();
-    
+
     await db.withTransactionAsync(async () => {
       // Insert transaction
       await db.runAsync(
-        'INSERT INTO transactions (id, accountId, amount, type, category, date, note, receiptImagePath, billId, debtId, toAccountId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO transactions (id, accountId, amount, type, category, date, note, receiptImagePath, billId, debtId, toAccountId, categoryId, bucket) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         [
           id,
           transaction.accountId,
@@ -66,9 +66,11 @@ export function useTransactionRepository() {
           transaction.billId || null,
           transaction.debtId || null,
           transaction.toAccountId || null,
+          transaction.categoryId || null,
+          transaction.bucket || null,
         ]
       );
-      
+
       // Update account balance
       const isIncome = transaction.type === 'income';
       const operator = isIncome ? '+' : '-';
@@ -77,7 +79,7 @@ export function useTransactionRepository() {
         [Math.abs(transaction.amount), transaction.accountId]
       );
     });
-    
+
     return id;
   };
 
@@ -122,14 +124,42 @@ export function useTransactionRepository() {
     // Dana non-halal selalu dikecualikan dari income/expense walau type-nya cocok
     let query = 'SELECT COALESCE(SUM(amount), 0) as total FROM transactions WHERE type = ? AND category NOT IN (?, ?)';
     const params: any[] = [type, BUNGA_BANK_CATEGORY, PURIFIKASI_CATEGORY];
-    
+
     if (startDate && endDate) {
       query += ' AND date >= ? AND date <= ?';
       params.push(startDate, endDate);
     }
-    
+
     const result = await db.getFirstAsync<{ total: number }>(query, params);
     return result?.total || 0;
+  };
+
+  const getExpenseTotalByBucket = async (bucket: 'needs' | 'wants', startDate?: string, endDate?: string): Promise<number> => {
+    let query = 'SELECT COALESCE(SUM(amount),0) as total FROM transactions WHERE bucket = ? AND type = \"expense\"';
+    const params: any[] = [bucket];
+    if (startDate && endDate) {
+      query += ' AND date >= ? AND date <= ?';
+      params.push(startDate, endDate);
+    }
+    const result = await db.getFirstAsync<{ total: number }>(query, params);
+    return result?.total || 0;
+  };
+
+  const getExpenseBreakdown = async (startDate?: string, endDate?: string): Promise<Record<string, { bucket: string; total: number; }>> => {
+    // Returns map categoryId -> { bucket, total }
+    let query = 'SELECT categoryId, bucket, COALESCE(SUM(amount),0) as total FROM transactions WHERE type = \"expense\"';
+    const params: any[] = [];
+    if (startDate && endDate) {
+      query += ' AND date >= ? AND date <= ?';
+      params.push(startDate, endDate);
+    }
+    query += ' GROUP BY categoryId, bucket';
+    const rows = await db.getAllAsync<any>(query, params);
+    const map: Record<string, { bucket: string; total: number }> = {};
+    rows.forEach(row => {
+      map[row.categoryId || row.bucket] = { bucket: row.bucket, total: row.total };
+    });
+    return map;
   };
 
   const getPendingPurification = async (): Promise<number> => {
@@ -185,5 +215,7 @@ export function useTransactionRepository() {
     getTotalByType,
     getPendingPurification,
     createTransfer,
+    getExpenseTotalByBucket,
+    getExpenseBreakdown,
   };
 }

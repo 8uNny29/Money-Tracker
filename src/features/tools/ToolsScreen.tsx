@@ -24,6 +24,15 @@ const TOOLS = [
     route: '/targets' as const,
   },
   {
+    key: 'categories',
+    title: 'Manage Categories',
+    subtitle: 'Needs & wants sub‑categories',
+    icon: 'folder',
+    color: '#F59E0B',
+    bg: 'bg-amber-100 dark:bg-amber-900/30',
+    route: '/categories' as const,
+  },
+  {
     key: 'export',
     title: 'Export & Backup',
     subtitle: 'CSV, PDF report, JSON backup',
@@ -44,7 +53,7 @@ export default function ToolsScreen() {
       {TOOLS.map((tool) => (
         <TouchableOpacity
           key={tool.key}
-          onPress={() => router.push(tool.route)}
+          onPress={() => router.push(tool.route as any)}
           className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-3 flex-row items-center"
         >
           <View className={`w-12 h-12 ${tool.bg} rounded-full items-center justify-center mr-4`}>

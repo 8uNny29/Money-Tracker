@@ -3,7 +3,8 @@ import { useState, useCallback, useEffect } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
 import { useAccountRepository } from '@/src/db/repositories/accountRepository';
-import type { Transaction, Account } from '@/src/db/schema';
+import { useCategoryRepository } from '@/src/db/repositories/categoryRepository';
+import type { Transaction, Account, ExpenseCategory } from '@/src/db/schema';
 import { Screen } from '@/src/components/Screen';
 import { ThemedText } from '@/src/components/ThemedText';
 import { formatCurrency, formatDate, groupTransactionsByDate, getMonthRangeISO, formatMonthYear } from '@/src/utils/formatters';
@@ -13,11 +14,15 @@ import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type FilterType = 'all' | 'income' | 'expense';
+type BucketFilterType = 'all' | 'needs' | 'wants';
 
 export default function TransactionsScreen() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [filter, setFilter] = useState<FilterType>('all');
+  const [bucketFilter, setBucketFilter] = useState<BucketFilterType>('all');
+  const [selectedSubCat, setSelectedSubCat] = useState<string>('all');
+  const [availableCategories, setAvailableCategories] = useState<ExpenseCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [monthOffset, setMonthOffset] = useState(0);
@@ -31,10 +36,11 @@ export default function TransactionsScreen() {
 
   const txRepo = useTransactionRepository();
   const accRepo = useAccountRepository();
+  const catRepo = useCategoryRepository();
 
   const { start, end, year, month } = getMonthRangeISO(monthOffset);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       const txData = await txRepo.getTransactionsByDateRange(start, end);
       setTransactions(txData);
@@ -42,22 +48,24 @@ export default function TransactionsScreen() {
       const accData = await accRepo.getAllAccounts();
       setAccounts(accData);
 
+      const catData = await catRepo.getAllCategories();
+      setAvailableCategories(catData);
+
       const income = await txRepo.getTotalByType('income', start, end);
       const expense = await txRepo.getTotalByType('expense', start, end);
       setTotalIncome(income);
       setTotalExpense(expense);
-    } catch (error) {
-      console.error('Failed to load transactions:', error);
+    } catch {
       Alert.alert('Error', 'Failed to load transactions');
     } finally {
       setLoading(false);
     }
-  };
+  }, [start, end, txRepo, accRepo, catRepo]);
 
   useFocusEffect(
     useCallback(() => {
       loadData();
-    }, [monthOffset])
+    }, [loadData])
   );
 
   useEffect(() => {
@@ -96,7 +104,7 @@ export default function TransactionsScreen() {
             try {
               await txRepo.deleteTransaction(id);
               loadData();
-            } catch (error) {
+            } catch {
               Alert.alert('Error', 'Failed to delete transaction');
             }
           },
@@ -106,8 +114,27 @@ export default function TransactionsScreen() {
   };
 
   const filteredTransactions = transactions.filter((tx) => {
-    if (filter === 'all') return true;
-    return tx.type === filter;
+    // Basic type filter
+    if (filter !== 'all' && tx.type !== filter) return false;
+
+    // Bucket filter (only applies to expense)
+    if (bucketFilter !== 'all') {
+      if (tx.type !== 'expense') return false;
+      if (tx.bucket !== bucketFilter) return false;
+    }
+
+    // Sub-category filter
+    if (selectedSubCat !== 'all') {
+      if (tx.categoryId !== selectedSubCat && tx.category !== selectedSubCat) return false;
+    }
+
+    return true;
+  });
+
+  // Categories to show in horizontal filter
+  const displayedCategories = availableCategories.filter((c) => {
+    if (bucketFilter === 'all') return true;
+    return c.bucket === bucketFilter;
   });
 
   const groupedTransactions = groupTransactionsByDate(filteredTransactions);
@@ -280,6 +307,61 @@ export default function TransactionsScreen() {
           </TouchableOpacity>
         ))}
       </View>
+
+      {/* Bucket Filter */}
+      <View className="flex-row mb-4">
+        {(['all', 'needs', 'wants'] as const).map((b) => (
+          <TouchableOpacity
+            key={b}
+            onPress={() => {
+              setBucketFilter(b);
+              setSelectedSubCat('all');
+            }}
+            className={`px-3 py-1 rounded-lg mr-2 ${
+              bucketFilter === b ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
+            }`}
+          >
+            <Text
+              className={`${bucketFilter === b ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}
+            >
+              {b === 'all' ? 'Semua' : b === 'needs' ? 'Needs' : 'Wants'}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {/* Sub‑category Filter (only when bucket selected) */}
+      {bucketFilter !== 'all' && (
+        <View className="flex-row flex-wrap mb-4">
+          <TouchableOpacity
+            onPress={() => setSelectedSubCat('all')}
+            className={`px-3 py-1 rounded-lg mr-2 mb-2 ${
+              selectedSubCat === 'all' ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
+            }`}
+          >
+            <Text
+              className={`${selectedSubCat === 'all' ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}
+            >
+              Semua
+            </Text>
+          </TouchableOpacity>
+          {displayedCategories.map((cat) => (
+            <TouchableOpacity
+              key={cat.id}
+              onPress={() => setSelectedSubCat(cat.id)}
+              className={`px-3 py-1 rounded-lg mr-2 mb-2 ${
+                selectedSubCat === cat.id ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
+              }`}
+            >
+              <Text
+                className={`${selectedSubCat === cat.id ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}
+              >
+                {cat.name}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
 
       {/* Transactions List */}
       {filteredTransactions.length === 0 ? (

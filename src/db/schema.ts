@@ -21,6 +21,8 @@ export interface Transaction {
   billId?: string; // Link to bills table
   debtId?: string; // Link to debts table
   toAccountId?: string; // For transfer transactions: destination account
+  categoryId?: string; // Link to expense_categories table (expense only)
+  bucket?: 'needs' | 'wants'; // Denormalized bucket from expense_categories
 }
 
 export interface Bill {
@@ -54,6 +56,14 @@ export interface SavingsTarget {
   category: 'emergency_fund' | 'purchase' | 'investment';
 }
 
+export interface ExpenseCategory {
+  id: string;
+  name: string;
+  bucket: 'needs' | 'wants';
+  icon?: string;
+  sortOrder: number;
+}
+
 // SQL Schema Definitions
 export const SQL_CREATE_TABLES = `
   CREATE TABLE IF NOT EXISTS accounts (
@@ -77,10 +87,13 @@ export const SQL_CREATE_TABLES = `
     billId TEXT,
     debtId TEXT,
     toAccountId TEXT,
+    categoryId TEXT,
+    bucket TEXT CHECK(bucket IN ('needs', 'wants')),
     FOREIGN KEY (accountId) REFERENCES accounts(id) ON DELETE CASCADE,
     FOREIGN KEY (toAccountId) REFERENCES accounts(id) ON DELETE SET NULL,
     FOREIGN KEY (billId) REFERENCES bills(id) ON DELETE SET NULL,
-    FOREIGN KEY (debtId) REFERENCES debts(id) ON DELETE SET NULL
+    FOREIGN KEY (debtId) REFERENCES debts(id) ON DELETE SET NULL,
+    FOREIGN KEY (categoryId) REFERENCES expense_categories(id) ON DELETE SET NULL
   );
 
   CREATE TABLE IF NOT EXISTS bills (
@@ -112,5 +125,13 @@ export const SQL_CREATE_TABLES = `
     currentAmount REAL NOT NULL DEFAULT 0,
     targetDate TEXT NOT NULL,
     category TEXT NOT NULL CHECK(category IN ('emergency_fund', 'purchase', 'investment'))
+  );
+
+  CREATE TABLE IF NOT EXISTS expense_categories (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    bucket TEXT NOT NULL CHECK(bucket IN ('needs', 'wants')),
+    icon TEXT,
+    sortOrder INTEGER NOT NULL DEFAULT 0
   );
 `;

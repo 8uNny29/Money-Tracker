@@ -30,6 +30,7 @@ export default function RootLayout() {
             <Stack.Screen name="targets" options={{ title: 'Savings Targets' }} />
             <Stack.Screen name="targets/create" options={{ title: 'Create Target', presentation: 'modal' }} />
             <Stack.Screen name="export" options={{ title: 'Export & Backup' }} />
+            <Stack.Screen name="categories" options={{ title: 'Manage Categories' }} />
           </Stack>
           <StatusBar style="auto" />
         </ThemeProvider>

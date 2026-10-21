@@ -2,7 +2,8 @@ import { View, Modal, ScrollView, TouchableOpacity, Text, Alert, Pressable, Keyb
 import { useState, useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
-import type { Account } from '@/src/db/schema';
+import { useCategoryRepository } from '@/src/db/repositories/categoryRepository';
+import type { Account, ExpenseCategory } from '@/src/db/schema';
 import { ThemedText } from '@/src/components/ThemedText';
 import { Input } from '@/src/components/Input';
 import { Button } from '@/src/components/Button';
@@ -11,7 +12,6 @@ import { BUNGA_BANK_CATEGORY, PURIFIKASI_CATEGORY } from '@/src/utils/purificati
 import { Feather } from '@expo/vector-icons';
 
 const INCOME_CATEGORIES = ['Gaji', 'Freelance', 'Bonus', 'Investasi', 'Lainnya'];
-const EXPENSE_CATEGORIES = ['Makan', 'Transport', 'Tagihan', 'Belanja', 'Hiburan', 'Kesehatan', 'Lainnya'];
 
 type QuickAddModalProps = {
   visible: boolean;
@@ -30,10 +30,27 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
   const [loading, setLoading] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
+  // New: bucket + sub-category
+  const [bucket, setBucket] = useState<'needs' | 'wants'>('needs');
+  const [categoryId, setCategoryId] = useState('');
+  const [categories, setCategories] = useState<ExpenseCategory[]>([]);
+
   const insets = useSafeAreaInsets();
   const txRepo = useTransactionRepository();
+  const catRepo = useCategoryRepository();
 
-  const categories = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  // Load categories when bucket changes (expense only)
+  useEffect(() => {
+    if (type === 'expense' && visible) {
+      catRepo.getCategoriesByBucket(bucket).then(setCategories);
+    }
+  }, [bucket, type, visible, catRepo]);
+
+  // Reset category when bucket changes
+  useEffect(() => {
+    setCategoryId('');
+    setCategory('');
+  }, [bucket]);
 
   useEffect(() => {
     const showListener = Keyboard.addListener('keyboardDidShow', (e) => {
@@ -58,6 +75,10 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
       Alert.alert('Error', 'Please select category');
       return;
     }
+    if (type === 'expense' && !isNonHalal && !categoryId) {
+      Alert.alert('Error', 'Please select sub-category');
+      return;
+    }
     if (!accountId) {
       Alert.alert('Error', 'Please select account');
       return;
@@ -78,13 +99,17 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
         category: finalCategory,
         date: getTodayISO(),
         note: note.trim(),
+        categoryId: type === 'expense' && !isNonHalal && categoryId ? categoryId : undefined,
+        bucket: type === 'expense' && !isNonHalal ? bucket : undefined,
       });
       Alert.alert('Success', isNonHalal ? 'Transaksi non-halal dicatat' : 'Transaction added');
       onSuccess();
       setAmount('');
       setCategory('');
+      setCategoryId('');
       setNote('');
       setIsNonHalal(false);
+      setBucket('needs');
     } catch (error) {
       Alert.alert('Error', error instanceof Error ? error.message : 'Failed to add transaction');
     } finally {
@@ -159,11 +184,77 @@ export function QuickAddModal({ visible, onClose, onSuccess, accounts }: QuickAd
           <ThemedText variant="body" className="mb-2 font-medium">
             {isNonHalal
               ? `Category: ${type === 'income' ? BUNGA_BANK_CATEGORY : PURIFIKASI_CATEGORY} (otomatis)`
+              : type === 'expense'
+              ? 'Kategori Utama (Bucket)'
               : 'Category'}
           </ThemedText>
-          {!isNonHalal && (
+
+          {/* Bucket selection for Expense */}
+          {!isNonHalal && type === 'expense' && (
+            <View className="mb-4">
+              <View className="flex-row mb-3">
+                <TouchableOpacity
+                  onPress={() => setBucket('needs')}
+                  className={`flex-1 py-2.5 rounded-lg mr-2 ${
+                    bucket === 'needs' ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-700'
+                  }`}
+                >
+                  <Text
+                    className={`text-center font-bold ${
+                      bucket === 'needs' ? 'text-white' : 'text-gray-700 dark:text-gray-300'
+                    }`}
+                  >
+                    Needs
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => setBucket('wants')}
+                  className={`flex-1 py-2.5 rounded-lg ${
+                    bucket === 'wants' ? 'bg-amber-600' : 'bg-gray-200 dark:bg-gray-700'
+                  }`}
+                >
+                  <Text
+                    className={`text-center font-bold ${
+                      bucket === 'wants' ? 'text-white' : 'text-gray-700 dark:text-gray-300'
+                    }`}
+                  >
+                    Wants
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <ThemedText variant="body" className="mb-2 font-medium">
+                Sub-Kategori
+              </ThemedText>
+              <View className="flex-row flex-wrap">
+                {categories.map((cat) => (
+                  <TouchableOpacity
+                    key={cat.id}
+                    onPress={() => {
+                      setCategoryId(cat.id);
+                      setCategory(cat.name);
+                    }}
+                    className={`px-4 py-2 rounded-lg mr-2 mb-2 ${
+                      categoryId === cat.id ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
+                    }`}
+                  >
+                    <Text
+                      className={`${
+                        categoryId === cat.id ? 'text-white' : 'text-gray-700 dark:text-gray-300'
+                      }`}
+                    >
+                      {cat.name}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          )}
+
+          {/* Income Categories */}
+          {!isNonHalal && type === 'income' && (
             <View className="flex-row flex-wrap mb-4">
-              {categories.map((cat) => (
+              {INCOME_CATEGORIES.map((cat) => (
                 <TouchableOpacity
                   key={cat}
                   onPress={() => setCategory(cat)}

@@ -4,10 +4,12 @@ import { useFocusEffect } from 'expo-router';
 import { useAccountRepository } from '@/src/db/repositories/accountRepository';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
 import { useDebtRepository } from '@/src/db/repositories/debtRepository';
+import { useCategoryRepository } from '@/src/db/repositories/categoryRepository';
 import { Screen } from '@/src/components/Screen';
 import { ThemedText } from '@/src/components/ThemedText';
 import { DonutChart } from '@/src/components/charts/DonutChart';
 import { formatCurrency, getMonthStartISO, getMonthEndISO } from '@/src/utils/formatters';
+import { buildBreakdown, type BucketBreakdown } from '@/src/utils/categoryBreakdown';
 import {
   calculateSavingsRate,
   getSavingsRateStatus,
@@ -29,13 +31,23 @@ export default function DashboardScreen() {
   const [savingsRate, setSavingsRate] = useState(0);
   const [emergencyRunway, setEmergencyRunway] = useState(0);
   const [debtRatio, setDebtRatio] = useState(0);
-  const [expenseByCategory, setExpenseByCategory] = useState<Record<string, number>>({});
   const [pendingPurification, setPendingPurification] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const accRepo = useAccountRepository();
   const txRepo = useTransactionRepository();
   const debtRepo = useDebtRepository();
+  const catRepo = useCategoryRepository();
+
+  const [breakdown, setBreakdown] = useState<BucketBreakdown>({
+    needs: [],
+    wants: [],
+    needsTotal: 0,
+    wantsTotal: 0,
+    savings: 0,
+    uncategorized: 0,
+    grandTotal: 0,
+  });
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -80,20 +92,20 @@ export default function DashboardScreen() {
       );
       setHealthStatus(health);
 
-      const txs = await txRepo.getTransactionsByDateRange(getMonthStartISO(), getMonthEndISO());
+      const [txs, allCats] = await Promise.all([
+        txRepo.getTransactionsByDateRange(getMonthStartISO(), getMonthEndISO()),
+        catRepo.getAllCategories(),
+      ]);
       const expenseTxs = txs.filter((t) => t.type === 'expense' && !isPurifikasiTx(t));
-      const categoryMap: Record<string, number> = {};
-      expenseTxs.forEach((tx) => {
-        categoryMap[tx.category] = (categoryMap[tx.category] || 0) + tx.amount;
-      });
-      setExpenseByCategory(categoryMap);
+      const bDown = buildBreakdown(expenseTxs, allCats, income);
+      setBreakdown(bDown);
     } catch (error) {
       console.error('Failed to load dashboard:', error);
       Alert.alert('Error', 'Failed to load dashboard data');
     } finally {
       setLoading(false);
     }
-  }, [accRepo, txRepo, debtRepo]);
+  }, [accRepo, txRepo, debtRepo, catRepo]);
 
   useFocusEffect(
     useCallback(() => {
@@ -113,11 +125,37 @@ export default function DashboardScreen() {
     critical: 'Bahaya',
   };
 
-  const donutData = Object.entries(expenseByCategory).map(([cat, amt], idx) => ({
-    value: (amt / totalExpense) * 100,
-    color: ['#EF4444', '#F59E0B', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899'][idx % 6],
-    label: cat,
-  }));
+  const [expandedBucket, setExpandedBucket] = useState<'needs' | 'wants' | null>(null);
+
+  // Donut data: Needs, Wants, Savings (if positive)
+  const donutData = (() => {
+    const totalBasis = breakdown.needsTotal + breakdown.wantsTotal + Math.max(0, breakdown.savings);
+    if (totalBasis === 0) return [];
+
+    const slices = [];
+    if (breakdown.needsTotal > 0) {
+      slices.push({
+        value: (breakdown.needsTotal / totalBasis) * 100,
+        color: '#3B82F6', // Blue
+        label: 'Needs',
+      });
+    }
+    if (breakdown.wantsTotal > 0) {
+      slices.push({
+        value: (breakdown.wantsTotal / totalBasis) * 100,
+        color: '#F59E0B', // Amber
+        label: 'Wants',
+      });
+    }
+    if (breakdown.savings > 0) {
+      slices.push({
+        value: (breakdown.savings / totalBasis) * 100,
+        color: '#10B981', // Green
+        label: 'Savings',
+      });
+    }
+    return slices;
+  })();
 
   if (loading) {
     return (
@@ -301,6 +339,43 @@ export default function DashboardScreen() {
             centerLabel="Total"
             centerValue={formatCurrency(totalExpense)}
           />
+
+          {/* Bucket sub-category list - collapsible */}
+          {(['needs', 'wants'] as const).map((bucket) => (
+            <View key={bucket} className="mt-4">
+              <TouchableOpacity
+                onPress={() => setExpandedBucket(expandedBucket === bucket ? null : bucket)}
+                className="flex-row items-center justify-between"
+              >
+                <ThemedText variant="caption" className="font-medium capitalize">
+                  {bucket.charAt(0).toUpperCase() + bucket.slice(1)}
+                </ThemedText>
+                <Feather
+                  name={expandedBucket === bucket ? 'chevron-up' : 'chevron-down'}
+                  size={20}
+                  color="#6B7280"
+                />
+              </TouchableOpacity>
+              {expandedBucket === bucket && (
+                <View className="mt-2">
+                  {(bucket === 'needs' ? breakdown.needs : breakdown.wants).map((cat) => (
+                    <View key={cat.id} className="flex-row items-center mb-2">
+                      <View
+                        className="w-3 h-3 rounded-full mr-2"
+                        style={{ backgroundColor: bucket === 'needs' ? '#3B82F6' : '#F59E0B' }}
+                      />
+                      <ThemedText variant="caption" className="flex-1">
+                        {cat.name}
+                      </ThemedText>
+                      <ThemedText variant="caption" className="font-medium">
+                        {formatCurrency(cat.total)}
+                      </ThemedText>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+          ))}
         </View>
       )}
     </Screen>

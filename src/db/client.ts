@@ -1,7 +1,7 @@
 import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
 import { SQL_CREATE_TABLES } from './schema';
 
-const CURRENT_DB_VERSION = 3;
+const CURRENT_DB_VERSION = 5;
 
 async function migrateToV2(db: SQLiteDatabase) {
   console.log('🔄 Migrating database to version 2...');
@@ -27,13 +27,64 @@ async function migrateToV2(db: SQLiteDatabase) {
 
 async function migrateToV3(db: SQLiteDatabase) {
   console.log('🔄 Migrating database to version 3...');
-  
+
   // Add toAccountId column to transactions table for transfer support
   await db.execAsync(`
     ALTER TABLE transactions ADD COLUMN toAccountId TEXT;
   `);
-  
+
   console.log('✅ Migration to version 3 complete');
+}
+
+async function migrateToV4(db: SQLiteDatabase) {
+  console.log('🔄 Migrating database to version 4...');
+
+  // Create expense_categories table
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS expense_categories (
+      id TEXT PRIMARY KEY NOT NULL,
+      name TEXT NOT NULL,
+      bucket TEXT NOT NULL CHECK(bucket IN ('needs', 'wants')),
+      icon TEXT,
+      sortOrder INTEGER NOT NULL DEFAULT 0
+    );
+  `);
+
+  // Seed default categories
+  const defaultCategories = [
+    // Needs
+    { id: 'cat-needs-makan', name: 'Makan & Minum', bucket: 'needs', sortOrder: 1 },
+    { id: 'cat-needs-transport', name: 'Transport', bucket: 'needs', sortOrder: 2 },
+    { id: 'cat-needs-tagihan', name: 'Tagihan', bucket: 'needs', sortOrder: 3 },
+    { id: 'cat-needs-kesehatan', name: 'Kesehatan', bucket: 'needs', sortOrder: 4 },
+    { id: 'cat-needs-pendidikan', name: 'Pendidikan', bucket: 'needs', sortOrder: 5 },
+    // Wants
+    { id: 'cat-wants-hiburan', name: 'Hiburan', bucket: 'wants', sortOrder: 1 },
+    { id: 'cat-wants-belanja', name: 'Belanja', bucket: 'wants', sortOrder: 2 },
+    { id: 'cat-wants-hobi', name: 'Hobi', bucket: 'wants', sortOrder: 3 },
+    { id: 'cat-wants-lainnya', name: 'Lainnya', bucket: 'wants', sortOrder: 4 },
+  ];
+
+  for (const cat of defaultCategories) {
+    await db.runAsync(
+      'INSERT OR IGNORE INTO expense_categories (id, name, bucket, sortOrder) VALUES (?, ?, ?, ?)',
+      [cat.id, cat.name, cat.bucket, cat.sortOrder]
+    );
+  }
+
+  console.log('✅ Migration to version 4 complete');
+}
+
+async function migrateToV5(db: SQLiteDatabase) {
+  console.log('🔄 Migrating database to version 5...');
+
+  // Add categoryId and bucket columns to transactions table
+  await db.execAsync(`
+    ALTER TABLE transactions ADD COLUMN categoryId TEXT;
+    ALTER TABLE transactions ADD COLUMN bucket TEXT CHECK(bucket IN ('needs', 'wants'));
+  `);
+
+  console.log('✅ Migration to version 5 complete');
 }
 
 export async function initializeDatabase(db: SQLiteDatabase) {
@@ -59,7 +110,13 @@ export async function initializeDatabase(db: SQLiteDatabase) {
       if (currentVersion < 3) {
         await migrateToV3(db);
       }
-      
+      if (currentVersion < 4) {
+        await migrateToV4(db);
+      }
+      if (currentVersion < 5) {
+        await migrateToV5(db);
+      }
+
       // Update version
       await db.execAsync(`PRAGMA user_version = ${CURRENT_DB_VERSION}`);
       console.log(`✅ Database updated to version ${CURRENT_DB_VERSION}`);

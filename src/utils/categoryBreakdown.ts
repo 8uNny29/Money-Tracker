@@ -1,0 +1,70 @@
+// Perhitungan breakdown expense berdasarkan bucket Needs/Wants.
+// Savings tidak punya bucket: diambil dari sisa income - expense bulan berjalan.
+
+export type Bucket = 'needs' | 'wants';
+
+export type SubCategoryTotal = {
+  id: string;
+  name: string;
+  bucket: Bucket;
+  total: number;
+};
+
+export type BucketBreakdown = {
+  needs: SubCategoryTotal[];
+  wants: SubCategoryTotal[];
+  needsTotal: number;
+  wantsTotal: number;
+  savings: number;
+  uncategorized: number;
+  grandTotal: number;
+};
+
+export function buildBreakdown(
+  expenses: { amount: number; categoryId?: string; bucket?: string; category: string }[],
+  categories: { id: string; name: string; bucket: Bucket }[],
+  income: number
+): BucketBreakdown {
+  const catById = new Map(categories.map((c) => [c.id, c]));
+
+  const needs: SubCategoryTotal[] = [];
+  const wants: SubCategoryTotal[] = [];
+  const index = new Map<string, SubCategoryTotal>();
+  let uncategorized = 0;
+
+  for (const tx of expenses) {
+    if (tx.categoryId) {
+      const cat = catById.get(tx.categoryId);
+      if (cat) {
+        const key = `${cat.bucket}:${cat.id}`;
+        let entry = index.get(key);
+        if (!entry) {
+          entry = { id: cat.id, name: cat.name, bucket: cat.bucket, total: 0 };
+          index.set(key, entry);
+          (cat.bucket === 'needs' ? needs : wants).push(entry);
+        }
+        entry.total += tx.amount;
+        continue;
+      }
+    }
+    uncategorized += tx.amount;
+  }
+
+  needs.sort((a, b) => b.total - a.total);
+  wants.sort((a, b) => b.total - a.total);
+
+  const needsTotal = needs.reduce((s, c) => s + c.total, 0);
+  const wantsTotal = wants.reduce((s, c) => s + c.total, 0);
+  const expenseTotal = needsTotal + wantsTotal + uncategorized;
+  const savings = income - expenseTotal;
+
+  return {
+    needs,
+    wants,
+    needsTotal,
+    wantsTotal,
+    savings,
+    uncategorized,
+    grandTotal: expenseTotal,
+  };
+}
