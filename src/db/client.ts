@@ -78,11 +78,18 @@ async function migrateToV4(db: SQLiteDatabase) {
 async function migrateToV5(db: SQLiteDatabase) {
   console.log('🔄 Migrating database to version 5...');
 
-  // Add categoryId and bucket columns to transactions table
-  await db.execAsync(`
-    ALTER TABLE transactions ADD COLUMN categoryId TEXT;
-    ALTER TABLE transactions ADD COLUMN bucket TEXT CHECK(bucket IN ('needs', 'wants'));
-  `);
+  // Add categoryId and bucket columns to transactions table idempotently
+  try {
+    await db.execAsync('ALTER TABLE transactions ADD COLUMN categoryId TEXT;');
+  } catch (e) {
+    console.log('Column categoryId may already exist, continuing...', e);
+  }
+
+  try {
+    await db.execAsync('ALTER TABLE transactions ADD COLUMN bucket TEXT;');
+  } catch (e) {
+    console.log('Column bucket may already exist, continuing...', e);
+  }
 
   console.log('✅ Migration to version 5 complete');
 }

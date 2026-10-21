@@ -1,9 +1,14 @@
+import { useMemo } from 'react';
 import { generateUUID } from '@/src/utils/uuid';
 import { useSQLiteContext } from 'expo-sqlite';
 import type { ExpenseCategory } from '../schema';
 
 export function useCategoryRepository() {
   const db = useSQLiteContext();
+  return useMemo(() => buildCategoryRepository(db), [db]);
+}
+
+function buildCategoryRepository(db: ReturnType<typeof useSQLiteContext>) {
 
   const getAllCategories = async (): Promise<ExpenseCategory[]> => {
     return await db.getAllAsync<ExpenseCategory>(

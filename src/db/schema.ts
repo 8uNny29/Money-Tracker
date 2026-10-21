@@ -75,6 +75,14 @@ export const SQL_CREATE_TABLES = `
     isIncludedInNetWorth INTEGER NOT NULL DEFAULT 1
   );
 
+  CREATE TABLE IF NOT EXISTS expense_categories (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    bucket TEXT NOT NULL CHECK(bucket IN ('needs', 'wants')),
+    icon TEXT,
+    sortOrder INTEGER NOT NULL DEFAULT 0
+  );
+
   CREATE TABLE IF NOT EXISTS transactions (
     id TEXT PRIMARY KEY NOT NULL,
     accountId TEXT NOT NULL,
@@ -125,13 +133,5 @@ export const SQL_CREATE_TABLES = `
     currentAmount REAL NOT NULL DEFAULT 0,
     targetDate TEXT NOT NULL,
     category TEXT NOT NULL CHECK(category IN ('emergency_fund', 'purchase', 'investment'))
-  );
-
-  CREATE TABLE IF NOT EXISTS expense_categories (
-    id TEXT PRIMARY KEY NOT NULL,
-    name TEXT NOT NULL,
-    bucket TEXT NOT NULL CHECK(bucket IN ('needs', 'wants')),
-    icon TEXT,
-    sortOrder INTEGER NOT NULL DEFAULT 0
   );
 `;
