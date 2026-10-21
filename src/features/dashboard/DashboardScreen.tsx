@@ -1,14 +1,12 @@
-import { View, ScrollView, TouchableOpacity, Alert, useWindowDimensions } from 'react-native';
-import { useState, useEffect, useCallback } from 'react';
+import { View, TouchableOpacity, Alert } from 'react-native';
+import { useState, useCallback } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useAccountRepository } from '@/src/db/repositories/accountRepository';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
 import { useDebtRepository } from '@/src/db/repositories/debtRepository';
-import type { Account } from '@/src/db/schema';
 import { Screen } from '@/src/components/Screen';
 import { ThemedText } from '@/src/components/ThemedText';
 import { DonutChart } from '@/src/components/charts/DonutChart';
-import { BarChartComponent } from '@/src/components/charts/BarChart';
 import { formatCurrency, getMonthStartISO, getMonthEndISO } from '@/src/utils/formatters';
 import {
   calculateSavingsRate,
@@ -24,8 +22,6 @@ import { Feather } from '@expo/vector-icons';
 import { isPurifikasiTx } from '@/src/utils/purification';
 
 export default function DashboardScreen() {
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [totalIncome, setTotalIncome] = useState(0);
   const [totalExpense, setTotalExpense] = useState(0);
   const [netWorth, setNetWorth] = useState(0);
   const [liquidBalance, setLiquidBalance] = useState(0);
@@ -37,14 +33,11 @@ export default function DashboardScreen() {
   const [pendingPurification, setPendingPurification] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  const { width } = useWindowDimensions();
-  const chartWidth = width - 64; // Account for padding
-
   const accRepo = useAccountRepository();
   const txRepo = useTransactionRepository();
   const debtRepo = useDebtRepository();
 
-  const loadDashboard = async () => {
+  const loadDashboard = useCallback(async () => {
     try {
       const [accs, income, expense, pending] = await Promise.all([
         accRepo.getAllAccounts(),
@@ -53,8 +46,6 @@ export default function DashboardScreen() {
         txRepo.getPendingPurification(),
       ]);
 
-      setAccounts(accs);
-      setTotalIncome(income);
       setTotalExpense(expense);
       setPendingPurification(pending);
 
@@ -102,12 +93,12 @@ export default function DashboardScreen() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [accRepo, txRepo, debtRepo]);
 
   useFocusEffect(
     useCallback(() => {
       loadDashboard();
-    }, [])
+    }, [loadDashboard])
   );
 
   const healthColors: Record<HealthStatus, string> = {
@@ -127,11 +118,6 @@ export default function DashboardScreen() {
     color: ['#EF4444', '#F59E0B', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899'][idx % 6],
     label: cat,
   }));
-
-  const barData = [
-    { value: totalIncome, label: 'Income', frontColor: '#10B981' },
-    { value: totalExpense, label: 'Expense', frontColor: '#EF4444' },
-  ];
 
   if (loading) {
     return (
@@ -301,16 +287,6 @@ export default function DashboardScreen() {
               style={{ width: `${Math.min(debtRatio, 100)}%` }}
             />
           </View>
-        </View>
-      </View>
-
-      {/* Income vs Expense Chart */}
-      <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-4">
-        <ThemedText variant="subtitle" className="mb-3">
-          This Month
-        </ThemedText>
-        <View style={{ width: chartWidth }}>
-          <BarChartComponent data={barData} maxValue={Math.max(totalIncome, totalExpense) * 1.2} width={chartWidth} />
         </View>
       </View>
 
