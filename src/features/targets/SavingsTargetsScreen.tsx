@@ -149,10 +149,6 @@ export default function SavingsTargetsScreen() {
 
   return (
     <Screen className="p-4" edges={['bottom']}>
-      <ThemedText variant="title" className="mb-4">
-        Savings Targets
-      </ThemedText>
-
       {targets.length === 0 ? (
         <View className="flex-1 justify-center items-center">
           <Feather name="target" size={64} color="#9CA3AF" />

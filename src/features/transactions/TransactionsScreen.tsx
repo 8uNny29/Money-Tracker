@@ -301,14 +301,15 @@ export default function TransactionsScreen() {
 
       {/* Search bar + Filter button */}
       <View className="flex-row items-center gap-2 mb-4">
-        <View className="flex-1 flex-row items-center bg-gray-100 dark:bg-gray-800 rounded-lg px-3 py-2">
+        <View className="flex-1 flex-row items-center bg-gray-100 dark:bg-gray-800 rounded-lg px-3 h-9">
           <Feather name="search" size={16} color="#9CA3AF" />
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
             placeholder="Cari transaksi..."
             placeholderTextColor="#9CA3AF"
-            className="flex-1 ml-2 text-gray-900 dark:text-gray-100"
+            className="flex-1 ml-2 text-gray-900 dark:text-gray-100 py-0"
+            style={{ height: 36 }}
           />
           {searchQuery.length > 0 && (
             <TouchableOpacity onPress={() => setSearchQuery('')}>
@@ -318,7 +319,7 @@ export default function TransactionsScreen() {
         </View>
         <TouchableOpacity
           onPress={() => setFilterSheetVisible(true)}
-          className="flex-row items-center bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2"
+          className="flex-row items-center bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-3 h-9"
         >
           <Feather name="sliders" size={16} color="#3B82F6" />
           <Text className="text-blue-600 font-medium ml-1">Filter</Text>

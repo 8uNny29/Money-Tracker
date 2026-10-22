@@ -274,10 +274,6 @@ export default function ExportScreen() {
 
   return (
     <Screen scroll scrollProps={{ contentContainerStyle: { padding: 16 } }} edges={['bottom']}>
-      <ThemedText variant="title" className="mb-4">
-        Export & Backup
-      </ThemedText>
-
       <ThemedText variant="body" className="mb-6 text-gray-600 dark:text-gray-400">
         Export your financial data or create a backup to restore later.
       </ThemedText>

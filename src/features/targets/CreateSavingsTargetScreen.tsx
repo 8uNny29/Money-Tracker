@@ -54,10 +54,6 @@ export default function CreateSavingsTargetScreen() {
 
   return (
     <Screen scroll scrollProps={{ contentContainerStyle: { padding: 16 } }} edges={['bottom']} keyboardAvoiding>
-      <ThemedText variant="title" className="mb-6">
-        Create Savings Target
-      </ThemedText>
-
       <Input label="Target Name" value={name} onChangeText={setName} placeholder="e.g., Emergency Fund" />
 
       <Input
