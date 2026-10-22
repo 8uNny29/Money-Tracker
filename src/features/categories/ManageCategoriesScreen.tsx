@@ -112,7 +112,7 @@ export default function ManageCategoriesScreen() {
   const filteredCategories = categories.filter((c) => c.bucket === activeBucket);
 
   return (
-    <Screen className="p-4">
+    <Screen scroll scrollProps={{ contentContainerStyle: { padding: 16 } }} edges={['bottom']} keyboardAvoiding>
       {/* Header Tabs */}
       <View className="flex-row mb-4">
         <TouchableOpacity
