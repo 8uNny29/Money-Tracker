@@ -26,6 +26,34 @@ export default function DebtsScreen() {
   const debtRepo = useDebtRepository();
   const transactionRepo = useTransactionRepository();
 
+  // Legacy debts have no bucket: ask once, on first visit, which bucket they belong to.
+  const promptUserForBucket = async (debt: Debt) => {
+    await new Promise<void>((resolve) => {
+      Alert.alert(
+        'Pilih Kategori',
+        `Utang ke "${debt.personName}" belum punya kategori. Pilih kategori agar pembayaran dihitung di Expense Breakdown.`,
+        [
+          {
+            text: 'Needs',
+            onPress: async () => {
+              await debtRepo.updateDebt(debt.id, { bucket: 'needs' });
+              resolve();
+            },
+          },
+          {
+            text: 'Wants',
+            onPress: async () => {
+              await debtRepo.updateDebt(debt.id, { bucket: 'wants' });
+              resolve();
+            },
+          },
+          { text: 'Nanti', style: 'cancel', onPress: () => resolve() },
+        ],
+        { cancelable: true }
+      );
+    });
+  };
+
   const loadDebts = async () => {
     try {
       let data: Debt[];
@@ -35,6 +63,22 @@ export default function DebtsScreen() {
         data = await debtRepo.getDebtsByType(filter);
       }
       setDebts(data);
+
+      // Prompt for bucket on legacy debts (type=debt, no bucket, not settled)
+      const legacyDebts = data.filter(d => d.type === 'debt' && !d.bucket && !d.isSettled);
+      for (const debt of legacyDebts) {
+        await promptUserForBucket(debt);
+      }
+
+      // Reload to get updated bucket values
+      if (legacyDebts.length > 0) {
+        if (filter === 'all') {
+          data = await debtRepo.getAllDebts();
+        } else {
+          data = await debtRepo.getDebtsByType(filter);
+        }
+        setDebts(data);
+      }
 
       const [debt, receivable] = await Promise.all([
         debtRepo.getTotalByType('debt'),
@@ -206,6 +250,17 @@ export default function DebtsScreen() {
                     {item.type === 'debt' ? 'Utang' : 'Piutang'}
                   </ThemedText>
                 </View>
+                {item.type === 'debt' && item.bucket && (
+                  <View
+                    className={`px-2 py-1 rounded ${
+                      item.bucket === 'needs' ? 'bg-blue-600' : 'bg-amber-600'
+                    }`}
+                  >
+                    <ThemedText variant="caption" className="text-white text-xs font-semibold">
+                      {item.bucket === 'needs' ? 'Needs' : 'Wants'}
+                    </ThemedText>
+                  </View>
+                )}
                 {item.isSettled && (
                   <View className="px-2 py-1 rounded bg-green-600">
                     <ThemedText variant="caption" className="text-white text-xs">

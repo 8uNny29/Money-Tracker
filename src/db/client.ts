@@ -1,7 +1,7 @@
 import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
 import { SQL_CREATE_TABLES } from './schema';
 
-const CURRENT_DB_VERSION = 5;
+const CURRENT_DB_VERSION = 6;
 
 async function migrateToV2(db: SQLiteDatabase) {
   console.log('🔄 Migrating database to version 2...');
@@ -141,6 +141,18 @@ async function migrateToV5(db: SQLiteDatabase) {
   console.log('✅ Migration to version 5 complete');
 }
 
+async function migrateToV6(db: SQLiteDatabase) {
+  console.log('🔄 Migrating database to version 6...');
+
+  try {
+    await db.execAsync('ALTER TABLE debts ADD COLUMN bucket TEXT;');
+  } catch (e) {
+    console.log('Column bucket on debts may already exist, continuing...', e);
+  }
+
+  console.log('✅ Migration to version 6 complete');
+}
+
 export async function initializeDatabase(db: SQLiteDatabase) {
   try {
     // Enable WAL mode for better concurrent performance
@@ -169,6 +181,9 @@ export async function initializeDatabase(db: SQLiteDatabase) {
       }
       if (currentVersion < 5) {
         await migrateToV5(db);
+      }
+      if (currentVersion < 6) {
+        await migrateToV6(db);
       }
 
       // Update version

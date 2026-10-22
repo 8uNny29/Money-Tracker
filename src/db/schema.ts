@@ -45,6 +45,7 @@ export interface Debt {
   isSettled: number;
   notes: string;
   paidAmount: number; // Tracks installment payments, auto-settled when paidAmount >= amount
+  bucket?: 'needs' | 'wants';
 }
 
 export interface SavingsTarget {
@@ -123,7 +124,8 @@ export const SQL_CREATE_TABLES = `
     dueDate TEXT NOT NULL,
     isSettled INTEGER NOT NULL DEFAULT 0,
     notes TEXT,
-    paidAmount REAL NOT NULL DEFAULT 0
+    paidAmount REAL NOT NULL DEFAULT 0,
+    bucket TEXT CHECK(bucket IN ('needs', 'wants'))
   );
 
   CREATE TABLE IF NOT EXISTS savings_targets (

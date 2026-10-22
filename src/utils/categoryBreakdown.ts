@@ -74,6 +74,12 @@ export function buildBreakdown(
       continue;
     }
 
+    // Direct bucket match (e.g. debt payments with bucket 'needs' or 'wants')
+    if (tx.bucket === 'needs' || tx.bucket === 'wants') {
+      addTo({ id: `debt-${tx.bucket}`, name: tx.category || 'Bayar Utang', bucket: tx.bucket }, tx.amount);
+      continue;
+    }
+
     uncategorized += tx.amount;
   }
 

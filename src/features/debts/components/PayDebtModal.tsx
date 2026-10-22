@@ -125,6 +125,7 @@ export function PayDebtModal({ visible, debt, onClose, onSuccess }: PayDebtModal
         date,
         note,
         debtId: debt.id,
+        bucket: debt.type === 'debt' ? debt.bucket : undefined,
       });
 
       // Update debt paid amount

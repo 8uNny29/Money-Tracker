@@ -13,6 +13,7 @@ export default function CreateDebtScreen() {
   const [amount, setAmount] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [notes, setNotes] = useState('');
+  const [bucket, setBucket] = useState<'needs' | 'wants'>('needs');
   const [loading, setLoading] = useState(false);
 
   const repo = useDebtRepository();
@@ -37,6 +38,7 @@ export default function CreateDebtScreen() {
         isSettled: 0,
         notes: notes.trim(),
         paidAmount: 0,
+        bucket,
       });
       Alert.alert('Success', `${type === 'debt' ? 'Utang' : 'Piutang'} created successfully`);
       router.back();
@@ -88,6 +90,45 @@ export default function CreateDebtScreen() {
           </Text>
         </TouchableOpacity>
       </View>
+
+      {/* Bucket Toggle (only for debt type) */}
+      {type === 'debt' && (
+        <View className="mb-4">
+          <ThemedText variant="body" className="mb-2 font-semibold text-gray-700 dark:text-gray-300">
+            Kategori
+          </ThemedText>
+          <View className="flex-row">
+            <TouchableOpacity
+              onPress={() => setBucket('needs')}
+              className={`flex-1 py-3 rounded-lg mr-2 ${
+                bucket === 'needs' ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
+              }`}
+            >
+              <Text
+                className={`text-center font-semibold ${
+                  bucket === 'needs' ? 'text-white' : 'text-gray-700 dark:text-gray-300'
+                }`}
+              >
+                Needs
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setBucket('wants')}
+              className={`flex-1 py-3 rounded-lg ${
+                bucket === 'wants' ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
+              }`}
+            >
+              <Text
+                className={`text-center font-semibold ${
+                  bucket === 'wants' ? 'text-white' : 'text-gray-700 dark:text-gray-300'
+                }`}
+              >
+                Wants
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
 
       <Input
         label="Person Name"

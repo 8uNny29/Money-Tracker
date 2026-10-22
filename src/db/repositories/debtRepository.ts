@@ -23,8 +23,18 @@ export function useDebtRepository() {
   const createDebt = async (debt: Omit<Debt, 'id'>): Promise<string> => {
     const id = generateUUID();
     await db.runAsync(
-      'INSERT INTO debts (id, personName, type, amount, dueDate, isSettled, notes, paidAmount) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [id, debt.personName, debt.type, debt.amount, debt.dueDate, debt.isSettled, debt.notes, debt.paidAmount || 0]
+      'INSERT INTO debts (id, personName, type, amount, dueDate, isSettled, notes, paidAmount, bucket) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        id,
+        debt.personName,
+        debt.type,
+        debt.amount,
+        debt.dueDate,
+        debt.isSettled,
+        debt.notes,
+        debt.paidAmount || 0,
+        debt.bucket || null,
+      ]
     );
     return id;
   };
