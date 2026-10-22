@@ -417,6 +417,36 @@ export default function DashboardScreen() {
               </ThemedText>
             </View>
           )}
+
+          {/* Savings (positive balance after expenses) */}
+          {breakdown.savings > 0 && (
+            <View className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700 flex-row justify-between items-center">
+              <View className="flex-row items-center">
+                <View className="w-3 h-3 rounded-full mr-2 bg-green-500" />
+                <ThemedText variant="body" className="font-semibold text-green-600 dark:text-green-400">
+                  Savings
+                </ThemedText>
+              </View>
+              <ThemedText variant="body" className="font-semibold text-green-600 dark:text-green-400">
+                {formatCurrency(breakdown.savings)}
+              </ThemedText>
+            </View>
+          )}
+
+          {/* Negative savings warning */}
+          {breakdown.savings < 0 && (
+            <View className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700 flex-row justify-between items-center">
+              <View className="flex-row items-center">
+                <View className="w-3 h-3 rounded-full mr-2 bg-red-500" />
+                <ThemedText variant="caption" className="text-red-600 dark:text-red-400">
+                  Defisit (Expense &gt; Income)
+                </ThemedText>
+              </View>
+              <ThemedText variant="caption" className="font-semibold text-red-600 dark:text-red-400">
+                {formatCurrency(Math.abs(breakdown.savings))}
+              </ThemedText>
+            </View>
+          )}
         </View>
       )}
     </Screen>
