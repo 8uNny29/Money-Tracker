@@ -86,10 +86,10 @@ export default function TransactionsScreen() {
   }, []);
 
   const handleDelete = async (id: string, tx: Transaction) => {
-    if (tx.billId || tx.debtId) {
+    if (tx.debtId) {
       Alert.alert(
         'Tidak Bisa Dihapus',
-        'Transaksi ini terhubung dengan tagihan/utang. Batalkan pembayaran dari halaman Bills/Debts.',
+        'Transaksi ini terhubung dengan utang/piutang. Batalkan pembayaran dari halaman Debts.',
         [{ text: 'OK' }]
       );
       return;

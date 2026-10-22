@@ -38,13 +38,6 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="bills"
-        options={{
-          title: 'Bills',
-          tabBarIcon: ({ color }) => <Feather name="calendar" size={24} color={color} />,
-        }}
-      />
-      <Tabs.Screen
         name="debts"
         options={{
           title: 'Debts',

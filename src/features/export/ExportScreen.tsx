@@ -7,7 +7,6 @@ import { printToFileAsync } from 'expo-print';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
 import { useAccountRepository } from '@/src/db/repositories/accountRepository';
-import { useBillRepository } from '@/src/db/repositories/billRepository';
 import { useDebtRepository } from '@/src/db/repositories/debtRepository';
 import { useSavingsTargetRepository } from '@/src/db/repositories/savingsTargetRepository';
 import { Screen } from '@/src/components/Screen';
@@ -23,7 +22,6 @@ export default function ExportScreen() {
   const db = useSQLiteContext();
   const txRepo = useTransactionRepository();
   const accRepo = useAccountRepository();
-  const billRepo = useBillRepository();
   const debtRepo = useDebtRepository();
   const targetRepo = useSavingsTargetRepository();
 
@@ -60,10 +58,9 @@ export default function ExportScreen() {
   const exportJSON = async () => {
     setLoading(true);
     try {
-      const [transactions, accounts, bills, debts, targets] = await Promise.all([
+      const [transactions, accounts, debts, targets] = await Promise.all([
         txRepo.getAllTransactions(),
         accRepo.getAllAccounts(),
-        billRepo.getAllBills(),
         debtRepo.getAllDebts(),
         targetRepo.getAllTargets(),
       ]);
@@ -75,7 +72,6 @@ export default function ExportScreen() {
         data: {
           accounts,
           transactions,
-          bills,
           debts,
           savings_targets: targets,
         },
@@ -249,7 +245,6 @@ export default function ExportScreen() {
                     `Backup restored successfully!\n\n` +
                       `Accounts: ${restoreResult.counts.accounts}\n` +
                       `Transactions: ${restoreResult.counts.transactions}\n` +
-                      `Bills: ${restoreResult.counts.bills}\n` +
                       `Debts: ${restoreResult.counts.debts}\n` +
                       `Savings Targets: ${restoreResult.counts.savings_targets}`
                   );

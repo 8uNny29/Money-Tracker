@@ -1,5 +1,5 @@
 ﻿import { SQLiteDatabase } from 'expo-sqlite';
-import type { Account, Transaction, Bill, Debt, SavingsTarget } from '@/src/db/schema';
+import type { Account, Transaction, Debt, SavingsTarget } from '@/src/db/schema';
 
 export interface BackupData {
   version: string;
@@ -8,7 +8,7 @@ export interface BackupData {
   data: {
     accounts: Account[];
     transactions: Transaction[];
-    bills: Bill[];
+    bills?: any[];
     debts: Debt[];
     savings_targets: SavingsTarget[];
   };
@@ -20,7 +20,6 @@ export interface RestoreResult {
   counts?: {
     accounts: number;
     transactions: number;
-    bills: number;
     debts: number;
     savings_targets: number;
   };
@@ -53,7 +52,6 @@ export class RestoreService {
       const counts = {
         accounts: migratedBackup.data.accounts.length,
         transactions: migratedBackup.data.transactions.length,
-        bills: migratedBackup.data.bills.length,
         debts: migratedBackup.data.debts.length,
         savings_targets: migratedBackup.data.savings_targets.length,
       };
@@ -115,9 +113,6 @@ export class RestoreService {
 
     // v1.0 → v3.0: add missing tables
     if (schemaVersion < 3) {
-      if (!backup.data.bills) {
-        backup.data.bills = [];
-      }
       if (!backup.data.debts) {
         backup.data.debts = [];
       }
@@ -174,21 +169,23 @@ export class RestoreService {
       );
     }
 
-    // Insert bills
-    for (const bill of backup.data.bills) {
-      await this.db.runAsync(
-        'INSERT INTO bills (id, title, amount, dueDate, frequency, isPaid, category, lastPaidDate) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        [
-          bill.id,
-          bill.title,
-          bill.amount,
-          bill.dueDate,
-          bill.frequency,
-          bill.isPaid,
-          bill.category,
-          bill.lastPaidDate || null,
-        ]
-      );
+    // Insert bills (legacy support)
+    if (backup.data.bills && Array.isArray(backup.data.bills)) {
+      for (const bill of backup.data.bills) {
+        await this.db.runAsync(
+          'INSERT INTO bills (id, title, amount, dueDate, frequency, isPaid, category, lastPaidDate) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [
+            bill.id,
+            bill.title,
+            bill.amount,
+            bill.dueDate,
+            bill.frequency,
+            bill.isPaid,
+            bill.category,
+            bill.lastPaidDate || null,
+          ]
+        );
+      }
     }
 
     // Insert debts

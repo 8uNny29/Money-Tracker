@@ -6,15 +6,6 @@ import { Feather } from '@expo/vector-icons';
 
 const TOOLS = [
   {
-    key: 'calculator',
-    title: 'Budget Calculator',
-    subtitle: '50/30/20 rule & custom allocation',
-    icon: 'percent',
-    color: '#8B5CF6',
-    bg: 'bg-purple-100 dark:bg-purple-900/30',
-    route: '/calculator' as const,
-  },
-  {
     key: 'targets',
     title: 'Savings Targets',
     subtitle: 'Emergency fund, purchases, investments',

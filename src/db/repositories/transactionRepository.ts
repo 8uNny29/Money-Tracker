@@ -1,7 +1,7 @@
 import { generateUUID } from '@/src/utils/uuid';
 import { BUNGA_BANK_CATEGORY, PURIFIKASI_CATEGORY } from '@/src/utils/purification';
 import { useSQLiteContext } from 'expo-sqlite';
-import type { Transaction, Account } from '../schema';
+import type { Transaction } from '../schema';
 
 export function useTransactionRepository() {
   const db = useSQLiteContext();
@@ -29,22 +29,6 @@ export function useTransactionRepository() {
       'SELECT * FROM transactions WHERE type = ? ORDER BY date DESC',
       [type]
     );
-  };
-
-  const getLinkedTransactions = async (filter: 'bill' | 'debt' | 'manual'): Promise<Transaction[]> => {
-    if (filter === 'bill') {
-      return await db.getAllAsync<Transaction>(
-        'SELECT * FROM transactions WHERE billId IS NOT NULL ORDER BY date DESC'
-      );
-    } else if (filter === 'debt') {
-      return await db.getAllAsync<Transaction>(
-        'SELECT * FROM transactions WHERE debtId IS NOT NULL ORDER BY date DESC'
-      );
-    } else {
-      return await db.getAllAsync<Transaction>(
-        'SELECT * FROM transactions WHERE billId IS NULL AND debtId IS NULL ORDER BY date DESC'
-      );
-    }
   };
 
   const createTransaction = async (transaction: Omit<Transaction, 'id'>): Promise<string> => {
@@ -209,7 +193,6 @@ export function useTransactionRepository() {
     getTransactionsByAccount,
     getTransactionsByDateRange,
     getTransactionsByType,
-    getLinkedTransactions,
     createTransaction,
     deleteTransaction,
     getTotalByType,
