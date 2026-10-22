@@ -8,14 +8,14 @@ type ButtonProps = TouchableOpacityProps & {
 
 export function Button({ title, variant = 'primary', className = '', ...props }: ButtonProps) {
   const variantClasses = {
-    primary: 'bg-blue-600 active:bg-blue-700',
+    primary: 'bg-primary-600 active:bg-primary-700',
     secondary: 'bg-gray-600 active:bg-gray-700',
-    danger: 'bg-red-600 active:bg-red-700',
+    danger: 'bg-danger active:bg-danger-dark',
   };
 
   return (
     <TouchableOpacity
-      className={`py-3 px-6 rounded-lg ${variantClasses[variant]} ${className}`}
+      className={`py-3 px-6 rounded-button ${variantClasses[variant]} ${className}`}
       {...props}
     >
       <Text className="text-white text-center font-semibold">{title}</Text>

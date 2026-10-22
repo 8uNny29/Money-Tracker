@@ -10,7 +10,7 @@ type ScreenProps = PropsWithChildren<ViewProps> & {
 };
 
 export function Screen({ children, scroll = false, scrollProps, edges = ['top'], keyboardAvoiding = false, className = '', style, ...props }: ScreenProps) {
-  const container = `flex-1 bg-gray-50 dark:bg-gray-900 ${className}`;
+  const container = `flex-1 bg-background-light dark:bg-background-dark ${className}`;
   
   if (scroll) {
     const content = (

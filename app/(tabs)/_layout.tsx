@@ -11,10 +11,12 @@ export default function TabLayout() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: colorScheme === 'dark' ? '#1F2937' : '#ffffff',
+          backgroundColor: colorScheme === 'dark' ? '#1E293B' : '#FFFFFF',
+          borderTopColor: colorScheme === 'dark' ? '#334155' : '#E2E8F0',
+          borderTopWidth: 1,
         },
-        tabBarActiveTintColor: '#3B82F6',
-        tabBarInactiveTintColor: '#9CA3AF',
+        tabBarActiveTintColor: '#2563EB',
+        tabBarInactiveTintColor: '#94A3B8',
       }}>
       <Tabs.Screen
         name="index"

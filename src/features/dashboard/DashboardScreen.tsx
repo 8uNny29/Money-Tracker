@@ -7,6 +7,7 @@ import { useDebtRepository } from '@/src/db/repositories/debtRepository';
 import { useCategoryRepository } from '@/src/db/repositories/categoryRepository';
 import { Screen } from '@/src/components/Screen';
 import { ThemedText } from '@/src/components/ThemedText';
+import { Card, StatCard } from '@/src/components/ui';
 import { DonutChart } from '@/src/components/charts/DonutChart';
 import { formatCurrency, getMonthStartISO, getMonthEndISO } from '@/src/utils/formatters';
 import { buildBreakdown, type BucketBreakdown } from '@/src/utils/categoryBreakdown';
@@ -214,22 +215,16 @@ export default function DashboardScreen() {
 
       {/* Net Worth & Liquid Assets */}
       <View className="flex-row mb-4">
-        <View className="flex-1 bg-white dark:bg-gray-800 p-4 rounded-lg mr-2">
-          <ThemedText variant="caption" className="mb-1">
-            Net Worth
-          </ThemedText>
-          <ThemedText variant="subtitle" className="font-bold">
-            {formatCurrency(netWorth)}
-          </ThemedText>
-        </View>
-        <View className="flex-1 bg-white dark:bg-gray-800 p-4 rounded-lg ml-2">
-          <ThemedText variant="caption" className="mb-1">
-            Liquid Assets
-          </ThemedText>
-          <ThemedText variant="subtitle" className="font-bold">
-            {formatCurrency(liquidBalance)}
-          </ThemedText>
-        </View>
+        <StatCard
+          label="Net Worth"
+          value={formatCurrency(netWorth)}
+          className="flex-1 mr-2"
+        />
+        <StatCard
+          label="Liquid Assets"
+          value={formatCurrency(liquidBalance)}
+          className="flex-1 ml-2"
+        />
       </View>
 
       {/* Pending purification reminder: only when bunga mengendap > 0 */}
@@ -251,11 +246,11 @@ export default function DashboardScreen() {
       )}
 
       {/* Key Metrics */}
-      <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-4">
+      <Card className="mb-4">
         <ThemedText variant="subtitle" className="mb-3">
           Key Metrics
         </ThemedText>
-        
+
         <View className="mb-3">
           <View className="flex-row justify-between mb-1">
             <ThemedText variant="caption">Savings Rate</ThemedText>
@@ -338,18 +333,17 @@ export default function DashboardScreen() {
                 getDebtServiceRatioStatus(debtRatio) === 'good'
                   ? 'bg-green-600'
                   : getDebtServiceRatioStatus(debtRatio) === 'warning'
-                  ? 'bg-yellow-600'
                   : 'bg-red-600'
               }`}
               style={{ width: `${Math.min(debtRatio, 100)}%` }}
             />
           </View>
         </View>
-      </View>
+      </Card>
 
       {/* Expense Breakdown */}
       {totalExpense > 0 && (
-        <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-4">
+        <Card className="mb-4">
           <ThemedText variant="subtitle" className="mb-3">
             Expense Breakdown
           </ThemedText>
@@ -454,7 +448,7 @@ export default function DashboardScreen() {
               </ThemedText>
             </View>
           )}
-        </View>
+        </Card>
       )}
     </Screen>
   );
