@@ -1,5 +1,5 @@
 ﻿import { SQLiteDatabase } from 'expo-sqlite';
-import type { Account, Transaction, Debt, SavingsTarget } from '@/src/db/schema';
+import type { Account, Transaction, Debt, SavingsTarget, ExpenseCategory } from '@/src/db/schema';
 
 export interface BackupData {
   version: string;
@@ -11,6 +11,7 @@ export interface BackupData {
     bills?: any[];
     debts: Debt[];
     savings_targets: SavingsTarget[];
+    expense_categories: ExpenseCategory[];
   };
 }
 
@@ -22,6 +23,7 @@ export interface RestoreResult {
     transactions: number;
     debts: number;
     savings_targets: number;
+    expense_categories: number;
   };
 }
 
@@ -54,6 +56,7 @@ export class RestoreService {
         transactions: migratedBackup.data.transactions.length,
         debts: migratedBackup.data.debts.length,
         savings_targets: migratedBackup.data.savings_targets.length,
+        expense_categories: migratedBackup.data.expense_categories.length,
       };
 
       return {
@@ -121,6 +124,11 @@ export class RestoreService {
       }
     }
 
+    // < v4.0: add missing expense_categories
+    if (schemaVersion < 4 || !backup.data.expense_categories) {
+      backup.data.expense_categories = backup.data.expense_categories || [];
+    }
+
     // v1.0 → v2.0: add billId, debtId to transactions
     if (schemaVersion < 2) {
       backup.data.transactions = backup.data.transactions.map((tx) => ({
@@ -139,7 +147,7 @@ export class RestoreService {
     }
 
     // Update schema version
-    backup.schemaVersion = 3;
+    backup.schemaVersion = 4;
 
     return backup;
   }
@@ -147,6 +155,7 @@ export class RestoreService {
   private async clearAllData(): Promise<void> {
     // Delete in reverse order to respect foreign keys
     await this.db.execAsync('DELETE FROM transactions');
+    await this.db.execAsync('DELETE FROM expense_categories');
     await this.db.execAsync('DELETE FROM bills');
     await this.db.execAsync('DELETE FROM debts');
     await this.db.execAsync('DELETE FROM savings_targets');
@@ -216,6 +225,20 @@ export class RestoreService {
           target.currentAmount,
           target.targetDate,
           target.category,
+        ]
+      );
+    }
+
+    // Insert expense categories (before transactions for foreign key)
+    for (const cat of backup.data.expense_categories) {
+      await this.db.runAsync(
+        'INSERT INTO expense_categories (id, name, bucket, icon, sortOrder) VALUES (?, ?, ?, ?, ?)',
+        [
+          cat.id,
+          cat.name,
+          cat.bucket,
+          cat.icon || null,
+          cat.sortOrder ?? 0,
         ]
       );
     }

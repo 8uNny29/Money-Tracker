@@ -9,6 +9,7 @@ import { useTransactionRepository } from '@/src/db/repositories/transactionRepos
 import { useAccountRepository } from '@/src/db/repositories/accountRepository';
 import { useDebtRepository } from '@/src/db/repositories/debtRepository';
 import { useSavingsTargetRepository } from '@/src/db/repositories/savingsTargetRepository';
+import { useCategoryRepository } from '@/src/db/repositories/categoryRepository';
 import { Screen } from '@/src/components/Screen';
 import { ThemedText } from '@/src/components/ThemedText';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
@@ -24,6 +25,7 @@ export default function ExportScreen() {
   const accRepo = useAccountRepository();
   const debtRepo = useDebtRepository();
   const targetRepo = useSavingsTargetRepository();
+  const catRepo = useCategoryRepository();
 
   const exportCSV = async () => {
     setLoading(true);
@@ -58,22 +60,24 @@ export default function ExportScreen() {
   const exportJSON = async () => {
     setLoading(true);
     try {
-      const [transactions, accounts, debts, targets] = await Promise.all([
+      const [transactions, accounts, debts, targets, categories] = await Promise.all([
         txRepo.getAllTransactions(),
         accRepo.getAllAccounts(),
         debtRepo.getAllDebts(),
         targetRepo.getAllTargets(),
+        catRepo.getAllCategories(),
       ]);
 
       const backup = {
-        version: '3.0',
+        version: '4.0',
         exportDate: new Date().toISOString(),
-        schemaVersion: 3,
+        schemaVersion: 4,
         data: {
           accounts,
           transactions,
           debts,
           savings_targets: targets,
+          expense_categories: categories,
         },
       };
 
