@@ -1,4 +1,4 @@
-import { View, FlatList, TouchableOpacity, Text, Alert, Modal, Keyboard, ScrollView } from 'react-native';
+import { View, FlatList, TouchableOpacity, Text, Alert, Modal, Keyboard, TextInput } from 'react-native';
 import { useState, useCallback, useEffect } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
@@ -9,19 +9,22 @@ import { Screen } from '@/src/components/Screen';
 import { ThemedText } from '@/src/components/ThemedText';
 import { formatCurrency, formatDate, groupTransactionsByDate, getMonthRangeISO, formatMonthYear } from '@/src/utils/formatters';
 import { QuickAddModal } from './QuickAddModal';
+import {
+  FilterBottomSheet,
+  type FilterState,
+} from './FilterBottomSheet';
 import { isBungaTx, isPurifikasiTx } from '@/src/utils/purification';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-type FilterType = 'all' | 'income' | 'expense';
-type BucketFilterType = 'all' | 'needs' | 'wants';
+const EMPTY_FILTER: FilterState = { type: 'all', bucket: 'all', subCategory: 'all' };
 
 export default function TransactionsScreen() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
-  const [filter, setFilter] = useState<FilterType>('all');
-  const [bucketFilter, setBucketFilter] = useState<BucketFilterType>('all');
-  const [selectedSubCat, setSelectedSubCat] = useState<string>('all');
+  const [filterState, setFilterState] = useState<FilterState>(EMPTY_FILTER);
+  const [filterSheetVisible, setFilterSheetVisible] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [availableCategories, setAvailableCategories] = useState<ExpenseCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
@@ -114,28 +117,37 @@ export default function TransactionsScreen() {
   };
 
   const filteredTransactions = transactions.filter((tx) => {
+    // Search query filter (category + note)
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      const matchesCategory = tx.category?.toLowerCase().includes(query);
+      const matchesNote = tx.note?.toLowerCase().includes(query);
+      if (!matchesCategory && !matchesNote) return false;
+    }
+
     // Bucket filter (Needs/Wants) takes priority and implies expense
-    if (bucketFilter === 'needs' || bucketFilter === 'wants') {
+    if (filterState.bucket === 'needs' || filterState.bucket === 'wants') {
       if (tx.type !== 'expense') return false;
-      if (tx.bucket !== bucketFilter) return false;
-    } else if (filter !== 'all' && tx.type !== filter) {
+      if (tx.bucket !== filterState.bucket) return false;
+    } else if (filterState.type !== 'all' && tx.type !== filterState.type) {
       // Type filter
       return false;
     }
 
     // Sub-category filter
-    if (selectedSubCat !== 'all') {
-      if (tx.categoryId !== selectedSubCat && tx.category !== selectedSubCat) return false;
+    if (filterState.subCategory !== 'all') {
+      if (tx.categoryId !== filterState.subCategory && tx.category !== filterState.subCategory) return false;
     }
 
     return true;
   });
 
-  // Categories to show in horizontal filter
-  const displayedCategories = availableCategories.filter((c) => {
-    if (bucketFilter === 'all') return true;
-    return c.bucket === bucketFilter;
-  });
+  // Calculate active filter count (excluding 'all' defaults)
+  const activeFilterCount = [
+    filterState.type !== 'all',
+    filterState.bucket !== 'all',
+    filterState.subCategory !== 'all',
+  ].filter(Boolean).length;
 
   const groupedTransactions = groupTransactionsByDate(filteredTransactions);
 
@@ -287,60 +299,36 @@ export default function TransactionsScreen() {
         </View>
       </View>
 
-      {/* Unified filter bar */}
-      <View className="flex-row flex-wrap gap-2 mb-4">
-        {(['all', 'income', 'expense', 'needs', 'wants'] as const).map((key) => {
-          const isActive =
-            key === 'needs' || key === 'wants' ? bucketFilter === key : filter === key;
-          const label =
-            key === 'all' ? 'Semua' :
-            key === 'income' ? 'Income' :
-            key === 'expense' ? 'Expense' :
-            key === 'needs' ? 'Needs' :
-            key === 'wants' ? 'Wants' : '';
-          const onPress = () => {
-            if (key === 'needs' || key === 'wants') {
-              setBucketFilter(key);
-              setFilter('all');
-              setSelectedSubCat('all');
-            } else {
-              setFilter(key);
-              setBucketFilter('all');
-              setSelectedSubCat('all');
-            }
-          };
-          return (
-            <TouchableOpacity
-              key={key}
-              onPress={onPress}
-              className={`px-3 py-1 rounded-lg ${isActive ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'}`}
-            >
-              <Text className={`${isActive ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}>{label}</Text>
+      {/* Search bar + Filter button */}
+      <View className="flex-row items-center gap-2 mb-4">
+        <View className="flex-1 flex-row items-center bg-gray-100 dark:bg-gray-800 rounded-lg px-3 py-2">
+          <Feather name="search" size={16} color="#9CA3AF" />
+          <TextInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Cari transaksi..."
+            placeholderTextColor="#9CA3AF"
+            className="flex-1 ml-2 text-gray-900 dark:text-gray-100"
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity onPress={() => setSearchQuery('')}>
+              <Feather name="x" size={16} color="#9CA3AF" />
             </TouchableOpacity>
-          );
-        })}
+          )}
+        </View>
+        <TouchableOpacity
+          onPress={() => setFilterSheetVisible(true)}
+          className="flex-row items-center bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2"
+        >
+          <Feather name="sliders" size={16} color="#3B82F6" />
+          <Text className="text-blue-600 font-medium ml-1">Filter</Text>
+          {activeFilterCount > 0 && (
+            <View className="bg-blue-600 rounded-full w-5 h-5 items-center justify-center ml-1">
+              <Text className="text-white text-xs font-bold">{activeFilterCount}</Text>
+            </View>
+          )}
+        </TouchableOpacity>
       </View>
-
-      {/* Sub‑category filter (shown only for Needs/Wants) */}
-      {(bucketFilter === 'needs' || bucketFilter === 'wants') && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-4">
-          <TouchableOpacity
-            onPress={() => setSelectedSubCat('all')}
-            className={`px-3 py-1 rounded-lg mr-2 ${selectedSubCat === 'all' ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'}`}
-          >
-            <Text className={`${selectedSubCat === 'all' ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}>Semua</Text>
-          </TouchableOpacity>
-          {displayedCategories.map((cat) => (
-            <TouchableOpacity
-              key={cat.id}
-              onPress={() => setSelectedSubCat(cat.id)}
-              className={`px-3 py-1 rounded-lg mr-2 ${selectedSubCat === cat.id ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'}`}
-            >
-              <Text className={`${selectedSubCat === cat.id ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}>{cat.name}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      )}
 
 
       {/* Transactions List */}
@@ -468,6 +456,15 @@ export default function TransactionsScreen() {
           loadData();
         }}
         accounts={accounts}
+      />
+
+      <FilterBottomSheet
+        visible={filterSheetVisible}
+        filterState={filterState}
+        categories={availableCategories}
+        onApply={(next) => setFilterState(next)}
+        onReset={() => setFilterState(EMPTY_FILTER)}
+        onClose={() => setFilterSheetVisible(false)}
       />
     </Screen>
   );
