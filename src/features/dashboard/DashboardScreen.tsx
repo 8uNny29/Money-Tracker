@@ -127,9 +127,14 @@ export default function DashboardScreen() {
 
   const [expandedBucket, setExpandedBucket] = useState<'needs' | 'wants' | null>(null);
 
-  // Donut data: Needs, Wants, Savings (if positive)
+  // Donut data: Needs, Wants, Savings (if positive), Uncategorized (legacy)
   const donutData = (() => {
-    const totalBasis = breakdown.needsTotal + breakdown.wantsTotal + Math.max(0, breakdown.savings);
+    const totalBasis =
+      breakdown.needsTotal +
+      breakdown.wantsTotal +
+      breakdown.uncategorized +
+      Math.max(0, breakdown.savings);
+
     if (totalBasis === 0) return [];
 
     const slices = [];
@@ -152,6 +157,13 @@ export default function DashboardScreen() {
         value: (breakdown.savings / totalBasis) * 100,
         color: '#10B981', // Green
         label: 'Savings',
+      });
+    }
+    if (breakdown.uncategorized > 0) {
+      slices.push({
+        value: (breakdown.uncategorized / totalBasis) * 100,
+        color: '#6B7280', // Gray
+        label: 'Uncategorized',
       });
     }
     return slices;
@@ -329,53 +341,82 @@ export default function DashboardScreen() {
       </View>
 
       {/* Expense Breakdown */}
-      {totalExpense > 0 && donutData.length > 0 && (
+      {totalExpense > 0 && (
         <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-4">
           <ThemedText variant="subtitle" className="mb-3">
             Expense Breakdown
           </ThemedText>
-          <DonutChart
-            data={donutData}
-            centerLabel="Total"
-            centerValue={formatCurrency(totalExpense)}
-          />
+          {donutData.length > 0 && (
+            <DonutChart
+              data={donutData}
+              centerLabel="Total"
+              centerValue={formatCurrency(totalExpense)}
+            />
+          )}
 
           {/* Bucket sub-category list - collapsible */}
-          {(['needs', 'wants'] as const).map((bucket) => (
-            <View key={bucket} className="mt-4">
-              <TouchableOpacity
-                onPress={() => setExpandedBucket(expandedBucket === bucket ? null : bucket)}
-                className="flex-row items-center justify-between"
-              >
-                <ThemedText variant="caption" className="font-medium capitalize">
-                  {bucket.charAt(0).toUpperCase() + bucket.slice(1)}
+          {(['needs', 'wants'] as const).map((bucket) => {
+            const items = bucket === 'needs' ? breakdown.needs : breakdown.wants;
+            const bucketTotal = bucket === 'needs' ? breakdown.needsTotal : breakdown.wantsTotal;
+            if (items.length === 0 && bucketTotal === 0) return null;
+
+            return (
+              <View key={bucket} className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700">
+                <TouchableOpacity
+                  onPress={() => setExpandedBucket(expandedBucket === bucket ? null : bucket)}
+                  className="flex-row items-center justify-between"
+                >
+                  <View className="flex-row items-center">
+                    <View
+                      className="w-3 h-3 rounded-full mr-2"
+                      style={{ backgroundColor: bucket === 'needs' ? '#3B82F6' : '#F59E0B' }}
+                    />
+                    <ThemedText variant="body" className="font-semibold capitalize">
+                      {bucket === 'needs' ? 'Needs' : 'Wants'}
+                    </ThemedText>
+                    <ThemedText variant="caption" className="ml-2 text-gray-500">
+                      ({formatCurrency(bucketTotal)})
+                    </ThemedText>
+                  </View>
+                  <Feather
+                    name={expandedBucket === bucket ? 'chevron-up' : 'chevron-down'}
+                    size={20}
+                    color="#6B7280"
+                  />
+                </TouchableOpacity>
+
+                {expandedBucket === bucket && (
+                  <View className="mt-3 pl-5">
+                    {items.map((cat) => (
+                      <View key={cat.id} className="flex-row items-center justify-between py-1.5 border-b border-gray-50 dark:border-gray-800">
+                        <ThemedText variant="caption" className="text-gray-700 dark:text-gray-300">
+                          {cat.name}
+                        </ThemedText>
+                        <ThemedText variant="caption" className="font-semibold">
+                          {formatCurrency(cat.total)}
+                        </ThemedText>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </View>
+            );
+          })}
+
+          {/* Uncategorized legacy expense if any */}
+          {breakdown.uncategorized > 0 && (
+            <View className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700 flex-row justify-between items-center">
+              <View className="flex-row items-center">
+                <View className="w-3 h-3 rounded-full mr-2 bg-gray-400" />
+                <ThemedText variant="caption" className="text-gray-500">
+                  Belum Terkategori
                 </ThemedText>
-                <Feather
-                  name={expandedBucket === bucket ? 'chevron-up' : 'chevron-down'}
-                  size={20}
-                  color="#6B7280"
-                />
-              </TouchableOpacity>
-              {expandedBucket === bucket && (
-                <View className="mt-2">
-                  {(bucket === 'needs' ? breakdown.needs : breakdown.wants).map((cat) => (
-                    <View key={cat.id} className="flex-row items-center mb-2">
-                      <View
-                        className="w-3 h-3 rounded-full mr-2"
-                        style={{ backgroundColor: bucket === 'needs' ? '#3B82F6' : '#F59E0B' }}
-                      />
-                      <ThemedText variant="caption" className="flex-1">
-                        {cat.name}
-                      </ThemedText>
-                      <ThemedText variant="caption" className="font-medium">
-                        {formatCurrency(cat.total)}
-                      </ThemedText>
-                    </View>
-                  ))}
-                </View>
-              )}
+              </View>
+              <ThemedText variant="caption" className="font-semibold text-gray-500">
+                {formatCurrency(breakdown.uncategorized)}
+              </ThemedText>
             </View>
-          ))}
+          )}
         </View>
       )}
     </Screen>

@@ -1,4 +1,4 @@
-import { View, FlatList, TouchableOpacity, Text, Alert, Modal, Keyboard } from 'react-native';
+import { View, FlatList, TouchableOpacity, Text, Alert, Modal, Keyboard, ScrollView } from 'react-native';
 import { useState, useCallback, useEffect } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
@@ -114,13 +114,13 @@ export default function TransactionsScreen() {
   };
 
   const filteredTransactions = transactions.filter((tx) => {
-    // Basic type filter
-    if (filter !== 'all' && tx.type !== filter) return false;
-
-    // Bucket filter (only applies to expense)
-    if (bucketFilter !== 'all') {
+    // Bucket filter (Needs/Wants) takes priority and implies expense
+    if (bucketFilter === 'needs' || bucketFilter === 'wants') {
       if (tx.type !== 'expense') return false;
       if (tx.bucket !== bucketFilter) return false;
+    } else if (filter !== 'all' && tx.type !== filter) {
+      // Type filter
+      return false;
     }
 
     // Sub-category filter
@@ -287,81 +287,61 @@ export default function TransactionsScreen() {
         </View>
       </View>
 
-      {/* Type Filter */}
-      <View className="flex-row mb-4">
-        {(['all', 'income', 'expense'] as const).map((f) => (
-          <TouchableOpacity
-            key={f}
-            onPress={() => setFilter(f)}
-            className={`px-4 py-2 rounded-lg mr-2 ${
-              filter === f ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
-            }`}
-          >
-            <Text
-              className={`capitalize ${
-                filter === f ? 'text-white' : 'text-gray-700 dark:text-gray-300'
-              }`}
-            >
-              {f}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {/* Bucket Filter */}
-      <View className="flex-row mb-4">
-        {(['all', 'needs', 'wants'] as const).map((b) => (
-          <TouchableOpacity
-            key={b}
-            onPress={() => {
-              setBucketFilter(b);
+      {/* Unified filter bar */}
+      <View className="flex-row flex-wrap gap-2 mb-4">
+        {(['all', 'income', 'expense', 'needs', 'wants'] as const).map((key) => {
+          const isActive =
+            key === 'needs' || key === 'wants' ? bucketFilter === key : filter === key;
+          const label =
+            key === 'all' ? 'Semua' :
+            key === 'income' ? 'Income' :
+            key === 'expense' ? 'Expense' :
+            key === 'needs' ? 'Needs' :
+            key === 'wants' ? 'Wants' : '';
+          const onPress = () => {
+            if (key === 'needs' || key === 'wants') {
+              setBucketFilter(key);
+              setFilter('all');
               setSelectedSubCat('all');
-            }}
-            className={`px-3 py-1 rounded-lg mr-2 ${
-              bucketFilter === b ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
-            }`}
-          >
-            <Text
-              className={`${bucketFilter === b ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}
+            } else {
+              setFilter(key);
+              setBucketFilter('all');
+              setSelectedSubCat('all');
+            }
+          };
+          return (
+            <TouchableOpacity
+              key={key}
+              onPress={onPress}
+              className={`px-3 py-1 rounded-lg ${isActive ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'}`}
             >
-              {b === 'all' ? 'Semua' : b === 'needs' ? 'Needs' : 'Wants'}
-            </Text>
-          </TouchableOpacity>
-        ))}
+              <Text className={`${isActive ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}>{label}</Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
-      {/* Sub‑category Filter (only when bucket selected) */}
-      {bucketFilter !== 'all' && (
-        <View className="flex-row flex-wrap mb-4">
+      {/* Sub‑category filter (shown only for Needs/Wants) */}
+      {(bucketFilter === 'needs' || bucketFilter === 'wants') && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-4">
           <TouchableOpacity
             onPress={() => setSelectedSubCat('all')}
-            className={`px-3 py-1 rounded-lg mr-2 mb-2 ${
-              selectedSubCat === 'all' ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
-            }`}
+            className={`px-3 py-1 rounded-lg mr-2 ${selectedSubCat === 'all' ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'}`}
           >
-            <Text
-              className={`${selectedSubCat === 'all' ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}
-            >
-              Semua
-            </Text>
+            <Text className={`${selectedSubCat === 'all' ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}>Semua</Text>
           </TouchableOpacity>
           {displayedCategories.map((cat) => (
             <TouchableOpacity
               key={cat.id}
               onPress={() => setSelectedSubCat(cat.id)}
-              className={`px-3 py-1 rounded-lg mr-2 mb-2 ${
-                selectedSubCat === cat.id ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
-              }`}
+              className={`px-3 py-1 rounded-lg mr-2 ${selectedSubCat === cat.id ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'}`}
             >
-              <Text
-                className={`${selectedSubCat === cat.id ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}
-              >
-                {cat.name}
-              </Text>
+              <Text className={`${selectedSubCat === cat.id ? 'text-white' : 'text-gray-700 dark:text-gray-300'}`}>{cat.name}</Text>
             </TouchableOpacity>
           ))}
-        </View>
+        </ScrollView>
       )}
+
 
       {/* Transactions List */}
       {filteredTransactions.length === 0 ? (
