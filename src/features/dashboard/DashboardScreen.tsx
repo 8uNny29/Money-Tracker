@@ -127,13 +127,14 @@ export default function DashboardScreen() {
 
   const [expandedBucket, setExpandedBucket] = useState<'needs' | 'wants' | null>(null);
 
-  // Donut data: Needs, Wants, Savings (if positive), Uncategorized (legacy)
+  // Donut data: Needs, Wants, Savings (if positive), Deficit (if negative), Uncategorized (legacy)
   const donutData = (() => {
+    const savingsAbs = Math.abs(breakdown.savings);
     const totalBasis =
       breakdown.needsTotal +
       breakdown.wantsTotal +
       breakdown.uncategorized +
-      Math.max(0, breakdown.savings);
+      savingsAbs;
 
     if (totalBasis === 0) return [];
 
@@ -157,6 +158,12 @@ export default function DashboardScreen() {
         value: (breakdown.savings / totalBasis) * 100,
         color: '#10B981', // Green
         label: 'Savings',
+      });
+    } else if (breakdown.savings < 0) {
+      slices.push({
+        value: (savingsAbs / totalBasis) * 100,
+        color: '#EF4444', // Red
+        label: 'Defisit',
       });
     }
     if (breakdown.uncategorized > 0) {
