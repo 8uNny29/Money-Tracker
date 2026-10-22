@@ -333,7 +333,8 @@ export default function DashboardScreen() {
                 getDebtServiceRatioStatus(debtRatio) === 'good'
                   ? 'bg-green-600'
                   : getDebtServiceRatioStatus(debtRatio) === 'warning'
-                  : 'bg-red-600'
+                    ? 'bg-yellow-600'
+                    : 'bg-red-600'
               }`}
               style={{ width: `${Math.min(debtRatio, 100)}%` }}
             />
