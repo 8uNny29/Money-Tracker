@@ -55,10 +55,6 @@ export default function CreateDebtScreen() {
       className="flex-1 bg-gray-50 dark:bg-gray-900"
     >
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 100 }} keyboardShouldPersistTaps="handled">
-      <ThemedText variant="title" className="mb-6">
-        Add Debt/Receivable
-      </ThemedText>
-
       {/* Type Toggle */}
       <View className="flex-row mb-4">
         <TouchableOpacity
