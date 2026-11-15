@@ -1,4 +1,4 @@
-import { Modal, View, TouchableOpacity, Alert, ScrollView, Keyboard, Text } from 'react-native';
+import { Modal, View, TouchableOpacity, Alert, ScrollView, Keyboard } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState, useEffect } from 'react';
 import { ThemedText } from '@/src/components/ThemedText';
@@ -10,7 +10,6 @@ import { useTransactionRepository } from '@/src/db/repositories/transactionRepos
 import { useDebtRepository } from '@/src/db/repositories/debtRepository';
 import type { Debt, Account } from '@/src/db/schema';
 import { Feather } from '@expo/vector-icons';
-import { DesignSystem } from '@/constants/designSystem';
 
 interface PayDebtModalProps {
   visible: boolean;
@@ -94,6 +93,7 @@ export function PayDebtModal({ visible, debt, onClose, onSuccess }: PayDebtModal
       return;
     }
 
+    // Warning if balance insufficient (only for debt payment, not receivable)
     if (debt.type === 'debt' && selectedAccount.balance < paymentAmount) {
       Alert.alert(
         'Saldo Tidak Cukup',
@@ -113,6 +113,8 @@ export function PayDebtModal({ visible, debt, onClose, onSuccess }: PayDebtModal
 
     setLoading(true);
     try {
+      // Create transaction
+      // debt payment = expense (money out), receivable collection = income (money in)
       const transactionType = debt.type === 'debt' ? 'expense' : 'income';
 
       await transactionRepo.createTransaction({
@@ -126,6 +128,7 @@ export function PayDebtModal({ visible, debt, onClose, onSuccess }: PayDebtModal
         bucket: debt.type === 'debt' ? debt.bucket : undefined,
       });
 
+      // Update debt paid amount
       await debtRepo.addPayment(debt.id, paymentAmount);
 
       Alert.alert('Berhasil', `Pembayaran ${debt.type === 'debt' ? 'utang' : 'piutang'} berhasil dicatat`);
@@ -143,79 +146,120 @@ export function PayDebtModal({ visible, debt, onClose, onSuccess }: PayDebtModal
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View className="flex-1 justify-end bg-black/50">
-        <View
-          className="bg-white dark:bg-stone-950 border-t border-stone-200 dark:border-stone-800 p-6 max-h-[85%]"
-          style={{ paddingBottom: Math.max(insets.bottom, 24) + keyboardHeight }}
-        >
-          <View className="flex-row justify-between items-center mb-medium">
-            <ThemedText variant="title">
-              {debt.type === 'debt' ? 'Bayar Utang' : 'Terima Piutang'}
-            </ThemedText>
-            <TouchableOpacity onPress={onClose}>
-              <Feather name="x" size={24} color={DesignSystem.colors.ui.light.textMuted} />
-            </TouchableOpacity>
+        <View className="flex-1 justify-end bg-black/50">
+          <View className="bg-white dark:bg-gray-900 rounded-t-3xl p-6 max-h-[85%]" style={{ paddingBottom: Math.max(insets.bottom, 24) + keyboardHeight }}>
+            <View className="flex-row justify-between items-center mb-4">
+              <ThemedText variant="title">
+                {debt.type === 'debt' ? 'Bayar Utang' : 'Terima Piutang'}
+              </ThemedText>
+              <TouchableOpacity onPress={onClose}>
+                <Feather name="x" size={24} color="#9CA3AF" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+              {/* Debt Info */}
+              <View className={`p-4 rounded-lg mb-4 ${
+                debt.type === 'debt' ? 'bg-red-50 dark:bg-red-900/20' : 'bg-green-50 dark:bg-green-900/20'
+              }`}>
+                <ThemedText variant="subtitle">{debt.personName}</ThemedText>
+                <View className="flex-row items-center gap-2 mt-1">
+                  <View className={`px-2 py-1 rounded ${
+                    debt.type === 'debt' ? 'bg-red-600' : 'bg-green-600'
+                  }`}>
+                    <ThemedText variant="caption" className="text-white">
+                      {debt.type === 'debt' ? 'Utang' : 'Piutang'}
+                    </ThemedText>
+                  </View>
+                </View>
+                <View className="mt-2">
+                  <ThemedText variant="caption">Total: {formatCurrency(debt.amount)}</ThemedText>
+                  <ThemedText variant="caption">Sudah dibayar: {formatCurrency(debt.paidAmount)}</ThemedText>
+                  <ThemedText variant="body" className="font-bold mt-1">
+                    Sisa: {formatCurrency(remainingAmount)}
+                  </ThemedText>
+                </View>
+              </View>
+
+              {/* Account Selection */}
+              <View className="mb-4">
+                <ThemedText variant="subtitle" className="mb-2">
+                  {debt.type === 'debt' ? 'Bayar dari Akun' : 'Terima ke Akun'}
+                </ThemedText>
+                {accounts.map(account => (
+                  <TouchableOpacity
+                    key={account.id}
+                    onPress={() => setSelectedAccountId(account.id)}
+                    className={`p-3 rounded-lg mb-2 flex-row justify-between items-center ${
+                      selectedAccountId === account.id
+                        ? 'bg-blue-100 dark:bg-blue-900/40 border-2 border-blue-600'
+                        : 'bg-gray-100 dark:bg-gray-800'
+                    }`}
+                  >
+                    <View className="flex-row items-center">
+                      <View
+                        className="w-4 h-4 rounded-full mr-3"
+                        style={{ backgroundColor: account.color }}
+                      />
+                      <View>
+                        <ThemedText variant="body">{account.name}</ThemedText>
+                        <ThemedText variant="caption">{formatCurrency(account.balance)}</ThemedText>
+                      </View>
+                    </View>
+                    {selectedAccountId === account.id && (
+                      <Feather name="check-circle" size={20} color="#2563EB" />
+                    )}
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* Amount */}
+              <Input
+                label="Nominal Pembayaran"
+                value={amount}
+                onChangeText={setAmount}
+                placeholder="0"
+                keyboardType="numeric"
+              />
+
+              {/* Date */}
+              <Input
+                label="Tanggal"
+                value={date}
+                onChangeText={setDate}
+                placeholder="YYYY-MM-DD"
+              />
+
+              {/* Category */}
+              <Input
+                label="Kategori"
+                value={category}
+                onChangeText={setCategory}
+                placeholder="Kategori transaksi"
+              />
+
+              {/* Note */}
+              <Input
+                label="Catatan"
+                value={note}
+                onChangeText={setNote}
+                placeholder="Catatan tambahan"
+                multiline
+              />
+            </ScrollView>
+
+            {/* Actions */}
+            <View className="flex-row gap-3 mt-4">
+              <Button title="Batal" onPress={onClose} variant="secondary" style={{ flex: 1 }} />
+              <Button
+                title={loading ? 'Memproses...' : 'Konfirmasi Bayar'}
+                onPress={handleConfirm}
+                disabled={loading || !selectedAccountId}
+                style={{ flex: 1 }}
+              />
+            </View>
           </View>
-
-          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            <View className="mb-medium p-3 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
-              <ThemedText variant="caption">
-                {debt.personName}
-              </ThemedText>
-              <ThemedText variant="subtitle" className="mt-1">
-                Sisa: {formatCurrency(remainingAmount)}
-              </ThemedText>
-            </View>
-
-            <ThemedText variant="subtitle" className="mb-small">
-              Pilih Akun
-            </ThemedText>
-            <View className="flex-row flex-wrap mb-medium">
-              {accounts.map((acc) => (
-                <TouchableOpacity
-                  key={acc.id}
-                  onPress={() => setSelectedAccountId(acc.id)}
-                  className="px-4 py-2 mr-2 mb-2 flex-row items-center border border-stone-200 dark:border-stone-800"
-                  style={selectedAccountId === acc.id ? { backgroundColor: DesignSystem.colors.accent.primary } : {}}
-                >
-                  <View className="w-4 h-4 rounded-full mr-2" style={{ backgroundColor: acc.color }} />
-                  <Text className={selectedAccountId === acc.id ? 'text-white' : 'text-stone-900 dark:text-stone-50'}>
-                    {acc.name}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            <Input
-              label="Nominal Pembayaran"
-              value={amount}
-              onChangeText={setAmount}
-              keyboardType="numeric"
-              placeholder="0"
-            />
-
-            <Input
-              label="Tanggal (YYYY-MM-DD)"
-              value={date}
-              onChangeText={setDate}
-            />
-
-            <Input
-              label="Catatan"
-              value={note}
-              onChangeText={setNote}
-              multiline
-              numberOfLines={2}
-            />
-
-            <Button
-              title="Konfirmasi Pembayaran"
-              onPress={handleConfirm}
-              disabled={loading}
-            />
-          </ScrollView>
         </View>
-      </View>
     </Modal>
   );
 }

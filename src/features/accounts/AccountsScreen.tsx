@@ -10,7 +10,6 @@ import { Button } from '@/src/components/Button';
 import { formatCurrency } from '@/src/utils/formatters';
 import { Feather } from '@expo/vector-icons';
 import { TransferModal } from './components/TransferModal';
-import { DesignSystem } from '@/constants/designSystem';
 
 export default function AccountsScreen() {
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -63,22 +62,18 @@ export default function AccountsScreen() {
     loadAccounts();
   };
 
-  const renderAccount = ({ item, index }: { item: Account; index: number }) => (
-    <View
-      className={`flex-row items-center p-base ${
-        index < accounts.length - 1 ? 'border-b border-stone-200 dark:border-stone-800' : ''
-      }`}
-      style={{
-        borderLeftWidth: DesignSystem.accentBorder.medium,
-        borderLeftColor: item.color,
-      }}
-    >
-      <View className="flex-1 ml-3">
+  const renderAccount = ({ item }: { item: Account }) => (
+    <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-3 flex-row items-center">
+      <View
+        className="w-12 h-12 rounded-full mr-4"
+        style={{ backgroundColor: item.color }}
+      />
+      <View className="flex-1">
         <ThemedText variant="subtitle">{item.name}</ThemedText>
-        <ThemedText variant="caption" className="capitalize mt-0.5">
+        <ThemedText variant="caption" className="capitalize">
           {item.type.replace('-', ' ')}
         </ThemedText>
-        <ThemedText variant="body" className="font-semibold mt-1">
+        <ThemedText variant="body" className="font-bold mt-1">
           {formatCurrency(item.balance)}
         </ThemedText>
       </View>
@@ -86,13 +81,13 @@ export default function AccountsScreen() {
         onPress={() => router.push(`/accounts/edit?id=${item.id}`)}
         className="p-2"
       >
-        <Feather name="edit-2" size={18} color={DesignSystem.colors.ui.light.text} />
+        <Feather name="edit-2" size={20} color="#6B7280" />
       </TouchableOpacity>
       <TouchableOpacity
         onPress={() => handleDelete(item.id, item.name)}
         className="p-2"
       >
-        <Feather name="trash-2" size={18} color={DesignSystem.colors.data.critical} />
+        <Feather name="trash-2" size={20} color="#EF4444" />
       </TouchableOpacity>
     </View>
   );
@@ -106,31 +101,30 @@ export default function AccountsScreen() {
   }
 
   return (
-    <Screen className="p-base">
-      <ThemedText variant="title" className="mb-medium">
+    <Screen className="p-4">
+      <ThemedText variant="title" className="mb-4">
         Accounts
       </ThemedText>
-
+      
       {accounts.length === 0 ? (
         <View className="flex-1 justify-center items-center">
-          <Feather name="inbox" size={64} color={DesignSystem.colors.ui.light.textMuted} />
-          <ThemedText variant="subtitle" className="mt-medium text-stone-500 dark:text-stone-400">
+          <Feather name="inbox" size={64} color="#9CA3AF" />
+          <ThemedText variant="subtitle" className="mt-4 text-gray-500 dark:text-gray-400">
             No accounts yet
           </ThemedText>
-          <ThemedText variant="caption" className="mt-small text-center px-8">
+          <ThemedText variant="caption" className="mt-2 text-center px-8">
             Create your first account to start tracking your money
           </ThemedText>
         </View>
       ) : (
-        <View className="border border-stone-200 dark:border-stone-800 mb-medium">
-          <FlatList
-            data={accounts}
-            renderItem={renderAccount}
-            keyExtractor={(item) => item.id}
-            showsVerticalScrollIndicator={false}
-            scrollEnabled={false}
-          />
-        </View>
+        <FlatList
+          data={accounts}
+          renderItem={renderAccount}
+          keyExtractor={(item) => item.id}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 80 }}
+          className="flex-1"
+        />
       )}
 
       <View className="flex-row gap-2">

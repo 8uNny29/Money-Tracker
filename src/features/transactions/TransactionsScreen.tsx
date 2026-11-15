@@ -16,7 +16,6 @@ import {
 import { isBungaTx, isPurifikasiTx } from '@/src/utils/purification';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DesignSystem } from '@/constants/designSystem';
 
 const EMPTY_FILTER: FilterState = { type: 'all', bucket: 'all', subCategory: 'all' };
 
@@ -170,42 +169,42 @@ export default function TransactionsScreen() {
   const renderTransaction = ({ item }: { item: Transaction }) => {
     const account = accounts.find((a) => a.id === item.accountId);
     const badge = getBadgeInfo(item);
-
+    
     // For transfer: get destination account name
     const toAccount = item.toAccountId ? accounts.find((a) => a.id === item.toAccountId) : null;
-
+    
     let amountPrefix = '';
-    let amountColor: string = DesignSystem.colors.ui.light.textMuted;
-
+    let amountColor = 'text-gray-600 dark:text-gray-400';
+    
     if (item.type === 'income') {
       amountPrefix = '+';
-      amountColor = DesignSystem.colors.data.income;
+      amountColor = 'text-green-600 dark:text-green-400';
     } else if (item.type === 'expense') {
       amountPrefix = '-';
-      amountColor = DesignSystem.colors.data.expense;
+      amountColor = 'text-red-600 dark:text-red-400';
     } else if (item.type === 'transfer') {
       amountPrefix = '';
-      amountColor = DesignSystem.colors.data.transfer;
+      amountColor = 'text-orange-600 dark:text-orange-400';
     } else if (isBungaTx(item)) {
       amountPrefix = '+';
-      amountColor = DesignSystem.colors.data.neutral;
+      amountColor = 'text-gray-500 dark:text-gray-400';
     } else if (isPurifikasiTx(item)) {
       amountPrefix = '-';
-      amountColor = DesignSystem.colors.data.neutral;
+      amountColor = 'text-gray-500 dark:text-gray-400';
     }
 
     return (
-      <View className="flex-row items-center p-base border-b border-stone-200 dark:border-stone-800">
+      <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-2 flex-row items-center">
         <View
-          className="w-1 h-12 mr-3"
-          style={{ backgroundColor: account?.color || DesignSystem.colors.data.neutral }}
+          className="w-10 h-10 rounded-full mr-3"
+          style={{ backgroundColor: account?.color || '#6B7280' }}
         />
         <View className="flex-1">
           <View className="flex-row items-center gap-2">
             <ThemedText variant="subtitle">{item.category}</ThemedText>
             {badge && (
-              <View className={`px-2 py-0.5 rounded-pill ${badge.color}`}>
-                <ThemedText variant="micro" className="text-white">
+              <View className={`px-2 py-0.5 rounded ${badge.color}`}>
+                <ThemedText variant="caption" className="text-white text-xs">
                   {badge.label}
                 </ThemedText>
               </View>
@@ -225,12 +224,12 @@ export default function TransactionsScreen() {
           )}
         </View>
         <View className="items-end">
-          <ThemedText variant="subtitle" style={{ color: amountColor }}>
+          <ThemedText variant="subtitle" className={amountColor}>
             {amountPrefix}{formatCurrency(item.amount)}
           </ThemedText>
         </View>
         <TouchableOpacity onPress={() => handleDelete(item.id, item)} className="ml-3 p-2">
-          <Feather name="trash-2" size={18} color={DesignSystem.colors.data.critical} />
+          <Feather name="trash-2" size={18} color="#EF4444" />
         </TouchableOpacity>
       </View>
     );
@@ -245,84 +244,87 @@ export default function TransactionsScreen() {
   }
 
   return (
-    <Screen className="p-base">
+    <Screen className="p-4">
       {/* Month navigation */}
-      <View className="flex-row items-center justify-between mb-medium">
+      <View className="flex-row items-center justify-between mb-4">
         <TouchableOpacity
           onPress={() => setMonthOffset((o) => o - 1)}
-          className="p-2 border border-stone-200 dark:border-stone-800"
+          className="p-2 bg-white dark:bg-gray-800 rounded-lg"
         >
-          <Feather name="chevron-left" size={20} color={DesignSystem.colors.ui.light.text} />
+          <Feather name="chevron-left" size={20} color="#6B7280" />
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => {
             setPickerYear(year);
             setPickerVisible(true);
           }}
-          className="flex-row items-center px-4 py-2 border border-stone-200 dark:border-stone-800"
+          className="flex-row items-center px-4 py-2 bg-white dark:bg-gray-800 rounded-lg"
         >
           <ThemedText variant="subtitle" className="font-semibold">
             {formatMonthYear(year, month)}
           </ThemedText>
-          <Feather name="chevron-down" size={16} color={DesignSystem.colors.ui.light.textMuted} />
+          <Feather name="chevron-down" size={16} color="#6B7280" />
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => setMonthOffset((o) => Math.min(0, o + 1))}
           disabled={monthOffset >= 0}
-          className={`p-2 border ${monthOffset >= 0 ? 'border-stone-100 dark:border-stone-900 opacity-50' : 'border-stone-200 dark:border-stone-800'}`}
+          className={`p-2 rounded-lg ${monthOffset >= 0 ? 'bg-gray-200 dark:bg-gray-700 opacity-50' : 'bg-white dark:bg-gray-800'}`}
         >
-          <Feather name="chevron-right" size={20} color={DesignSystem.colors.ui.light.text} />
+          <Feather name="chevron-right" size={20} color="#6B7280" />
         </TouchableOpacity>
       </View>
 
-      {/* Summary - inline 3-col */}
-      <View className="flex-row border border-stone-200 dark:border-stone-800 mb-medium">
-        <View className="flex-1 p-base border-r border-stone-200 dark:border-stone-800">
-          <ThemedText variant="micro">Income</ThemedText>
-          <ThemedText variant="title" style={{ color: DesignSystem.colors.data.income }}>
-            {formatCurrency(totalIncome)}
-          </ThemedText>
-        </View>
-        <View className="flex-1 p-base border-r border-stone-200 dark:border-stone-800">
-          <ThemedText variant="micro">Expense</ThemedText>
-          <ThemedText variant="title" style={{ color: DesignSystem.colors.data.expense }}>
-            {formatCurrency(totalExpense)}
-          </ThemedText>
-        </View>
-        <View className="flex-1 p-base">
-          <ThemedText variant="micro">Net</ThemedText>
-          <ThemedText variant="title" style={{ color: totalIncome - totalExpense >= 0 ? DesignSystem.colors.data.success : DesignSystem.colors.data.critical }}>
-            {formatCurrency(totalIncome - totalExpense)}
-          </ThemedText>
+      {/* Summary */}
+      <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-4">
+        <ThemedText variant="caption" className="mb-2">{formatMonthYear(year, month)}</ThemedText>
+        <View className="flex-row justify-between">
+          <View>
+            <ThemedText variant="caption">Income</ThemedText>
+            <ThemedText variant="subtitle" className="text-green-600 dark:text-green-400">
+              {formatCurrency(totalIncome)}
+            </ThemedText>
+          </View>
+          <View>
+            <ThemedText variant="caption">Expense</ThemedText>
+            <ThemedText variant="subtitle" className="text-red-600 dark:text-red-400">
+              {formatCurrency(totalExpense)}
+            </ThemedText>
+          </View>
+          <View>
+            <ThemedText variant="caption">Net</ThemedText>
+            <ThemedText variant="subtitle" className={totalIncome - totalExpense >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
+              {formatCurrency(totalIncome - totalExpense)}
+            </ThemedText>
+          </View>
         </View>
       </View>
 
       {/* Search bar + Filter button */}
-      <View className="flex-row items-center gap-2 mb-medium">
-        <View className="flex-1 flex-row items-center border border-stone-200 dark:border-stone-800 px-3 h-10">
-          <Feather name="search" size={16} color={DesignSystem.colors.ui.light.textMuted} />
+      <View className="flex-row items-center gap-2 mb-4">
+        <View className="flex-1 flex-row items-center bg-gray-100 dark:bg-gray-800 rounded-lg px-3 h-9">
+          <Feather name="search" size={16} color="#9CA3AF" />
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
             placeholder="Cari transaksi..."
-            placeholderTextColor={DesignSystem.colors.ui.light.textMuted}
-            className="flex-1 ml-2 text-stone-900 dark:text-stone-50 py-0"
-            style={{ height: 40 }}
+            placeholderTextColor="#9CA3AF"
+            className="flex-1 ml-2 text-gray-900 dark:text-gray-100 py-0"
+            style={{ height: 36 }}
           />
           {searchQuery.length > 0 && (
             <TouchableOpacity onPress={() => setSearchQuery('')}>
-              <Feather name="x" size={16} color={DesignSystem.colors.ui.light.textMuted} />
+              <Feather name="x" size={16} color="#9CA3AF" />
             </TouchableOpacity>
           )}
         </View>
         <TouchableOpacity
           onPress={() => setFilterSheetVisible(true)}
-          className="flex-row items-center border border-stone-200 dark:border-stone-800 px-3 h-10"
+          className="flex-row items-center bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-3 h-9"
         >
-          <Feather name="sliders" size={16} color={DesignSystem.colors.accent.primary} />
-          <Text className="font-medium ml-1" style={{ color: DesignSystem.colors.accent.primary }}>Filter</Text>
+          <Feather name="sliders" size={16} color="#3B82F6" />
+          <Text className="text-blue-600 font-medium ml-1">Filter</Text>
           {activeFilterCount > 0 && (
-            <View className="rounded-full w-5 h-5 items-center justify-center ml-1" style={{ backgroundColor: DesignSystem.colors.accent.primary }}>
+            <View className="bg-blue-600 rounded-full w-5 h-5 items-center justify-center ml-1">
               <Text className="text-white text-xs font-bold">{activeFilterCount}</Text>
             </View>
           )}
@@ -333,8 +335,8 @@ export default function TransactionsScreen() {
       {/* Transactions List */}
       {filteredTransactions.length === 0 ? (
         <View className="flex-1 justify-center items-center">
-          <Feather name="file-text" size={64} color={DesignSystem.colors.ui.light.textMuted} />
-          <ThemedText variant="subtitle" className="mt-medium text-stone-500 dark:text-stone-400">
+          <Feather name="file-text" size={64} color="#9CA3AF" />
+          <ThemedText variant="subtitle" className="mt-4 text-gray-500 dark:text-gray-400">
             No transactions yet
           </ThemedText>
         </View>
@@ -342,15 +344,13 @@ export default function TransactionsScreen() {
         <FlatList
           data={Object.keys(groupedTransactions).sort().reverse()}
           renderItem={({ item: date }) => (
-            <View className="mb-medium">
-              <ThemedText variant="caption" className="mb-small px-base">
+            <View className="mb-4">
+              <ThemedText variant="caption" className="mb-2">
                 {formatDate(date)}
               </ThemedText>
-              <View className="border border-stone-200 dark:border-stone-800">
-                {groupedTransactions[date].map((tx, index) => (
-                  <View key={tx.id}>{renderTransaction({ item: tx })}</View>
-                ))}
-              </View>
+              {groupedTransactions[date].map((tx) => (
+                <View key={tx.id}>{renderTransaction({ item: tx })}</View>
+              ))}
             </View>
           )}
           keyExtractor={(item) => item}
@@ -440,19 +440,11 @@ export default function TransactionsScreen() {
         </View>
       </Modal>
 
-      {/* FAB - sharp corners */}
+      {/* FAB */}
       <TouchableOpacity
         onPress={() => setModalVisible(true)}
-        className="absolute bottom-6 right-6 w-14 h-14 items-center justify-center"
-        style={{
-          backgroundColor: DesignSystem.colors.accent.primary,
-          borderRadius: DesignSystem.borderRadius.subtle,
-          elevation: 8,
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: 0.3,
-          shadowRadius: 8,
-        }}
+        className="absolute bottom-6 right-6 bg-blue-600 w-16 h-16 rounded-full items-center justify-center shadow-lg"
+        style={{ elevation: 8 }}
       >
         <Feather name="plus" size={28} color="white" />
       </TouchableOpacity>

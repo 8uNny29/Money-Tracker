@@ -3,69 +3,60 @@ import { router } from 'expo-router';
 import { Screen } from '@/src/components/Screen';
 import { ThemedText } from '@/src/components/ThemedText';
 import { Feather } from '@expo/vector-icons';
-import { DesignSystem } from '@/constants/designSystem';
 
 const TOOLS = [
   {
     key: 'targets',
     title: 'Savings Targets',
     subtitle: 'Emergency fund, purchases, investments',
-    icon: 'target' as const,
-    accentColor: DesignSystem.colors.data.success,
+    icon: 'target',
+    color: '#3B82F6',
+    bg: 'bg-blue-100 dark:bg-blue-900/30',
     route: '/targets' as const,
   },
   {
     key: 'categories',
     title: 'Manage Categories',
     subtitle: 'Needs & wants sub‑categories',
-    icon: 'folder' as const,
-    accentColor: DesignSystem.colors.data.warning,
+    icon: 'folder',
+    color: '#F59E0B',
+    bg: 'bg-amber-100 dark:bg-amber-900/30',
     route: '/categories' as const,
   },
   {
     key: 'export',
     title: 'Export & Backup',
     subtitle: 'CSV, PDF report, JSON backup',
-    icon: 'download' as const,
-    accentColor: DesignSystem.colors.accent.primary,
+    icon: 'download',
+    color: '#10B981',
+    bg: 'bg-green-100 dark:bg-green-900/30',
     route: '/export' as const,
   },
 ] as const;
 
 export default function ToolsScreen() {
   return (
-    <Screen className="p-base">
-      <ThemedText variant="title" className="mb-medium">
+    <Screen className="p-4">
+      <ThemedText variant="title" className="mb-4">
         Tools
       </ThemedText>
 
-      <View className="border border-stone-200 dark:border-stone-800">
-        {TOOLS.map((tool, index) => (
-          <TouchableOpacity
-            key={tool.key}
-            onPress={() => router.push(tool.route as any)}
-            className={`flex-row items-center p-base ${
-              index < TOOLS.length - 1 ? 'border-b border-stone-200 dark:border-stone-800' : ''
-            }`}
-            style={{
-              borderLeftWidth: DesignSystem.accentBorder.medium,
-              borderLeftColor: tool.accentColor,
-            }}
-          >
-            <View className="ml-3 flex-1">
-              <ThemedText variant="subtitle">{tool.title}</ThemedText>
-              <ThemedText variant="caption" className="mt-0.5">
-                {tool.subtitle}
-              </ThemedText>
-            </View>
-            <Feather
-              name="chevron-right"
-              size={18}
-              color={DesignSystem.colors.ui.light.textMuted}
-            />
-          </TouchableOpacity>
-        ))}
-      </View>
+      {TOOLS.map((tool) => (
+        <TouchableOpacity
+          key={tool.key}
+          onPress={() => router.push(tool.route as any)}
+          className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-3 flex-row items-center"
+        >
+          <View className={`w-12 h-12 ${tool.bg} rounded-full items-center justify-center mr-4`}>
+            <Feather name={tool.icon} size={24} color={tool.color} />
+          </View>
+          <View className="flex-1">
+            <ThemedText variant="subtitle">{tool.title}</ThemedText>
+            <ThemedText variant="caption">{tool.subtitle}</ThemedText>
+          </View>
+          <Feather name="chevron-right" size={20} color="#9CA3AF" />
+        </TouchableOpacity>
+      ))}
     </Screen>
   );
 }

@@ -11,7 +11,6 @@ import { Button } from '@/src/components/Button';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { Feather } from '@expo/vector-icons';
 import { PayDebtModal } from './components/PayDebtModal';
-import { DesignSystem } from '@/constants/designSystem';
 
 export default function DebtsScreen() {
   const [debts, setDebts] = useState<Debt[]>([]);
@@ -210,52 +209,61 @@ export default function DebtsScreen() {
   const renderDebt = ({ item }: { item: Debt }) => {
     const remaining = item.amount - item.paidAmount;
     const isExpanded = expandedDebtId === item.id;
-    const progress = item.amount > 0 ? (item.paidAmount / item.amount) * 100 : 0;
 
     return (
-      <View className="border-b border-stone-200 dark:border-stone-800 p-base">
+      <View
+        className={`p-4 rounded-lg mb-3 ${
+          item.isSettled 
+            ? 'bg-gray-100 dark:bg-gray-800 opacity-60'
+            : item.type === 'debt' 
+              ? 'bg-red-50 dark:bg-red-900/20' 
+              : 'bg-green-50 dark:bg-green-900/20'
+        }`}
+      >
         <TouchableOpacity onPress={() => handleToggleExpand(item.id)}>
-          <View className="flex-row items-start mb-small">
-            <TouchableOpacity onPress={() => handleToggleSettled(item)} className="mr-3 mt-1">
+          <View className="flex-row items-center mb-2">
+            <TouchableOpacity onPress={() => handleToggleSettled(item)} className="mr-3">
               <View
-                className={`w-5 h-5 border-2 items-center justify-center ${
+                className={`w-6 h-6 rounded border-2 items-center justify-center ${
                   item.isSettled
-                    ? 'bg-success border-success'
+                    ? 'bg-green-600 border-green-600'
                     : item.type === 'debt'
-                    ? 'border-critical'
-                    : 'border-success'
+                    ? 'border-red-600'
+                    : 'border-green-600'
                 }`}
               >
-                {item.isSettled && <Feather name="check" size={12} color="white" />}
+                {item.isSettled && <Feather name="check" size={16} color="white" />}
               </View>
             </TouchableOpacity>
 
             <View className="flex-1">
-              <View className="flex-row items-center flex-wrap gap-2 mb-1">
+              <View className="flex-row items-center mb-1 flex-wrap gap-2">
                 <ThemedText variant="subtitle" className={item.isSettled ? 'line-through' : ''}>
                   {item.personName}
                 </ThemedText>
                 <View
-                  className="px-2 py-0.5 rounded-pill"
-                  style={{ backgroundColor: item.type === 'debt' ? DesignSystem.colors.data.critical : DesignSystem.colors.data.success }}
+                  className={`px-2 py-1 rounded ${
+                    item.type === 'debt' ? 'bg-red-600' : 'bg-green-600'
+                  }`}
                 >
-                  <ThemedText variant="micro" className="text-white">
+                  <ThemedText variant="caption" className="text-white text-xs">
                     {item.type === 'debt' ? 'Utang' : 'Piutang'}
                   </ThemedText>
                 </View>
                 {item.type === 'debt' && item.bucket && (
                   <View
-                    className="px-2 py-0.5 rounded-pill"
-                    style={{ backgroundColor: item.bucket === 'needs' ? DesignSystem.colors.chart.needs : DesignSystem.colors.chart.wants }}
+                    className={`px-2 py-1 rounded ${
+                      item.bucket === 'needs' ? 'bg-blue-600' : 'bg-amber-600'
+                    }`}
                   >
-                    <ThemedText variant="micro" className="text-white">
+                    <ThemedText variant="caption" className="text-white text-xs font-semibold">
                       {item.bucket === 'needs' ? 'Needs' : 'Wants'}
                     </ThemedText>
                   </View>
                 )}
                 {item.isSettled && (
-                  <View className="px-2 py-0.5 rounded-pill bg-success">
-                    <ThemedText variant="micro" className="text-white">
+                  <View className="px-2 py-1 rounded bg-green-600">
+                    <ThemedText variant="caption" className="text-white text-xs">
                       Lunas
                     </ThemedText>
                   </View>
@@ -263,49 +271,56 @@ export default function DebtsScreen() {
               </View>
               <ThemedText variant="caption">Due: {formatDate(item.dueDate)}</ThemedText>
               {item.notes && (
-                <ThemedText variant="caption" className="italic mt-0.5">
+                <ThemedText variant="caption" className="italic mt-1">
                   {item.notes}
                 </ThemedText>
               )}
             </View>
 
-            <TouchableOpacity onPress={() => handleDelete(item.id, item.personName)} className="p-2">
-              <Feather name="trash-2" size={18} color={DesignSystem.colors.data.critical} />
-            </TouchableOpacity>
+            <View className="items-end">
+              <TouchableOpacity onPress={() => handleDelete(item.id, item.personName)} className="p-2">
+                <Feather name="trash-2" size={18} color="#EF4444" />
+              </TouchableOpacity>
+            </View>
           </View>
 
           {/* Amount Info */}
-          <View className="mb-small">
+          <View className="mt-2 mb-2">
             <View className="flex-row justify-between">
               <ThemedText variant="caption">Total:</ThemedText>
-              <ThemedText variant="body" className="font-semibold">{formatCurrency(item.amount)}</ThemedText>
+              <ThemedText variant="caption">{formatCurrency(item.amount)}</ThemedText>
             </View>
             {item.paidAmount > 0 && (
               <>
                 <View className="flex-row justify-between">
                   <ThemedText variant="caption">Sudah dibayar:</ThemedText>
-                  <ThemedText variant="caption" style={{ color: DesignSystem.colors.data.success }}>
+                  <ThemedText variant="caption" className="text-green-600 dark:text-green-400">
                     {formatCurrency(item.paidAmount)}
                   </ThemedText>
                 </View>
                 {!item.isSettled && (
-                  <View className="flex-row justify-between mt-0.5">
-                    <ThemedText variant="caption" className="font-semibold">Sisa:</ThemedText>
-                    <ThemedText variant="body" className="font-semibold">
+                  <View className="flex-row justify-between mt-1">
+                    <ThemedText variant="body" className="font-bold">Sisa:</ThemedText>
+                    <ThemedText variant="body" className="font-bold">
                       {formatCurrency(remaining)}
                     </ThemedText>
                   </View>
                 )}
               </>
             )}
+            {item.paidAmount === 0 && (
+              <ThemedText variant="body" className="font-bold mt-1">
+                {formatCurrency(item.amount)}
+              </ThemedText>
+            )}
           </View>
 
-          {/* Progress Bar - inline */}
+          {/* Progress Bar */}
           {item.paidAmount > 0 && (
-            <View className="h-1.5 bg-stone-200 dark:bg-stone-800 rounded-pill overflow-hidden mb-small">
+            <View className="bg-gray-200 dark:bg-gray-700 h-2 rounded-full mb-2">
               <View
-                className="h-full bg-success"
-                style={{ width: `${Math.min(progress, 100)}%` }}
+                className="bg-green-600 h-2 rounded-full"
+                style={{ width: `${Math.min((item.paidAmount / item.amount) * 100, 100)}%` }}
               />
             </View>
           )}
@@ -313,19 +328,19 @@ export default function DebtsScreen() {
 
         {/* Payment History (Expanded) */}
         {isExpanded && (
-          <View className="mt-small pt-small border-t border-stone-200 dark:border-stone-800">
-            <ThemedText variant="subtitle" className="mb-small">Riwayat Pembayaran</ThemedText>
+          <View className="mt-3 pt-3 border-t border-gray-300 dark:border-gray-600">
+            <ThemedText variant="subtitle" className="mb-2">Riwayat Pembayaran</ThemedText>
             {paymentHistory.length === 0 ? (
-              <ThemedText variant="caption">Belum ada pembayaran</ThemedText>
+              <ThemedText variant="caption" className="text-gray-500 dark:text-gray-400">Belum ada pembayaran</ThemedText>
             ) : (
               paymentHistory.map((tx) => (
-                <View key={tx.id} className="flex-row justify-between items-center py-2 border-b border-stone-200 dark:border-stone-800">
+                <View key={tx.id} className="flex-row justify-between items-center py-2 border-b border-gray-200 dark:border-gray-700">
                   <View className="flex-1">
                     <ThemedText variant="body">{formatCurrency(tx.amount)}</ThemedText>
                     <ThemedText variant="caption">{formatDate(tx.date)}</ThemedText>
                   </View>
                   <TouchableOpacity onPress={() => handleUndoPayment(tx.id, tx.amount, item.id)}>
-                    <Feather name="x-circle" size={20} color={DesignSystem.colors.data.critical} />
+                    <Feather name="x-circle" size={20} color="#EF4444" />
                   </TouchableOpacity>
                 </View>
               ))
@@ -354,35 +369,34 @@ export default function DebtsScreen() {
   }
 
   return (
-    <Screen className="p-base">
-      <ThemedText variant="title" className="mb-medium">
+    <Screen className="p-4">
+      <ThemedText variant="title" className="mb-4">
         Utang & Piutang
       </ThemedText>
 
-      {/* Summary - 2 col inline */}
-      <View className="flex-row border border-stone-200 dark:border-stone-800 mb-medium">
-        <View className="flex-1 p-base border-r border-stone-200 dark:border-stone-800">
-          <ThemedText variant="micro">Total Utang</ThemedText>
-          <ThemedText variant="title" style={{ color: DesignSystem.colors.data.critical }}>
+      {/* Summary */}
+      <View className="flex-row gap-2 mb-4">
+        <View className="flex-1 bg-red-100 dark:bg-red-900/30 p-3 rounded-lg">
+          <ThemedText variant="caption">Total Utang</ThemedText>
+          <ThemedText variant="body" className="font-bold text-red-600 dark:text-red-400">
             {formatCurrency(totalDebt)}
           </ThemedText>
         </View>
-        <View className="flex-1 p-base">
-          <ThemedText variant="micro">Total Piutang</ThemedText>
-          <ThemedText variant="title" style={{ color: DesignSystem.colors.data.success }}>
+        <View className="flex-1 bg-green-100 dark:bg-green-900/30 p-3 rounded-lg">
+          <ThemedText variant="caption">Total Piutang</ThemedText>
+          <ThemedText variant="body" className="font-bold text-green-600 dark:text-green-400">
             {formatCurrency(totalReceivable)}
           </ThemedText>
         </View>
       </View>
 
-      {/* Filter - border buttons */}
-      <View className="flex-row gap-2 mb-medium">
+      {/* Filter */}
+      <View className="flex-row mb-4">
         <TouchableOpacity
           onPress={() => setFilter('all')}
-          className={`flex-1 py-2 border border-stone-200 dark:border-stone-800 ${
-            filter === 'all' ? '' : ''
+          className={`flex-1 py-2 rounded-lg mr-2 ${
+            filter === 'all' ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
           }`}
-          style={filter === 'all' ? { backgroundColor: DesignSystem.colors.accent.primary } : {}}
         >
           <ThemedText
             variant="body"
@@ -393,8 +407,9 @@ export default function DebtsScreen() {
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => setFilter('debt')}
-          className={`flex-1 py-2 border border-stone-200 dark:border-stone-800`}
-          style={filter === 'debt' ? { backgroundColor: DesignSystem.colors.accent.primary } : {}}
+          className={`flex-1 py-2 rounded-lg mr-2 ${
+            filter === 'debt' ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
+          }`}
         >
           <ThemedText
             variant="body"
@@ -405,8 +420,9 @@ export default function DebtsScreen() {
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => setFilter('receivable')}
-          className={`flex-1 py-2 border border-stone-200 dark:border-stone-800`}
-          style={filter === 'receivable' ? { backgroundColor: DesignSystem.colors.accent.primary } : {}}
+          className={`flex-1 py-2 rounded-lg ${
+            filter === 'receivable' ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
+          }`}
         >
           <ThemedText
             variant="body"
@@ -420,37 +436,27 @@ export default function DebtsScreen() {
       {/* Debts List */}
       {debts.length === 0 ? (
         <View className="flex-1 justify-center items-center">
-          <Feather name="file-text" size={64} color={DesignSystem.colors.ui.light.textMuted} />
-          <ThemedText variant="subtitle" className="mt-medium text-stone-500 dark:text-stone-400">
+          <Feather name="file-text" size={48} color="#9CA3AF" />
+          <ThemedText variant="body" className="text-gray-500 mt-4">
             Tidak ada {filter === 'debt' ? 'utang' : filter === 'receivable' ? 'piutang' : 'data'}
           </ThemedText>
         </View>
       ) : (
-        <View className="border border-stone-200 dark:border-stone-800 mb-medium">
-          <FlatList
-            data={debts}
-            renderItem={renderDebt}
-            keyExtractor={item => item.id}
-            scrollEnabled={false}
-          />
-        </View>
+        <FlatList
+          data={debts}
+          renderItem={renderDebt}
+          keyExtractor={item => item.id}
+          contentContainerStyle={{ paddingBottom: 80 }}
+        />
       )}
 
-      {/* FAB - sharp */}
+      {/* FAB */}
       <TouchableOpacity
         onPress={() => router.push('/debts/create')}
-        className="absolute bottom-6 right-6 w-14 h-14 items-center justify-center"
-        style={{
-          backgroundColor: DesignSystem.colors.accent.primary,
-          borderRadius: DesignSystem.borderRadius.subtle,
-          elevation: 8,
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: 0.3,
-          shadowRadius: 8,
-        }}
+        className="absolute bottom-6 right-6 bg-blue-600 w-14 h-14 rounded-full items-center justify-center shadow-lg"
+        style={{ elevation: 5 }}
       >
-        <Feather name="plus" size={28} color="white" />
+        <Feather name="plus" size={24} color="white" />
       </TouchableOpacity>
 
       {/* Payment Modal */}

@@ -5,7 +5,6 @@ import { useAccountRepository } from '@/src/db/repositories/accountRepository';
 import { ThemedText } from '@/src/components/ThemedText';
 import { Input } from '@/src/components/Input';
 import { Button } from '@/src/components/Button';
-import { DesignSystem } from '@/constants/designSystem';
 
 const ACCOUNT_TYPES = [
   { value: 'cash', label: 'Cash' },
@@ -57,13 +56,13 @@ export default function CreateAccountScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      className="flex-1 bg-white dark:bg-stone-950"
+      className="flex-1 bg-gray-50 dark:bg-gray-900"
     >
-      <ScrollView
-        contentContainerStyle={{ padding: DesignSystem.spacing.base, paddingBottom: 100 }}
+      <ScrollView 
+        contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
         keyboardShouldPersistTaps="handled"
       >
-        <ThemedText variant="title" className="mb-medium">
+        <ThemedText variant="title" className="mb-6">
           Create Account
         </ThemedText>
 
@@ -74,18 +73,23 @@ export default function CreateAccountScreen() {
           placeholder="e.g., SeaBank, Cash Wallet"
         />
 
-        <ThemedText variant="subtitle" className="mb-small">
+        <ThemedText variant="body" className="mb-2 font-medium">
           Account Type
         </ThemedText>
-        <View className="flex-row flex-wrap mb-medium">
+        <View className="flex-row flex-wrap mb-4">
           {ACCOUNT_TYPES.map((t) => (
             <TouchableOpacity
               key={t.value}
               onPress={() => setType(t.value)}
-              className="px-4 py-2 mr-2 mb-2 border border-stone-200 dark:border-stone-800"
-              style={type === t.value ? { backgroundColor: DesignSystem.colors.accent.primary } : {}}
+              className={`px-4 py-2 rounded-lg mr-2 mb-2 ${
+                type === t.value ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-700'
+              }`}
             >
-              <Text className={type === t.value ? 'text-white' : 'text-stone-900 dark:text-stone-50'}>
+              <Text
+                className={`font-medium ${
+                  type === t.value ? 'text-white' : 'text-gray-700 dark:text-gray-300'
+                }`}
+              >
                 {t.label}
               </Text>
             </TouchableOpacity>
@@ -100,10 +104,10 @@ export default function CreateAccountScreen() {
           placeholder="0"
         />
 
-        <ThemedText variant="subtitle" className="mb-small">
+        <ThemedText variant="body" className="mb-2 font-medium">
           Color
         </ThemedText>
-        <View className="flex-row flex-wrap mb-medium">
+        <View className="flex-row flex-wrap mb-4">
           {COLORS.map((c) => (
             <TouchableOpacity
               key={c}
@@ -112,7 +116,7 @@ export default function CreateAccountScreen() {
             >
               <View
                 className={`w-12 h-12 rounded-full ${
-                  color === c ? 'border-4 border-stone-900 dark:border-stone-50' : ''
+                  color === c ? 'border-4 border-gray-900 dark:border-white' : ''
                 }`}
                 style={{ backgroundColor: c }}
               />
@@ -122,15 +126,14 @@ export default function CreateAccountScreen() {
 
         <TouchableOpacity
           onPress={() => setIsIncludedInNetWorth(!isIncludedInNetWorth)}
-          className="flex-row items-center mb-medium"
+          className="flex-row items-center mb-6"
         >
           <View
-            className={`w-6 h-6 border-2 mr-3 items-center justify-center ${
+            className={`w-6 h-6 rounded border-2 mr-3 items-center justify-center ${
               isIncludedInNetWorth
-                ? 'bg-primary border-primary'
-                : 'border-stone-400 dark:border-stone-600'
+                ? 'bg-blue-600 border-blue-600'
+                : 'border-gray-400 dark:border-gray-600'
             }`}
-            style={isIncludedInNetWorth ? { backgroundColor: DesignSystem.colors.accent.primary, borderColor: DesignSystem.colors.accent.primary } : {}}
           >
             {isIncludedInNetWorth && (
               <Text className="text-white text-xs">✓</Text>

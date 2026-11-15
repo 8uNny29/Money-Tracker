@@ -9,7 +9,6 @@ import { ThemedText } from '@/src/components/ThemedText';
 import { Button } from '@/src/components/Button';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { Feather } from '@expo/vector-icons';
-import { DesignSystem } from '@/constants/designSystem';
 
 export default function SavingsTargetsScreen() {
   const [targets, setTargets] = useState<SavingsTarget[]>([]);
@@ -71,40 +70,26 @@ export default function SavingsTargetsScreen() {
     }
   };
 
-  const getCategoryColor = (category: string) => {
-    switch (category) {
-      case 'emergency_fund':
-        return DesignSystem.colors.data.critical;
-      case 'purchase':
-        return DesignSystem.colors.accent.primary;
-      case 'investment':
-        return DesignSystem.colors.data.success;
-      default:
-        return DesignSystem.colors.data.neutral;
-    }
-  };
-
   const renderTarget = ({ item }: { item: SavingsTarget }) => {
     const progress = (item.currentAmount / item.targetAmount) * 100;
     const isCompleted = item.currentAmount >= item.targetAmount;
 
     return (
-      <View
-        className="border-b border-stone-200 dark:border-stone-800 p-base"
-        style={{
-          borderLeftWidth: DesignSystem.accentBorder.medium,
-          borderLeftColor: getCategoryColor(item.category),
-        }}
-      >
-        <View className="flex-row justify-between items-start mb-small ml-3">
+      <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-3">
+        <View className="flex-row justify-between items-start mb-2">
           <View className="flex-1">
             <ThemedText variant="subtitle">{item.name}</ThemedText>
-            <View className="flex-row items-center mt-1 gap-2">
+            <View className="flex-row items-center mt-1">
               <View
-                className="px-2 py-0.5 rounded-pill"
-                style={{ backgroundColor: getCategoryColor(item.category) }}
+                className={`px-2 py-1 rounded mr-2 ${
+                  item.category === 'emergency_fund'
+                    ? 'bg-red-600'
+                    : item.category === 'purchase'
+                    ? 'bg-blue-600'
+                    : 'bg-green-600'
+                }`}
               >
-                <ThemedText variant="micro" className="text-white">
+                <ThemedText variant="caption" className="text-white text-xs">
                   {item.category.replace('_', ' ').toUpperCase()}
                 </ThemedText>
               </View>
@@ -112,22 +97,22 @@ export default function SavingsTargetsScreen() {
             </View>
           </View>
           <TouchableOpacity onPress={() => handleDelete(item.id, item.name)} className="p-2">
-            <Feather name="trash-2" size={18} color={DesignSystem.colors.data.critical} />
+            <Feather name="trash-2" size={18} color="#EF4444" />
           </TouchableOpacity>
         </View>
 
-        <View className="ml-3 mb-small">
+        <View className="mb-3">
           <View className="flex-row justify-between mb-1">
             <ThemedText variant="caption">
               {formatCurrency(item.currentAmount)} / {formatCurrency(item.targetAmount)}
             </ThemedText>
-            <ThemedText variant="body" className="font-semibold">
+            <ThemedText variant="caption" className="font-bold">
               {progress.toFixed(0)}%
             </ThemedText>
           </View>
-          <View className="h-2 bg-stone-200 dark:bg-stone-800 rounded-pill overflow-hidden">
+          <View className="h-3 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
             <View
-              className={`h-full ${isCompleted ? 'bg-success' : 'bg-primary'}`}
+              className={`h-full ${isCompleted ? 'bg-green-600' : 'bg-blue-600'}`}
               style={{ width: `${Math.min(progress, 100)}%` }}
             />
           </View>
@@ -139,16 +124,15 @@ export default function SavingsTargetsScreen() {
               setAddFundsTarget(item);
               setAddFundsAmount('');
             }}
-            className="ml-3 flex-row items-center justify-center py-2 border border-stone-200 dark:border-stone-800"
-            style={{ backgroundColor: DesignSystem.colors.accent.primary }}
+            className="bg-blue-600 py-2 rounded-lg flex-row items-center justify-center"
           >
             <Feather name="plus-circle" size={16} color="white" />
             <ThemedText className="text-white font-semibold ml-2">Add Funds</ThemedText>
           </TouchableOpacity>
         ) : (
-          <View className="ml-3 flex-row items-center justify-center py-2 border border-stone-200 dark:border-stone-800" style={{ backgroundColor: DesignSystem.colors.data.success }}>
-            <Feather name="check-circle" size={16} color="white" />
-            <ThemedText className="text-white font-semibold ml-2">Target Reached!</ThemedText>
+          <View className="bg-green-100 dark:bg-green-900/20 py-2 rounded-lg flex-row items-center justify-center">
+            <Feather name="check-circle" size={16} color="#10B981" />
+            <ThemedText className="text-green-600 font-semibold ml-2">Target Reached!</ThemedText>
           </View>
         )}
       </View>
@@ -164,31 +148,26 @@ export default function SavingsTargetsScreen() {
   }
 
   return (
-    <Screen className="p-base" edges={['bottom']}>
-      <ThemedText variant="title" className="mb-medium">
-        Savings Targets
-      </ThemedText>
-
+    <Screen className="p-4" edges={['bottom']}>
       {targets.length === 0 ? (
         <View className="flex-1 justify-center items-center">
-          <Feather name="target" size={64} color={DesignSystem.colors.ui.light.textMuted} />
-          <ThemedText variant="subtitle" className="mt-medium text-stone-500 dark:text-stone-400">
+          <Feather name="target" size={64} color="#9CA3AF" />
+          <ThemedText variant="subtitle" className="mt-4 text-gray-500 dark:text-gray-400">
             No savings targets yet
           </ThemedText>
-          <ThemedText variant="caption" className="mt-small text-center px-8">
+          <ThemedText variant="caption" className="mt-2 text-center px-8">
             Set your first savings goal
           </ThemedText>
         </View>
       ) : (
-        <View className="border border-stone-200 dark:border-stone-800 mb-medium">
-          <FlatList
-            data={targets}
-            renderItem={renderTarget}
-            keyExtractor={(item) => item.id}
-            showsVerticalScrollIndicator={false}
-            scrollEnabled={false}
-          />
-        </View>
+        <FlatList
+          data={targets}
+          renderItem={renderTarget}
+          keyExtractor={(item) => item.id}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 80 }}
+          className="flex-1"
+        />
       )}
 
       <Button
@@ -203,11 +182,11 @@ export default function SavingsTargetsScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           className="flex-1 justify-center bg-black/50 p-6"
         >
-          <View className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-6">
+          <View className="bg-white dark:bg-gray-800 rounded-2xl p-6">
             <ThemedText variant="subtitle" className="mb-1">
               Add Funds
             </ThemedText>
-            <ThemedText variant="caption" className="mb-medium">
+            <ThemedText variant="caption" className="mb-4">
               {addFundsTarget?.name}
             </ThemedText>
             <TextInput
@@ -215,18 +194,18 @@ export default function SavingsTargetsScreen() {
               onChangeText={setAddFundsAmount}
               keyboardType="numeric"
               placeholder="0"
-              placeholderTextColor={DesignSystem.colors.ui.light.textMuted}
+              placeholderTextColor="#9CA3AF"
               autoFocus
-              className="border border-stone-200 dark:border-stone-800 px-4 py-3 mb-medium bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-50"
+              className="border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 mb-4 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
             />
-            <View className="flex-row gap-2">
+            <View className="flex-row">
               <Button
                 title="Cancel"
                 variant="secondary"
                 onPress={() => setAddFundsTarget(null)}
-                className="flex-1"
+                className="flex-1 mr-2"
               />
-              <Button title="Add" onPress={confirmAddFunds} className="flex-1" />
+              <Button title="Add" onPress={confirmAddFunds} className="flex-1 ml-2" />
             </View>
           </View>
         </KeyboardAvoidingView>

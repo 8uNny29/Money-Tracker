@@ -7,7 +7,7 @@ import { useDebtRepository } from '@/src/db/repositories/debtRepository';
 import { useCategoryRepository } from '@/src/db/repositories/categoryRepository';
 import { Screen } from '@/src/components/Screen';
 import { ThemedText } from '@/src/components/ThemedText';
-import { Card, StatCard, MetricBar } from '@/src/components/ui';
+import { Card, StatCard } from '@/src/components/ui';
 import { DonutChart } from '@/src/components/charts/DonutChart';
 import { formatCurrency, getMonthStartISO, getMonthEndISO } from '@/src/utils/formatters';
 import { buildBreakdown, type BucketBreakdown } from '@/src/utils/categoryBreakdown';
@@ -23,7 +23,6 @@ import {
 } from '@/src/utils/calculations';
 import { Feather } from '@expo/vector-icons';
 import { isPurifikasiTx } from '@/src/utils/purification';
-import { DesignSystem } from '@/constants/designSystem';
 
 export default function DashboardScreen() {
   const [totalExpense, setTotalExpense] = useState(0);
@@ -116,21 +115,15 @@ export default function DashboardScreen() {
   );
 
   const healthColors: Record<HealthStatus, string> = {
-    healthy: DesignSystem.colors.data.success,
-    warning: DesignSystem.colors.data.warning,
-    critical: DesignSystem.colors.data.critical,
+    healthy: '#10B981',
+    warning: '#F59E0B',
+    critical: '#EF4444',
   };
 
   const healthLabels: Record<HealthStatus, string> = {
     healthy: 'Sehat',
     warning: 'Perlu Perhatian',
     critical: 'Bahaya',
-  };
-
-  const healthIcons: Record<HealthStatus, 'check-circle' | 'alert-circle' | 'x-circle'> = {
-    healthy: 'check-circle',
-    warning: 'alert-circle',
-    critical: 'x-circle',
   };
 
   const [expandedBucket, setExpandedBucket] = useState<'needs' | 'wants' | null>(null);
@@ -150,34 +143,34 @@ export default function DashboardScreen() {
     if (breakdown.needsTotal > 0) {
       slices.push({
         value: (breakdown.needsTotal / totalBasis) * 100,
-        color: DesignSystem.colors.chart.needs,
+        color: '#3B82F6', // Blue
         label: 'Needs',
       });
     }
     if (breakdown.wantsTotal > 0) {
       slices.push({
         value: (breakdown.wantsTotal / totalBasis) * 100,
-        color: DesignSystem.colors.chart.wants,
+        color: '#F59E0B', // Amber
         label: 'Wants',
       });
     }
     if (breakdown.savings > 0) {
       slices.push({
         value: (breakdown.savings / totalBasis) * 100,
-        color: DesignSystem.colors.chart.savings,
+        color: '#10B981', // Green
         label: 'Savings',
       });
     } else if (breakdown.savings < 0) {
       slices.push({
         value: (savingsAbs / totalBasis) * 100,
-        color: DesignSystem.colors.chart.deficit,
+        color: '#EF4444', // Red
         label: 'Defisit',
       });
     }
     if (breakdown.uncategorized > 0) {
       slices.push({
         value: (breakdown.uncategorized / totalBasis) * 100,
-        color: DesignSystem.colors.chart.uncategorized,
+        color: '#6B7280', // Gray
         label: 'Uncategorized',
       });
     }
@@ -193,108 +186,166 @@ export default function DashboardScreen() {
   }
 
   return (
-    <Screen scroll scrollProps={{ contentContainerStyle: { padding: DesignSystem.spacing.base } }}>
-      {/* Health Status - slim bar dengan border-l accent */}
+    <Screen scroll scrollProps={{ contentContainerStyle: { padding: 16 } }}>
+      <ThemedText variant="title" className="mb-4">
+        Financial Health
+      </ThemedText>
+
+      {/* Health Status Card */}
       <View
-        className="flex-row items-center justify-between border border-stone-200 dark:border-stone-800 p-base mb-large"
-        style={{
-          borderLeftWidth: DesignSystem.accentBorder.slim,
-          borderLeftColor: healthColors[healthStatus],
-        }}
+        className="p-6 rounded-lg mb-4"
+        style={{ backgroundColor: healthColors[healthStatus] }}
       >
-        <ThemedText variant="title">Financial Health</ThemedText>
-        <View className="flex-row items-center">
-          <View
-            className="w-2 h-2 rounded-full mr-2"
-            style={{ backgroundColor: healthColors[healthStatus] }}
-          />
-          <ThemedText variant="subtitle" style={{ color: healthColors[healthStatus] }}>
-            {healthLabels[healthStatus]}
-          </ThemedText>
-        </View>
-      </View>
-
-      {/* Net Worth & Liquid Assets - 2 col dalam 1 section */}
-      <View className="flex-row border border-stone-200 dark:border-stone-800 mb-large">
-        <View className="flex-1 border-r border-stone-200 dark:border-stone-800">
-          <StatCard
-            label="Net Worth"
-            value={formatCurrency(netWorth)}
-            accentColor={DesignSystem.colors.accent.primary}
-            className="border-0"
-          />
-        </View>
-        <View className="flex-1">
-          <StatCard
-            label="Liquid Assets"
-            value={formatCurrency(liquidBalance)}
-            accentColor={DesignSystem.colors.data.success}
-            className="border-0"
+        <View className="flex-row items-center justify-between">
+          <View>
+            <ThemedText variant="caption" className="text-white opacity-80">
+              Status Keuangan
+            </ThemedText>
+            <ThemedText variant="title" className="text-white">
+              {healthLabels[healthStatus]}
+            </ThemedText>
+          </View>
+          <Feather
+            name={healthStatus === 'healthy' ? 'check-circle' : healthStatus === 'warning' ? 'alert-circle' : 'x-circle'}
+            size={48}
+            color="white"
           />
         </View>
       </View>
 
-      {/* Pending purification reminder */}
+      {/* Net Worth & Liquid Assets */}
+      <View className="flex-row mb-4">
+        <StatCard
+          label="Net Worth"
+          value={formatCurrency(netWorth)}
+          className="flex-1 mr-2"
+        />
+        <StatCard
+          label="Liquid Assets"
+          value={formatCurrency(liquidBalance)}
+          className="flex-1 ml-2"
+        />
+      </View>
+
+      {/* Pending purification reminder: only when bunga mengendap > 0 */}
       {pendingPurification > 0 && (
-        <View
-          className="border border-stone-200 dark:border-stone-800 p-base mb-large"
-          style={{
-            borderLeftWidth: DesignSystem.accentBorder.slim,
-            borderLeftColor: DesignSystem.colors.data.neutral,
-          }}
-        >
+        <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-4 border-l-4 border-gray-500">
           <View className="flex-row items-center justify-between">
             <View className="flex-1 mr-3">
-              <ThemedText variant="micro">Bunga belum dibuang</ThemedText>
-              <ThemedText variant="title" className="mt-1">
+              <ThemedText variant="caption">Bunga belum dibuang</ThemedText>
+              <ThemedText variant="subtitle" className="font-bold">
                 {formatCurrency(pendingPurification)}
               </ThemedText>
-              <ThemedText variant="caption" className="mt-1">
+              <ThemedText variant="caption" className="text-gray-500">
                 Bukan sedekah, tanpa niat pahala. Salurkan ke kemaslahatan umum.
               </ThemedText>
             </View>
-            <Feather name="alert-circle" size={24} color={DesignSystem.colors.data.neutral} />
+            <Feather name="alert-circle" size={28} color="#6B7280" />
           </View>
         </View>
       )}
 
-      {/* Key Metrics - inline bars */}
-      <View className="border border-stone-200 dark:border-stone-800 p-base mb-large">
-        <ThemedText variant="title" className="mb-medium">
+      {/* Key Metrics */}
+      <Card className="mb-4">
+        <ThemedText variant="subtitle" className="mb-3">
           Key Metrics
         </ThemedText>
 
-        <MetricBar
-          label="Savings Rate"
-          value={savingsRate}
-          unit="%"
-          maxValue={100}
-          status={getSavingsRateStatus(savingsRate) === 'critical' ? 'poor' : (getSavingsRateStatus(savingsRate) as 'good' | 'warning' | 'poor')}
-          className="mb-small"
-        />
+        <View className="mb-3">
+          <View className="flex-row justify-between mb-1">
+            <ThemedText variant="caption">Savings Rate</ThemedText>
+            <ThemedText
+              variant="caption"
+              className={`font-bold ${
+                getSavingsRateStatus(savingsRate) === 'good'
+                  ? 'text-green-600'
+                  : getSavingsRateStatus(savingsRate) === 'warning'
+                  ? 'text-yellow-600'
+                  : 'text-red-600'
+              }`}
+            >
+              {savingsRate.toFixed(1)}%
+            </ThemedText>
+          </View>
+          <View className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+            <View
+              className={`h-full ${
+                getSavingsRateStatus(savingsRate) === 'good'
+                  ? 'bg-green-600'
+                  : getSavingsRateStatus(savingsRate) === 'warning'
+                  ? 'bg-yellow-600'
+                  : 'bg-red-600'
+              }`}
+              style={{ width: `${Math.min(savingsRate, 100)}%` }}
+            />
+          </View>
+        </View>
 
-        <MetricBar
-          label="Emergency Fund"
-          value={emergencyRunway}
-          unit="mo"
-          maxValue={6}
-          status={getEmergencyRunwayStatus(emergencyRunway) === 'critical' ? 'poor' : (getEmergencyRunwayStatus(emergencyRunway) as 'good' | 'warning' | 'poor')}
-          className="mb-small"
-        />
+        <View className="mb-3">
+          <View className="flex-row justify-between mb-1">
+            <ThemedText variant="caption">Emergency Fund</ThemedText>
+            <ThemedText
+              variant="caption"
+              className={`font-bold ${
+                getEmergencyRunwayStatus(emergencyRunway) === 'good'
+                  ? 'text-green-600'
+                  : getEmergencyRunwayStatus(emergencyRunway) === 'warning'
+                  ? 'text-yellow-600'
+                  : 'text-red-600'
+              }`}
+            >
+              {emergencyRunway.toFixed(1)} months
+            </ThemedText>
+          </View>
+          <View className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+            <View
+              className={`h-full ${
+                getEmergencyRunwayStatus(emergencyRunway) === 'good'
+                  ? 'bg-green-600'
+                  : getEmergencyRunwayStatus(emergencyRunway) === 'warning'
+                  ? 'bg-yellow-600'
+                  : 'bg-red-600'
+              }`}
+              style={{ width: `${Math.min((emergencyRunway / 6) * 100, 100)}%` }}
+            />
+          </View>
+        </View>
 
-        <MetricBar
-          label="Debt Ratio"
-          value={debtRatio}
-          unit="%"
-          maxValue={100}
-          status={getDebtServiceRatioStatus(debtRatio) === 'critical' ? 'poor' : (getDebtServiceRatioStatus(debtRatio) as 'good' | 'warning' | 'poor')}
-        />
-      </View>
+        <View>
+          <View className="flex-row justify-between mb-1">
+            <ThemedText variant="caption">Debt Service Ratio</ThemedText>
+            <ThemedText
+              variant="caption"
+              className={`font-bold ${
+                getDebtServiceRatioStatus(debtRatio) === 'good'
+                  ? 'text-green-600'
+                  : getDebtServiceRatioStatus(debtRatio) === 'warning'
+                  ? 'text-yellow-600'
+                  : 'text-red-600'
+              }`}
+            >
+              {debtRatio.toFixed(1)}%
+            </ThemedText>
+          </View>
+          <View className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+            <View
+              className={`h-full ${
+                getDebtServiceRatioStatus(debtRatio) === 'good'
+                  ? 'bg-green-600'
+                  : getDebtServiceRatioStatus(debtRatio) === 'warning'
+                    ? 'bg-yellow-600'
+                    : 'bg-red-600'
+              }`}
+              style={{ width: `${Math.min(debtRatio, 100)}%` }}
+            />
+          </View>
+        </View>
+      </Card>
 
       {/* Expense Breakdown */}
       {totalExpense > 0 && (
-        <View className="border border-stone-200 dark:border-stone-800 p-base">
-          <ThemedText variant="title" className="mb-medium">
+        <Card className="mb-4">
+          <ThemedText variant="subtitle" className="mb-3">
             Expense Breakdown
           </ThemedText>
           {donutData.length > 0 && (
@@ -311,38 +362,36 @@ export default function DashboardScreen() {
             const bucketTotal = bucket === 'needs' ? breakdown.needsTotal : breakdown.wantsTotal;
             if (items.length === 0 && bucketTotal === 0) return null;
 
-            const bucketColor = bucket === 'needs' ? DesignSystem.colors.chart.needs : DesignSystem.colors.chart.wants;
-
             return (
-              <View key={bucket} className="mt-medium pt-medium border-t border-stone-200 dark:border-stone-800">
+              <View key={bucket} className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700">
                 <TouchableOpacity
                   onPress={() => setExpandedBucket(expandedBucket === bucket ? null : bucket)}
                   className="flex-row items-center justify-between"
                 >
                   <View className="flex-row items-center">
                     <View
-                      className="w-3 h-3 mr-2"
-                      style={{ backgroundColor: bucketColor }}
+                      className="w-3 h-3 rounded-full mr-2"
+                      style={{ backgroundColor: bucket === 'needs' ? '#3B82F6' : '#F59E0B' }}
                     />
-                    <ThemedText variant="subtitle" className="capitalize">
+                    <ThemedText variant="body" className="font-semibold capitalize">
                       {bucket === 'needs' ? 'Needs' : 'Wants'}
                     </ThemedText>
-                    <ThemedText variant="caption" className="ml-2">
-                      {formatCurrency(bucketTotal)}
+                    <ThemedText variant="caption" className="ml-2 text-gray-500">
+                      ({formatCurrency(bucketTotal)})
                     </ThemedText>
                   </View>
                   <Feather
                     name={expandedBucket === bucket ? 'chevron-up' : 'chevron-down'}
                     size={20}
-                    color={DesignSystem.colors.data.neutral}
+                    color="#6B7280"
                   />
                 </TouchableOpacity>
 
                 {expandedBucket === bucket && (
-                  <View className="mt-small pl-5">
+                  <View className="mt-3 pl-5">
                     {items.map((cat) => (
-                      <View key={cat.id} className="flex-row items-center justify-between py-1.5 border-b border-stone-100 dark:border-stone-900">
-                        <ThemedText variant="caption">
+                      <View key={cat.id} className="flex-row items-center justify-between py-1.5 border-b border-gray-50 dark:border-gray-800">
+                        <ThemedText variant="caption" className="text-gray-700 dark:text-gray-300">
                           {cat.name}
                         </ThemedText>
                         <ThemedText variant="caption" className="font-semibold">
@@ -358,14 +407,14 @@ export default function DashboardScreen() {
 
           {/* Uncategorized legacy expense if any */}
           {breakdown.uncategorized > 0 && (
-            <View className="mt-medium pt-medium border-t border-stone-200 dark:border-stone-800 flex-row justify-between items-center">
+            <View className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700 flex-row justify-between items-center">
               <View className="flex-row items-center">
-                <View className="w-3 h-3 mr-2" style={{ backgroundColor: DesignSystem.colors.chart.uncategorized }} />
-                <ThemedText variant="caption">
+                <View className="w-3 h-3 rounded-full mr-2 bg-gray-400" />
+                <ThemedText variant="caption" className="text-gray-500">
                   Belum Terkategori
                 </ThemedText>
               </View>
-              <ThemedText variant="caption" className="font-semibold">
+              <ThemedText variant="caption" className="font-semibold text-gray-500">
                 {formatCurrency(breakdown.uncategorized)}
               </ThemedText>
             </View>
@@ -373,14 +422,14 @@ export default function DashboardScreen() {
 
           {/* Savings (positive balance after expenses) */}
           {breakdown.savings > 0 && (
-            <View className="mt-medium pt-medium border-t border-stone-200 dark:border-stone-800 flex-row justify-between items-center">
+            <View className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700 flex-row justify-between items-center">
               <View className="flex-row items-center">
-                <View className="w-3 h-3 mr-2" style={{ backgroundColor: DesignSystem.colors.chart.savings }} />
-                <ThemedText variant="subtitle" style={{ color: DesignSystem.colors.data.success }}>
+                <View className="w-3 h-3 rounded-full mr-2 bg-green-500" />
+                <ThemedText variant="body" className="font-semibold text-green-600 dark:text-green-400">
                   Savings
                 </ThemedText>
               </View>
-              <ThemedText variant="subtitle" style={{ color: DesignSystem.colors.data.success }}>
+              <ThemedText variant="body" className="font-semibold text-green-600 dark:text-green-400">
                 {formatCurrency(breakdown.savings)}
               </ThemedText>
             </View>
@@ -388,19 +437,19 @@ export default function DashboardScreen() {
 
           {/* Negative savings warning */}
           {breakdown.savings < 0 && (
-            <View className="mt-medium pt-medium border-t border-stone-200 dark:border-stone-800 flex-row justify-between items-center">
+            <View className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700 flex-row justify-between items-center">
               <View className="flex-row items-center">
-                <View className="w-3 h-3 mr-2" style={{ backgroundColor: DesignSystem.colors.chart.deficit }} />
-                <ThemedText variant="caption" style={{ color: DesignSystem.colors.data.critical }}>
+                <View className="w-3 h-3 rounded-full mr-2 bg-red-500" />
+                <ThemedText variant="caption" className="text-red-600 dark:text-red-400">
                   Defisit (Expense &gt; Income)
                 </ThemedText>
               </View>
-              <ThemedText variant="caption" className="font-semibold" style={{ color: DesignSystem.colors.data.critical }}>
+              <ThemedText variant="caption" className="font-semibold text-red-600 dark:text-red-400">
                 {formatCurrency(Math.abs(breakdown.savings))}
               </ThemedText>
             </View>
           )}
-        </View>
+        </Card>
       )}
     </Screen>
   );
