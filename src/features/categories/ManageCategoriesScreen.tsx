@@ -9,6 +9,7 @@ import { useCategoryRepository } from '@/src/db/repositories/categoryRepository'
 import type { ExpenseCategory } from '@/src/db/schema';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DesignSystem } from '@/constants/designSystem';
 
 export default function ManageCategoriesScreen() {
   const [activeBucket, setActiveBucket] = useState<'needs' | 'wants'>('needs');
