@@ -1,28 +1,29 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
+ * @deprecated Use designSystem.ts instead
+ * Legacy theme file - kept for backward compatibility
+ * New components should import from constants/designSystem.ts
  */
 
 import { Platform } from 'react-native';
 
-const tintColorLight = '#0a7ea4';
+const tintColorLight = '#1E40AF'; // Updated to match new primary
 const tintColorDark = '#fff';
 
 export const Colors = {
   light: {
-    text: '#11181C',
-    background: '#fff',
+    text: '#1C1917',        // stone-900
+    background: '#FFFFFF',
     tint: tintColorLight,
-    icon: '#687076',
-    tabIconDefault: '#687076',
+    icon: '#57534E',        // stone-600
+    tabIconDefault: '#57534E',
     tabIconSelected: tintColorLight,
   },
   dark: {
-    text: '#ECEDEE',
-    background: '#151718',
+    text: '#FAFAF9',        // stone-50
+    background: '#0C0A09',  // stone-950
     tint: tintColorDark,
-    icon: '#9BA1A6',
-    tabIconDefault: '#9BA1A6',
+    icon: '#A8A29E',        // stone-400
+    tabIconDefault: '#A8A29E',
     tabIconSelected: tintColorDark,
   },
 };

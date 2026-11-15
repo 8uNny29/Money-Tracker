@@ -4,54 +4,104 @@ module.exports = {
   presets: [require('nativewind/preset')],
   theme: {
     extend: {
+      // ============================================
+      // COLOR SYSTEM
+      // ============================================
       colors: {
+        // Data colors (semantic)
+        success: '#047857',      // emerald-700
+        warning: '#D97706',      // amber-600
+        critical: '#B91C1C',     // red-700
+
+        // Data-specific colors
+        income: '#065F46',       // emerald-800
+        expense: '#7C2D12',      // red-900
+        neutral: '#44403C',      // stone-700
+        transfer: '#B45309',     // amber-700
+
+        // Chart colors
+        needs: '#3730A3',        // indigo-800
+        wants: '#B45309',        // amber-700
+        savings: '#047857',      // emerald-700
+        deficit: '#B91C1C',      // red-700
+
+        // Accent (interactive)
         primary: {
-          50: '#EFF6FF',
-          100: '#DBEAFE',
-          200: '#BFDBFE',
-          300: '#93C5FD',
-          400: '#60A5FA',
-          500: '#3B82F6',
-          600: '#2563EB',
-          700: '#1D4ED8',
-          800: '#1E40AF',
-          900: '#1E3A8A',
-          DEFAULT: '#2563EB',
+          DEFAULT: '#1E40AF',    // blue-800
+          hover: '#1E3A8A',      // blue-900
+          light: '#DBEAFE',      // blue-100
         },
-        success: {
-          light: '#10B981',
-          DEFAULT: '#059669',
-          dark: '#047857',
-        },
-        danger: {
-          light: '#EF4444',
-          DEFAULT: '#DC2626',
-          dark: '#B91C1C',
-        },
-        warning: {
-          light: '#FBBF24',
-          DEFAULT: '#F59E0B',
-          dark: '#D97706',
-        },
-        background: {
-          light: '#F8FAFC',
-          dark: '#0F172A',
-        },
-        card: {
-          light: '#FFFFFF',
-          dark: '#1E293B',
-        },
-        surface: {
-          light: '#F1F5F9',
-          dark: '#334155',
+
+        // UI colors
+        ui: {
+          bg: {
+            light: '#FFFFFF',
+            dark: '#0C0A09',     // stone-950 - true black
+          },
+          text: {
+            light: '#1C1917',    // stone-900
+            dark: '#FAFAF9',     // stone-50
+          },
+          'text-muted': {
+            light: '#57534E',    // stone-600
+            dark: '#A8A29E',     // stone-400
+          },
+          border: {
+            light: '#E7E5E4',    // stone-200
+            dark: '#292524',     // stone-800
+          },
+          'border-subtle': {
+            light: '#F5F5F4',    // stone-100
+            dark: '#1C1917',     // stone-900
+          },
+          surface: {
+            light: '#FAFAF9',    // stone-50
+            dark: '#1C1917',     // stone-900
+          },
         },
       },
-      borderRadius: {
-        card: '12px',
-        button: '8px',
+
+      // ============================================
+      // TYPOGRAPHY SCALE
+      // ============================================
+      fontSize: {
+        'display': ['32px', { lineHeight: '38px', fontWeight: '700' }],
+        'title': ['20px', { lineHeight: '26px', fontWeight: '700' }],
+        'subtitle': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'caption': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'micro': ['11px', { lineHeight: '14px', fontWeight: '500', letterSpacing: '0.8px' }],
       },
+
+      // ============================================
+      // SPACING SCALE
+      // ============================================
       spacing: {
-        card: '16px',
+        'micro': '6px',
+        'small': '12px',
+        'base': '18px',
+        'medium': '24px',
+        'large': '36px',
+        'xlarge': '48px',
+      },
+
+      // ============================================
+      // BORDER RADIUS
+      // ============================================
+      borderRadius: {
+        'none': '0',
+        'subtle': '4px',
+        'medium': '8px',
+        'pill': '9999px',
+      },
+
+      // ============================================
+      // BORDER WIDTH
+      // ============================================
+      borderWidth: {
+        'accent-slim': '2px',
+        'accent-medium': '3px',
+        'accent-thick': '4px',
       },
     },
   },
