@@ -7,4 +7,24 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*'],
   },
+  {
+    // Node-only tooling for local UI verification (not bundled into the app).
+    files: ['test/**/*.cjs'],
+    languageOptions: {
+      globals: {
+        require: 'readonly',
+        module: 'readonly',
+        process: 'readonly',
+        console: 'readonly',
+        Buffer: 'readonly',
+        fetch: 'readonly',
+        WebSocket: 'readonly',
+        setTimeout: 'readonly',
+        setInterval: 'readonly',
+        clearTimeout: 'readonly',
+        clearInterval: 'readonly',
+        __dirname: 'readonly',
+      },
+    },
+  },
 ]);

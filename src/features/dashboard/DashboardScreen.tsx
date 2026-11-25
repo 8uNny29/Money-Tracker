@@ -1,456 +1,401 @@
-import { View, TouchableOpacity, Alert } from 'react-native';
-import { useState, useCallback } from 'react';
-import { useFocusEffect } from 'expo-router';
-import { useAccountRepository } from '@/src/db/repositories/accountRepository';
-import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
-import { useDebtRepository } from '@/src/db/repositories/debtRepository';
-import { useCategoryRepository } from '@/src/db/repositories/categoryRepository';
-import { Screen } from '@/src/components/Screen';
-import { ThemedText } from '@/src/components/ThemedText';
-import { Card, StatCard } from '@/src/components/ui';
-import { DonutChart } from '@/src/components/charts/DonutChart';
-import { formatCurrency, getMonthStartISO, getMonthEndISO } from '@/src/utils/formatters';
-import { buildBreakdown, type BucketBreakdown } from '@/src/utils/categoryBreakdown';
+import { useMemo } from 'react';
+import { useColorScheme, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useServices } from '@/src/data/services-context';
+import { useAsyncData, useReloadOnFocus } from '@/src/data/hooks';
+import { monthRange, formatMonthYear } from '@/src/lib/date';
+import { formatMoney } from '@/src/lib/money';
+import { buildBreakdown, type BucketBreakdown } from '@/src/lib/breakdown';
 import {
-  calculateSavingsRate,
-  getSavingsRateStatus,
-  calculateEmergencyRunway,
-  getEmergencyRunwayStatus,
   calculateDebtServiceRatio,
-  getDebtServiceRatioStatus,
+  calculateEmergencyRunway,
   calculateOverallHealthStatus,
-  type HealthStatus,
-} from '@/src/utils/calculations';
-import { Feather } from '@expo/vector-icons';
-import { isPurifikasiTx } from '@/src/utils/purification';
+  calculateSavingsRate,
+  debtServiceRatioStatus,
+  emergencyRunwayStatus,
+  savingsRateStatus,
+  type MetricStatus,
+} from '@/src/lib/calculations';
+import {
+  AppText,
+  Card,
+  DataState,
+  EmptyState,
+  ProgressBar,
+  Screen,
+  SectionHeader,
+} from '@/src/ui';
+import { DonutChart } from './DonutChart';
+
+type DashboardData = {
+  accountCount: number;
+  hasActivity: boolean;
+  netWorth: number;
+  liquid: number;
+  income: number;
+  expense: number;
+  pendingPurification: number;
+  savingsRate: number;
+  runway: number;
+  debtRatio: number;
+  health: ReturnType<typeof calculateOverallHealthStatus>;
+  breakdown: BucketBreakdown;
+};
+
+const EMPTY_BREAKDOWN: BucketBreakdown = {
+  needs: [],
+  wants: [],
+  needsTotal: 0,
+  wantsTotal: 0,
+  savings: 0,
+  uncategorized: 0,
+  grandTotal: 0,
+};
+
+const HEALTH_LABEL = {
+  healthy: 'Sehat',
+  warning: 'Perlu perhatian',
+  critical: 'Bahaya',
+} as const;
+
+const HEALTH_NOTE = {
+  healthy: 'Kondisi baik',
+  warning: 'Perlu perhatian',
+  critical: 'Butuh tindakan',
+} as const;
+
+const METRIC_TONE: Record<MetricStatus, 'accent' | 'warning' | 'danger'> = {
+  good: 'accent',
+  warning: 'warning',
+  critical: 'danger',
+};
+
+function statusText(status: MetricStatus): string {
+  if (status === 'good') return 'Aman';
+  if (status === 'warning') return 'Waspada';
+  return 'Kritis';
+}
 
 export default function DashboardScreen() {
-  const [totalExpense, setTotalExpense] = useState(0);
-  const [netWorth, setNetWorth] = useState(0);
-  const [liquidBalance, setLiquidBalance] = useState(0);
-  const [healthStatus, setHealthStatus] = useState<HealthStatus>('warning');
-  const [savingsRate, setSavingsRate] = useState(0);
-  const [emergencyRunway, setEmergencyRunway] = useState(0);
-  const [debtRatio, setDebtRatio] = useState(0);
-  const [pendingPurification, setPendingPurification] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const services = useServices();
+  const router = useRouter();
+  const colorScheme = useColorScheme();
+  const range = useMemo(() => monthRange(0), []);
 
-  const accRepo = useAccountRepository();
-  const txRepo = useTransactionRepository();
-  const debtRepo = useDebtRepository();
-  const catRepo = useCategoryRepository();
-
-  const [breakdown, setBreakdown] = useState<BucketBreakdown>({
-    needs: [],
-    wants: [],
-    needsTotal: 0,
-    wantsTotal: 0,
-    savings: 0,
-    uncategorized: 0,
-    grandTotal: 0,
-  });
-
-  const loadDashboard = useCallback(async () => {
-    try {
-      const [accs, income, expense, pending] = await Promise.all([
-        accRepo.getAllAccounts(),
-        txRepo.getTotalByType('income', getMonthStartISO(), getMonthEndISO()),
-        txRepo.getTotalByType('expense', getMonthStartISO(), getMonthEndISO()),
-        txRepo.getPendingPurification(),
+  const { data, loading, error, reload } = useAsyncData<DashboardData>(
+    async () => {
+      const [snapshot, expenses, categories] = await Promise.all([
+        services.dashboard.getSnapshot(range.start, range.end),
+        services.dashboard.expenseByCategory(range.start, range.end),
+        services.categories.list('expense'),
       ]);
 
-      setTotalExpense(expense);
-      setPendingPurification(pending);
-
-      const netWorthCalc = accs
-        .filter((a) => a.isIncludedInNetWorth === 1)
-        .reduce((sum, a) => sum + a.balance, 0);
-      setNetWorth(netWorthCalc);
-
-      const liquidCalc = accs
-        .filter((a) => ['cash', 'bank', 'e-wallet'].includes(a.type))
-        .reduce((sum, a) => sum + a.balance, 0);
-      setLiquidBalance(liquidCalc);
-
-      const savingsRateCalc = calculateSavingsRate(income, expense);
-      setSavingsRate(savingsRateCalc);
-
-      const avgMonthlyExpense = expense;
-      const emergencyRunwayCalc = calculateEmergencyRunway(liquidCalc, avgMonthlyExpense);
-      setEmergencyRunway(emergencyRunwayCalc);
-
-      const totalDebts = await debtRepo.getTotalByType('debt');
-      const monthlyDebt = totalDebts * 0.1;
-      const debtRatioCalc = calculateDebtServiceRatio(monthlyDebt, income);
-      setDebtRatio(debtRatioCalc);
-
-      const health = calculateOverallHealthStatus(
-        getSavingsRateStatus(savingsRateCalc),
-        getEmergencyRunwayStatus(emergencyRunwayCalc),
-        getDebtServiceRatioStatus(debtRatioCalc),
-        emergencyRunwayCalc,
-        debtRatioCalc
+      const savingsRate = calculateSavingsRate(snapshot.totalIncome, snapshot.totalExpense);
+      const runway = calculateEmergencyRunway(snapshot.liquidBalance, snapshot.totalExpense);
+      const debtRatio = calculateDebtServiceRatio(
+        snapshot.monthlyDebtPayment,
+        snapshot.totalIncome
       );
-      setHealthStatus(health);
 
-      const [txs, allCats] = await Promise.all([
-        txRepo.getTransactionsByDateRange(getMonthStartISO(), getMonthEndISO()),
-        catRepo.getAllCategories(),
-      ]);
-      const expenseTxs = txs.filter((t) => t.type === 'expense' && !isPurifikasiTx(t));
-      const bDown = buildBreakdown(expenseTxs, allCats, income);
-      setBreakdown(bDown);
-    } catch (error) {
-      console.error('Failed to load dashboard:', error);
-      Alert.alert('Error', 'Failed to load dashboard data');
-    } finally {
-      setLoading(false);
-    }
-  }, [accRepo, txRepo, debtRepo, catRepo]);
-
-  useFocusEffect(
-    useCallback(() => {
-      loadDashboard();
-    }, [loadDashboard])
+      return {
+        accountCount: snapshot.accountCount,
+        hasActivity: snapshot.totalIncome > 0 || snapshot.totalExpense > 0,
+        netWorth: snapshot.netWorth,
+        liquid: snapshot.liquidBalance,
+        income: snapshot.totalIncome,
+        expense: snapshot.totalExpense,
+        pendingPurification: snapshot.pendingPurification,
+        savingsRate,
+        runway,
+        debtRatio,
+        health: calculateOverallHealthStatus(
+          savingsRateStatus(savingsRate),
+          emergencyRunwayStatus(runway),
+          debtServiceRatioStatus(debtRatio),
+          runway,
+          debtRatio
+        ),
+        breakdown: buildBreakdown(
+          expenses.map((expense) => ({
+            amount: expense.amount,
+            categoryId: expense.categoryId,
+            categoryName: null,
+            bucket: expense.bucket,
+          })),
+          categories.map((category) => ({
+            id: category.id,
+            name: category.name,
+            bucket: category.bucket,
+          })),
+          snapshot.totalIncome
+        ),
+      };
+    },
+    {
+      accountCount: 0,
+      hasActivity: false,
+      netWorth: 0,
+      liquid: 0,
+      income: 0,
+      expense: 0,
+      pendingPurification: 0,
+      savingsRate: 0,
+      runway: 0,
+      debtRatio: 0,
+      health: 'warning',
+      breakdown: EMPTY_BREAKDOWN,
+    },
+    [services, range.start, range.end]
   );
 
-  const healthColors: Record<HealthStatus, string> = {
-    healthy: '#10B981',
-    warning: '#F59E0B',
-    critical: '#EF4444',
-  };
+  useReloadOnFocus(reload);
 
-  const healthLabels: Record<HealthStatus, string> = {
-    healthy: 'Sehat',
-    warning: 'Perlu Perhatian',
-    critical: 'Bahaya',
-  };
-
-  const [expandedBucket, setExpandedBucket] = useState<'needs' | 'wants' | null>(null);
-
-  // Donut data: Needs, Wants, Savings (if positive), Deficit (if negative), Uncategorized (legacy)
-  const donutData = (() => {
-    const savingsAbs = Math.abs(breakdown.savings);
-    const totalBasis =
-      breakdown.needsTotal +
-      breakdown.wantsTotal +
-      breakdown.uncategorized +
-      savingsAbs;
-
-    if (totalBasis === 0) return [];
+  const donut = useMemo(() => {
+    // The donut shows where the expense money went, so it is based on expenses
+    // only. Savings is the leftover and belongs in the list below, not a slice
+    // that would shrink every category's share.
+    const { needsTotal, wantsTotal, uncategorized } = data.breakdown;
+    const basis = needsTotal + wantsTotal + uncategorized;
+    if (basis === 0) return [];
 
     const slices = [];
-    if (breakdown.needsTotal > 0) {
-      slices.push({
-        value: (breakdown.needsTotal / totalBasis) * 100,
-        color: '#3B82F6', // Blue
-        label: 'Needs',
-      });
+    if (needsTotal > 0) {
+      slices.push({ value: (needsTotal / basis) * 100, color: '#0F766E', label: 'Kebutuhan' });
     }
-    if (breakdown.wantsTotal > 0) {
-      slices.push({
-        value: (breakdown.wantsTotal / totalBasis) * 100,
-        color: '#F59E0B', // Amber
-        label: 'Wants',
-      });
+    if (wantsTotal > 0) {
+      slices.push({ value: (wantsTotal / basis) * 100, color: '#B54708', label: 'Keinginan' });
     }
-    if (breakdown.savings > 0) {
-      slices.push({
-        value: (breakdown.savings / totalBasis) * 100,
-        color: '#10B981', // Green
-        label: 'Savings',
-      });
-    } else if (breakdown.savings < 0) {
-      slices.push({
-        value: (savingsAbs / totalBasis) * 100,
-        color: '#EF4444', // Red
-        label: 'Defisit',
-      });
-    }
-    if (breakdown.uncategorized > 0) {
-      slices.push({
-        value: (breakdown.uncategorized / totalBasis) * 100,
-        color: '#6B7280', // Gray
-        label: 'Uncategorized',
-      });
+    if (uncategorized > 0) {
+      slices.push({ value: (uncategorized / basis) * 100, color: '#6B6F76', label: 'Belum terkategori' });
     }
     return slices;
-  })();
+  }, [data.breakdown]);
 
-  if (loading) {
+  const metrics = data.hasActivity
+    ? [
+        {
+          label: 'Rasio tabungan',
+          value: `${data.savingsRate.toFixed(1)}%`,
+          status: savingsRateStatus(data.savingsRate),
+          progress: Math.min(Math.max(data.savingsRate, 0), 100),
+          hint: 'Ideal di atas 20%',
+        },
+        {
+          label: 'Dana darurat',
+          value: `${data.runway.toFixed(1)} bulan`,
+          status: emergencyRunwayStatus(data.runway),
+          progress: Math.min((data.runway / 6) * 100, 100),
+          hint: 'Ideal minimal 6 bulan',
+        },
+        {
+          label: 'Rasio cicilan',
+          value: `${data.debtRatio.toFixed(1)}%`,
+          status: debtServiceRatioStatus(data.debtRatio),
+          progress: Math.min(Math.max(data.debtRatio, 0), 100),
+          hint: 'Aman di bawah 30%',
+        },
+      ]
+    : [
+        {
+          label: 'Rasio tabungan',
+          value: '—',
+          status: 'good' as MetricStatus,
+          progress: 0,
+          hint: 'Muncul setelah ada pemasukan bulan ini.',
+        },
+        {
+          label: 'Dana darurat',
+          value: '—',
+          status: 'good' as MetricStatus,
+          progress: 0,
+          hint: 'Muncul setelah ada pengeluaran bulan ini.',
+        },
+        {
+          label: 'Rasio cicilan',
+          value: '—',
+          status: 'good' as MetricStatus,
+          progress: 0,
+          hint: 'Muncul setelah ada pembayaran utang.',
+        },
+      ];
+
+  if (!loading && !error && data.accountCount === 0) {
     return (
-      <Screen className="justify-center items-center">
-        <ThemedText>Loading dashboard...</ThemedText>
+      <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 32 } }}>
+        <AppText variant="caption" tone="muted">
+          {formatMonthYear(range.year, range.month)}
+        </AppText>
+        <AppText variant="display" className="mb-4">
+          Ringkasan
+        </AppText>
+        <EmptyState
+          title="Mulai dari satu akun"
+          hint="Tambahkan dompet atau rekening, lalu catat transaksi pertama. Ringkasan keuangan muncul setelah ada data."
+          actionLabel="Tambah akun"
+          onAction={() => router.push('/accounts/create')}
+        />
       </Screen>
     );
   }
 
   return (
-    <Screen scroll scrollProps={{ contentContainerStyle: { padding: 16 } }}>
-      <ThemedText variant="title" className="mb-4">
-        Financial Health
-      </ThemedText>
-
-      {/* Health Status Card */}
-      <View
-        className="p-6 rounded-lg mb-4"
-        style={{ backgroundColor: healthColors[healthStatus] }}
-      >
-        <View className="flex-row items-center justify-between">
-          <View>
-            <ThemedText variant="caption" className="text-white opacity-80">
-              Status Keuangan
-            </ThemedText>
-            <ThemedText variant="title" className="text-white">
-              {healthLabels[healthStatus]}
-            </ThemedText>
-          </View>
-          <Feather
-            name={healthStatus === 'healthy' ? 'check-circle' : healthStatus === 'warning' ? 'alert-circle' : 'x-circle'}
-            size={48}
-            color="white"
-          />
-        </View>
-      </View>
-
-      {/* Net Worth & Liquid Assets */}
-      <View className="flex-row mb-4">
-        <StatCard
-          label="Net Worth"
-          value={formatCurrency(netWorth)}
-          className="flex-1 mr-2"
-        />
-        <StatCard
-          label="Liquid Assets"
-          value={formatCurrency(liquidBalance)}
-          className="flex-1 ml-2"
-        />
-      </View>
-
-      {/* Pending purification reminder: only when bunga mengendap > 0 */}
-      {pendingPurification > 0 && (
-        <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-4 border-l-4 border-gray-500">
-          <View className="flex-row items-center justify-between">
-            <View className="flex-1 mr-3">
-              <ThemedText variant="caption">Bunga belum dibuang</ThemedText>
-              <ThemedText variant="subtitle" className="font-bold">
-                {formatCurrency(pendingPurification)}
-              </ThemedText>
-              <ThemedText variant="caption" className="text-gray-500">
-                Bukan sedekah, tanpa niat pahala. Salurkan ke kemaslahatan umum.
-              </ThemedText>
-            </View>
-            <Feather name="alert-circle" size={28} color="#6B7280" />
-          </View>
-        </View>
-      )}
-
-      {/* Key Metrics */}
-      <Card className="mb-4">
-        <ThemedText variant="subtitle" className="mb-3">
-          Key Metrics
-        </ThemedText>
-
-        <View className="mb-3">
-          <View className="flex-row justify-between mb-1">
-            <ThemedText variant="caption">Savings Rate</ThemedText>
-            <ThemedText
-              variant="caption"
-              className={`font-bold ${
-                getSavingsRateStatus(savingsRate) === 'good'
-                  ? 'text-green-600'
-                  : getSavingsRateStatus(savingsRate) === 'warning'
-                  ? 'text-yellow-600'
-                  : 'text-red-600'
-              }`}
-            >
-              {savingsRate.toFixed(1)}%
-            </ThemedText>
-          </View>
-          <View className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-            <View
-              className={`h-full ${
-                getSavingsRateStatus(savingsRate) === 'good'
-                  ? 'bg-green-600'
-                  : getSavingsRateStatus(savingsRate) === 'warning'
-                  ? 'bg-yellow-600'
-                  : 'bg-red-600'
-              }`}
-              style={{ width: `${Math.min(savingsRate, 100)}%` }}
-            />
-          </View>
-        </View>
-
-        <View className="mb-3">
-          <View className="flex-row justify-between mb-1">
-            <ThemedText variant="caption">Emergency Fund</ThemedText>
-            <ThemedText
-              variant="caption"
-              className={`font-bold ${
-                getEmergencyRunwayStatus(emergencyRunway) === 'good'
-                  ? 'text-green-600'
-                  : getEmergencyRunwayStatus(emergencyRunway) === 'warning'
-                  ? 'text-yellow-600'
-                  : 'text-red-600'
-              }`}
-            >
-              {emergencyRunway.toFixed(1)} months
-            </ThemedText>
-          </View>
-          <View className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-            <View
-              className={`h-full ${
-                getEmergencyRunwayStatus(emergencyRunway) === 'good'
-                  ? 'bg-green-600'
-                  : getEmergencyRunwayStatus(emergencyRunway) === 'warning'
-                  ? 'bg-yellow-600'
-                  : 'bg-red-600'
-              }`}
-              style={{ width: `${Math.min((emergencyRunway / 6) * 100, 100)}%` }}
-            />
-          </View>
-        </View>
-
+    <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 32 } }}>
+      <View className="flex-row items-baseline justify-between mb-4">
         <View>
-          <View className="flex-row justify-between mb-1">
-            <ThemedText variant="caption">Debt Service Ratio</ThemedText>
-            <ThemedText
-              variant="caption"
-              className={`font-bold ${
-                getDebtServiceRatioStatus(debtRatio) === 'good'
-                  ? 'text-green-600'
-                  : getDebtServiceRatioStatus(debtRatio) === 'warning'
-                  ? 'text-yellow-600'
-                  : 'text-red-600'
+          <AppText variant="caption" tone="muted">
+            {formatMonthYear(range.year, range.month)}
+          </AppText>
+          <AppText variant="display">Ringkasan</AppText>
+        </View>
+      </View>
+
+      <DataState
+        loading={loading}
+        error={error}
+        empty={false}
+        onRetry={reload}
+        emptyTitle=""
+      >
+        <Card className="mb-4">
+          <View className="flex-row items-center justify-between">
+            <View>
+              <AppText variant="caption" tone="muted">
+                Status keuangan
+              </AppText>
+              <AppText variant="title">
+                {data.hasActivity ? HEALTH_LABEL[data.health] : 'Belum ada data'}
+              </AppText>
+            </View>
+            <View
+              className={`px-3 py-1.5 rounded-control ${
+                !data.hasActivity
+                  ? 'bg-canvas-light dark:bg-canvas-dark'
+                  : data.health === 'healthy'
+                    ? 'bg-accent-soft-light dark:bg-accent-soft-dark'
+                    : data.health === 'warning'
+                      ? 'bg-warning-soft-light dark:bg-warning-soft-dark'
+                      : 'bg-danger-soft-light dark:bg-danger-soft-dark'
               }`}
             >
-              {debtRatio.toFixed(1)}%
-            </ThemedText>
+              <AppText
+                variant="caption"
+                tone={
+                  !data.hasActivity
+                    ? 'muted'
+                    : data.health === 'healthy'
+                      ? 'accent'
+                      : data.health === 'warning'
+                        ? 'warning'
+                        : 'danger'
+                }
+              >
+                {data.hasActivity ? HEALTH_NOTE[data.health] : 'Catat transaksi'}
+              </AppText>
+            </View>
           </View>
-          <View className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-            <View
-              className={`h-full ${
-                getDebtServiceRatioStatus(debtRatio) === 'good'
-                  ? 'bg-green-600'
-                  : getDebtServiceRatioStatus(debtRatio) === 'warning'
-                    ? 'bg-yellow-600'
-                    : 'bg-red-600'
-              }`}
-              style={{ width: `${Math.min(debtRatio, 100)}%` }}
-            />
+
+          <View className="flex-row gap-3 mt-4">
+            <View className="flex-1">
+              <AppText variant="caption" tone="muted">
+                Kekayaan bersih
+              </AppText>
+              <AppText variant="subtitle" money>
+                {formatMoney(data.netWorth)}
+              </AppText>
+            </View>
+            <View className="flex-1">
+              <AppText variant="caption" tone="muted">
+                Aset likuid
+              </AppText>
+              <AppText variant="subtitle" money>
+                {formatMoney(data.liquid)}
+              </AppText>
+            </View>
           </View>
-        </View>
-      </Card>
-
-      {/* Expense Breakdown */}
-      {totalExpense > 0 && (
-        <Card className="mb-4">
-          <ThemedText variant="subtitle" className="mb-3">
-            Expense Breakdown
-          </ThemedText>
-          {donutData.length > 0 && (
-            <DonutChart
-              data={donutData}
-              centerLabel="Total"
-              centerValue={formatCurrency(totalExpense)}
-            />
-          )}
-
-          {/* Bucket sub-category list - collapsible */}
-          {(['needs', 'wants'] as const).map((bucket) => {
-            const items = bucket === 'needs' ? breakdown.needs : breakdown.wants;
-            const bucketTotal = bucket === 'needs' ? breakdown.needsTotal : breakdown.wantsTotal;
-            if (items.length === 0 && bucketTotal === 0) return null;
-
-            return (
-              <View key={bucket} className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700">
-                <TouchableOpacity
-                  onPress={() => setExpandedBucket(expandedBucket === bucket ? null : bucket)}
-                  className="flex-row items-center justify-between"
-                >
-                  <View className="flex-row items-center">
-                    <View
-                      className="w-3 h-3 rounded-full mr-2"
-                      style={{ backgroundColor: bucket === 'needs' ? '#3B82F6' : '#F59E0B' }}
-                    />
-                    <ThemedText variant="body" className="font-semibold capitalize">
-                      {bucket === 'needs' ? 'Needs' : 'Wants'}
-                    </ThemedText>
-                    <ThemedText variant="caption" className="ml-2 text-gray-500">
-                      ({formatCurrency(bucketTotal)})
-                    </ThemedText>
-                  </View>
-                  <Feather
-                    name={expandedBucket === bucket ? 'chevron-up' : 'chevron-down'}
-                    size={20}
-                    color="#6B7280"
-                  />
-                </TouchableOpacity>
-
-                {expandedBucket === bucket && (
-                  <View className="mt-3 pl-5">
-                    {items.map((cat) => (
-                      <View key={cat.id} className="flex-row items-center justify-between py-1.5 border-b border-gray-50 dark:border-gray-800">
-                        <ThemedText variant="caption" className="text-gray-700 dark:text-gray-300">
-                          {cat.name}
-                        </ThemedText>
-                        <ThemedText variant="caption" className="font-semibold">
-                          {formatCurrency(cat.total)}
-                        </ThemedText>
-                      </View>
-                    ))}
-                  </View>
-                )}
-              </View>
-            );
-          })}
-
-          {/* Uncategorized legacy expense if any */}
-          {breakdown.uncategorized > 0 && (
-            <View className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700 flex-row justify-between items-center">
-              <View className="flex-row items-center">
-                <View className="w-3 h-3 rounded-full mr-2 bg-gray-400" />
-                <ThemedText variant="caption" className="text-gray-500">
-                  Belum Terkategori
-                </ThemedText>
-              </View>
-              <ThemedText variant="caption" className="font-semibold text-gray-500">
-                {formatCurrency(breakdown.uncategorized)}
-              </ThemedText>
-            </View>
-          )}
-
-          {/* Savings (positive balance after expenses) */}
-          {breakdown.savings > 0 && (
-            <View className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700 flex-row justify-between items-center">
-              <View className="flex-row items-center">
-                <View className="w-3 h-3 rounded-full mr-2 bg-green-500" />
-                <ThemedText variant="body" className="font-semibold text-green-600 dark:text-green-400">
-                  Savings
-                </ThemedText>
-              </View>
-              <ThemedText variant="body" className="font-semibold text-green-600 dark:text-green-400">
-                {formatCurrency(breakdown.savings)}
-              </ThemedText>
-            </View>
-          )}
-
-          {/* Negative savings warning */}
-          {breakdown.savings < 0 && (
-            <View className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700 flex-row justify-between items-center">
-              <View className="flex-row items-center">
-                <View className="w-3 h-3 rounded-full mr-2 bg-red-500" />
-                <ThemedText variant="caption" className="text-red-600 dark:text-red-400">
-                  Defisit (Expense &gt; Income)
-                </ThemedText>
-              </View>
-              <ThemedText variant="caption" className="font-semibold text-red-600 dark:text-red-400">
-                {formatCurrency(Math.abs(breakdown.savings))}
-              </ThemedText>
-            </View>
-          )}
         </Card>
-      )}
+
+        {data.pendingPurification > 0 && (
+          <Card className="mb-4 border-warning-light dark:border-warning-dark">
+            <AppText variant="caption" tone="warning" className="font-semibold">
+              Bunga belum dibersihkan
+            </AppText>
+            <AppText variant="subtitle" money className="mt-1">
+              {formatMoney(data.pendingPurification)}
+            </AppText>
+            <AppText variant="caption" tone="muted" className="mt-1">
+              Salurkan ke kemaslahatan umum, tanpa niat pahala.
+            </AppText>
+          </Card>
+        )}
+
+        <SectionHeader title="Metrik kunci" hint="Dihitung dari transaksi bulan berjalan." />
+        <Card className="mb-4">
+          {metrics.map((metric, index) => (
+            <View key={metric.label} className={index > 0 ? 'mt-4' : ''}>
+              <View className="flex-row justify-between items-baseline mb-1">
+                <AppText variant="caption">{metric.label}</AppText>
+                <View className="flex-row items-center gap-2">
+                  <AppText variant="caption" tone="muted">
+                    {data.hasActivity ? statusText(metric.status) : 'Belum ada data'}
+                  </AppText>
+                  <AppText variant="caption" className="font-semibold" money>
+                    {metric.value}
+                  </AppText>
+                </View>
+              </View>
+              <ProgressBar progress={metric.progress} tone={METRIC_TONE[metric.status]} />
+              <AppText variant="caption" tone="muted" className="mt-1">
+                {metric.hint}
+              </AppText>
+            </View>
+          ))}
+        </Card>
+
+        <SectionHeader title="Pengeluaran" hint="Kebutuhan, keinginan, dan sisa bulan ini." />
+        <Card>
+          <DonutChart
+            data={donut}
+            centerLabel="Total"
+            centerValue={formatMoney(data.expense)}
+            innerCircleColor={colorScheme === 'dark' ? '#1A1B1A' : '#FFFFFF'}
+          />
+          {data.breakdown.needsTotal > 0 && (
+            <View className="mt-4 pt-3 border-t border-hairline-light dark:border-hairline-dark">
+              <View className="flex-row justify-between">
+                <AppText variant="body">Kebutuhan</AppText>
+                <AppText variant="body" money>
+                  {formatMoney(data.breakdown.needsTotal)}
+                </AppText>
+              </View>
+            </View>
+          )}
+          {data.breakdown.wantsTotal > 0 && (
+            <View className="mt-2">
+              <View className="flex-row justify-between">
+                <AppText variant="body">Keinginan</AppText>
+                <AppText variant="body" money>
+                  {formatMoney(data.breakdown.wantsTotal)}
+                </AppText>
+              </View>
+            </View>
+          )}
+          <View className="mt-3 pt-3 border-t border-hairline-light dark:border-hairline-dark">
+            <View className="flex-row justify-between">
+              <AppText variant="body" className="font-semibold">
+                {data.breakdown.savings >= 0 ? 'Sisa' : 'Defisit'}
+              </AppText>
+              <AppText
+                variant="body"
+                tone={data.breakdown.savings >= 0 ? 'accent' : 'danger'}
+                className="font-semibold"
+                money
+              >
+                {formatMoney(Math.abs(data.breakdown.savings))}
+              </AppText>
+            </View>
+          </View>
+        </Card>
+      </DataState>
     </Screen>
   );
 }

@@ -1,3 +1,5 @@
-import CreateAccountScreen from '@/src/features/accounts/CreateAccountScreen';
+import { AccountFormScreen } from '@/src/features/accounts/AccountFormScreen';
 
-export default CreateAccountScreen;
+export default function CreateAccountPage() {
+  return <AccountFormScreen mode="create" />;
+}

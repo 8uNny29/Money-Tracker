@@ -1,3 +1,3 @@
-import CreateSavingsTargetScreen from '@/src/features/targets/CreateSavingsTargetScreen';
+import { SavingsTargetFormScreen } from '@/src/features/targets/SavingsTargetFormScreen';
 
-export default CreateSavingsTargetScreen;
+export default SavingsTargetFormScreen;

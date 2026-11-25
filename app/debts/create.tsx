@@ -1,3 +1,3 @@
-import CreateDebtScreen from '@/src/features/debts/CreateDebtScreen';
+import { DebtFormScreen } from '@/src/features/debts/DebtFormScreen';
 
-export default CreateDebtScreen;
+export default DebtFormScreen;

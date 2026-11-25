@@ -1,353 +1,177 @@
-﻿import { View, TouchableOpacity, Alert } from 'react-native';
 import { useState } from 'react';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
 import { printToFileAsync } from 'expo-print';
-import { useSQLiteContext } from 'expo-sqlite';
-import { useTransactionRepository } from '@/src/db/repositories/transactionRepository';
-import { useAccountRepository } from '@/src/db/repositories/accountRepository';
-import { useDebtRepository } from '@/src/db/repositories/debtRepository';
-import { useSavingsTargetRepository } from '@/src/db/repositories/savingsTargetRepository';
-import { useCategoryRepository } from '@/src/db/repositories/categoryRepository';
-import { Screen } from '@/src/components/Screen';
-import { ThemedText } from '@/src/components/ThemedText';
-import { formatCurrency, formatDate } from '@/src/utils/formatters';
-import { Feather } from '@expo/vector-icons';
-import { isNonHalalTx, BUNGA_BANK_CATEGORY, PURIFIKASI_CATEGORY } from '@/src/utils/purification';
-import { RestoreService } from './restoreService';
-import * as FileSystem from 'expo-file-system/legacy';
+import { useServices } from '@/src/data/services-context';
+import { errorMessage } from '@/src/data/services/errors';
+import {
+  AppText,
+  Button,
+  Card,
+  Screen,
+  SectionHeader,
+  confirmAction,
+  notify,
+} from '@/src/ui';
+
+type Busy = 'csv' | 'json' | 'pdf' | 'restore' | null;
+
+async function shareOrNotify(file: File, label: string): Promise<void> {
+  if (await Sharing.isAvailableAsync()) {
+    await Sharing.shareAsync(file.uri, { mimeType: 'application/octet-stream' });
+  } else {
+    notify('Tersimpan', `${label} disimpan di ${file.uri}`);
+  }
+}
 
 export default function ExportScreen() {
-  const [loading, setLoading] = useState(false);
-  const db = useSQLiteContext();
-  const txRepo = useTransactionRepository();
-  const accRepo = useAccountRepository();
-  const debtRepo = useDebtRepository();
-  const targetRepo = useSavingsTargetRepository();
-  const catRepo = useCategoryRepository();
+  const services = useServices();
+  const [busy, setBusy] = useState<Busy>(null);
 
-  const exportCSV = async () => {
-    setLoading(true);
+  const handleCsv = async () => {
+    setBusy('csv');
     try {
-      const transactions = await txRepo.getAllTransactions();
-      const accounts = await accRepo.getAllAccounts();
-
-      const accountMap = new Map(accounts.map((a) => [a.id, a.name]));
-
-      let csv = 'Date,Type,Category,Amount,Account,Note\n';
-      transactions.forEach((tx) => {
-        const accountName = accountMap.get(tx.accountId) || 'Unknown';
-        csv += `${tx.date},${tx.type},${tx.category},${tx.amount},${accountName},"${tx.note || ''}"\n`;
-      });
-
-      const file = new File(Paths.document, `transactions_${Date.now()}.csv`);
+      const csv = await services.backupService.buildCsv();
+      const file = new File(Paths.document, `transaksi_${Date.now()}.csv`);
+      file.create({ overwrite: true });
       file.write(csv);
-
-      if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(file.uri);
-      } else {
-        Alert.alert('Success', `CSV saved to ${file.uri}`);
-      }
-    } catch (error) {
-      console.error('Export CSV failed:', error);
-      Alert.alert('Error', 'Failed to export CSV');
+      await shareOrNotify(file, 'CSV');
+    } catch (cause) {
+      notify('Gagal mengekspor CSV', errorMessage(cause, 'File tidak dibuat.'));
     } finally {
-      setLoading(false);
+      setBusy(null);
     }
   };
 
-  const exportJSON = async () => {
-    setLoading(true);
+  const handleJson = async () => {
+    setBusy('json');
     try {
-      const [transactions, accounts, debts, targets, categories] = await Promise.all([
-        txRepo.getAllTransactions(),
-        accRepo.getAllAccounts(),
-        debtRepo.getAllDebts(),
-        targetRepo.getAllTargets(),
-        catRepo.getAllCategories(),
-      ]);
-
-      const backup = {
-        version: '4.0',
-        exportDate: new Date().toISOString(),
-        schemaVersion: 4,
-        data: {
-          accounts,
-          transactions,
-          debts,
-          savings_targets: targets,
-          expense_categories: categories,
-        },
-      };
-
+      const payload = await services.backupService.exportPayload();
       const file = new File(Paths.document, `backup_${Date.now()}.json`);
-      file.write(JSON.stringify(backup, null, 2));
-
-      if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(file.uri);
-      } else {
-        Alert.alert('Success', `Backup saved to ${file.uri}`);
-      }
-    } catch (error) {
-      console.error('Export JSON failed:', error);
-      Alert.alert('Error', 'Failed to create backup');
+      file.create({ overwrite: true });
+      file.write(JSON.stringify(payload, null, 2));
+      await shareOrNotify(file, 'Backup');
+    } catch (cause) {
+      notify('Gagal membuat backup', errorMessage(cause, 'File tidak dibuat.'));
     } finally {
-      setLoading(false);
+      setBusy(null);
     }
   };
 
-  const exportPDF = async () => {
-    setLoading(true);
+  const handlePdf = async () => {
+    setBusy('pdf');
     try {
-      const [transactions, accounts] = await Promise.all([
-        txRepo.getAllTransactions(),
-        accRepo.getAllAccounts(),
-      ]);
-
-      const totalBalance = accounts.reduce((sum, a) => sum + a.balance, 0);
-      const totalIncome = transactions
-        .filter((t) => t.type === 'income' && !isNonHalalTx(t))
-        .reduce((sum, t) => sum + t.amount, 0);
-      const totalExpense = transactions
-        .filter((t) => t.type === 'expense' && !isNonHalalTx(t))
-        .reduce((sum, t) => sum + t.amount, 0);
-      const bungaMasuk = transactions
-        .filter((t) => t.category === BUNGA_BANK_CATEGORY)
-        .reduce((sum, t) => sum + t.amount, 0);
-      const purifikasiKeluar = transactions
-        .filter((t) => t.category === PURIFIKASI_CATEGORY)
-        .reduce((sum, t) => sum + t.amount, 0);
-
-      const html = `
-        <html>
-          <head>
-            <style>
-              body { font-family: Arial, sans-serif; padding: 20px; }
-              h1 { color: #3B82F6; }
-              table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-              th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-              th { background-color: #3B82F6; color: white; }
-              .summary { margin: 20px 0; padding: 15px; background: #F3F4F6; border-radius: 8px; }
-            </style>
-          </head>
-          <body>
-            <h1>Money Tracker Report</h1>
-            <p>Generated: ${formatDate(new Date().toISOString())}</p>
-
-            <div class="summary">
-              <h2>Summary</h2>
-              <p><strong>Total Balance:</strong> ${formatCurrency(totalBalance)}</p>
-              <p><strong>Total Income:</strong> ${formatCurrency(totalIncome)}</p>
-              <p><strong>Total Expense:</strong> ${formatCurrency(totalExpense)}</p>
-              <p><strong>Net:</strong> ${formatCurrency(totalIncome - totalExpense)}</p>
-              <p><strong>Bunga diterima (non-halal):</strong> ${formatCurrency(bungaMasuk)}</p>
-              <p><strong>Purifikasi disalurkan:</strong> ${formatCurrency(purifikasiKeluar)}</p>
-            </div>
-
-            <h2>Accounts</h2>
-            <table>
-              <tr>
-                <th>Name</th>
-                <th>Type</th>
-                <th>Balance</th>
-              </tr>
-              ${accounts
-                .map(
-                  (acc) => `
-                <tr>
-                  <td>${acc.name}</td>
-                  <td>${acc.type}</td>
-                  <td>${formatCurrency(acc.balance)}</td>
-                </tr>
-              `
-                )
-                .join('')}
-            </table>
-
-            <h2>Recent Transactions</h2>
-            <table>
-              <tr>
-                <th>Date</th>
-                <th>Type</th>
-                <th>Category</th>
-                <th>Amount</th>
-              </tr>
-              ${transactions
-                .slice(0, 50)
-                .map(
-                  (tx) => `
-                <tr>
-                  <td>${formatDate(tx.date)}</td>
-                  <td>${tx.type}</td>
-                  <td>${tx.category}</td>
-                  <td>${formatCurrency(tx.amount)}</td>
-                </tr>
-              `
-                )
-                .join('')}
-            </table>
-          </body>
-        </html>
-      `;
-
+      const html = await services.backupService.buildPdfHtml();
       const { uri } = await printToFileAsync({ html });
-
       if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(uri);
+        await Sharing.shareAsync(uri, { mimeType: 'application/pdf' });
       } else {
-        Alert.alert('Success', `PDF saved to ${uri}`);
+        notify('Tersimpan', `PDF disimpan di ${uri}`);
       }
-    } catch (error) {
-      console.error('Export PDF failed:', error);
-      Alert.alert('Error', 'Failed to generate PDF');
+    } catch (cause) {
+      notify('Gagal membuat PDF', errorMessage(cause, 'Laporan tidak dibuat.'));
     } finally {
-      setLoading(false);
+      setBusy(null);
     }
   };
 
-  const restoreBackup = async () => {
+  const handleRestore = async () => {
+    const confirmed = await confirmAction({
+      title: 'Restore backup',
+      message:
+        'Semua data saat ini akan diganti dengan isi file backup. Tindakan ini tidak bisa dibatalkan.',
+      confirmLabel: 'Restore',
+      destructive: true,
+    });
+    if (!confirmed) return;
+
+    setBusy('restore');
     try {
-      // Show confirmation dialog first
-      Alert.alert(
-        'Restore Backup',
-        '⚠️ This will replace ALL existing data with data from the backup file. This action cannot be undone.\n\nAre you sure you want to continue?',
-        [
-          {
-            text: 'Cancel',
-            style: 'cancel',
-          },
-          {
-            text: 'Restore',
-            style: 'destructive',
-            onPress: async () => {
-              setLoading(true);
-              try {
-                // Pick JSON file
-                const result = await DocumentPicker.getDocumentAsync({
-                  type: 'application/json',
-                  copyToCacheDirectory: true,
-                });
+      const picked = await DocumentPicker.getDocumentAsync({
+        type: 'application/json',
+        copyToCacheDirectory: true,
+      });
+      if (picked.canceled || picked.assets.length === 0) return;
 
-                if (result.canceled) {
-                  setLoading(false);
-                  return;
-                }
+      const file = new File(picked.assets[0].uri);
+      const content = await file.text();
+      const counts = await services.backupService.restore(content);
 
-                const fileUri = result.assets[0].uri;
-
-                // Read file content
-                const content = await FileSystem.readAsStringAsync(fileUri);
-
-                // Restore using service
-                const restoreService = new RestoreService(db);
-                const restoreResult = await restoreService.restoreFromJSON(content);
-
-                if (restoreResult.success && restoreResult.counts) {
-                  Alert.alert(
-                    'Restore Successful',
-                    `Backup restored successfully!\n\n` +
-                      `Accounts: ${restoreResult.counts.accounts}\n` +
-                      `Transactions: ${restoreResult.counts.transactions}\n` +
-                      `Debts: ${restoreResult.counts.debts}\n` +
-                      `Savings Targets: ${restoreResult.counts.savings_targets}`
-                  );
-                } else {
-                  Alert.alert('Restore Failed', restoreResult.message);
-                }
-              } catch (error) {
-                console.error('Restore failed:', error);
-                Alert.alert('Error', 'Failed to restore backup: ' + (error instanceof Error ? error.message : 'Unknown error'));
-              } finally {
-                setLoading(false);
-              }
-            },
-          },
-        ]
+      notify(
+        'Restore selesai',
+        `Akun ${counts.accounts}, kategori ${counts.categories}, transaksi ${counts.transactions}, utang ${counts.debts}, target ${counts.savingsTargets}.`
       );
-    } catch (error) {
-      console.error('Restore error:', error);
-      Alert.alert('Error', 'Failed to open file picker');
+    } catch (cause) {
+      notify('Restore gagal', errorMessage(cause, 'Backup tidak dipulihkan.'));
+    } finally {
+      setBusy(null);
     }
   };
 
   return (
-    <Screen scroll scrollProps={{ contentContainerStyle: { padding: 16 } }} edges={['bottom']}>
-      <ThemedText variant="body" className="mb-6 text-gray-600 dark:text-gray-400">
-        Export your financial data or create a backup to restore later.
-      </ThemedText>
+    <Screen scroll edges={['bottom']} scrollProps={{ contentContainerStyle: { flexGrow: 1, padding: 16, paddingBottom: 32 } }}>
+      <AppText variant="title" className="mb-2">
+        Ekspor & cadangan
+      </AppText>
+      <AppText variant="caption" tone="muted" className="mb-4">
+        Data tersimpan di perangkat ini. Buat backup rutin agar aman.
+      </AppText>
 
-      <TouchableOpacity
-        onPress={exportCSV}
-        disabled={loading}
-        className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-3 flex-row items-center"
-      >
-        <View className="w-12 h-12 bg-green-100 dark:bg-green-900/30 rounded-full items-center justify-center mr-4">
-          <Feather name="file-text" size={24} color="#10B981" />
-        </View>
-        <View className="flex-1">
-          <ThemedText variant="subtitle">Export CSV</ThemedText>
-          <ThemedText variant="caption">Transaction data in spreadsheet format</ThemedText>
-        </View>
-        <Feather name="chevron-right" size={20} color="#9CA3AF" />
-      </TouchableOpacity>
+      <SectionHeader title="Ekspor" />
+      <Card className="mb-3">
+        <AppText variant="subtitle">CSV transaksi</AppText>
+        <AppText variant="caption" tone="muted" className="mt-1 mb-3">
+          Semua transaksi dengan nama akun, siap dibuka di spreadsheet.
+        </AppText>
+        <Button
+          title={busy === 'csv' ? 'Menyiapkan...' : 'Ekspor CSV'}
+          variant="secondary"
+          onPress={handleCsv}
+          loading={busy === 'csv'}
+        />
+      </Card>
 
-      <TouchableOpacity
-        onPress={exportJSON}
-        disabled={loading}
-        className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-3 flex-row items-center"
-      >
-        <View className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-full items-center justify-center mr-4">
-          <Feather name="database" size={24} color="#3B82F6" />
-        </View>
-        <View className="flex-1">
-          <ThemedText variant="subtitle">Full Backup (JSON)</ThemedText>
-          <ThemedText variant="caption">All data for restore</ThemedText>
-        </View>
-        <Feather name="chevron-right" size={20} color="#9CA3AF" />
-      </TouchableOpacity>
+      <Card className="mb-3">
+        <AppText variant="subtitle">Laporan PDF</AppText>
+        <AppText variant="caption" tone="muted" className="mt-1 mb-3">
+          Ringkasan saldo, akun, dan 50 transaksi terakhir.
+        </AppText>
+        <Button
+          title={busy === 'pdf' ? 'Menyiapkan...' : 'Buat PDF'}
+          variant="secondary"
+          onPress={handlePdf}
+          loading={busy === 'pdf'}
+        />
+      </Card>
 
-      <TouchableOpacity
-        onPress={exportPDF}
-        disabled={loading}
-        className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-3 flex-row items-center"
-      >
-        <View className="w-12 h-12 bg-red-100 dark:bg-red-900/30 rounded-full items-center justify-center mr-4">
-          <Feather name="file" size={24} color="#EF4444" />
-        </View>
-        <View className="flex-1">
-          <ThemedText variant="subtitle">PDF Report</ThemedText>
-          <ThemedText variant="caption">Printable financial summary</ThemedText>
-        </View>
-        <Feather name="chevron-right" size={20} color="#9CA3AF" />
-      </TouchableOpacity>
+      <SectionHeader title="Backup" className="mt-2" />
+      <Card className="mb-3">
+        <AppText variant="subtitle">Backup JSON</AppText>
+        <AppText variant="caption" tone="muted" className="mt-1 mb-3">
+          Semua tabel termasuk relasi, bisa dipulihkan utuh.
+        </AppText>
+        <Button
+          title={busy === 'json' ? 'Menyiapkan...' : 'Buat backup'}
+          onPress={handleJson}
+          loading={busy === 'json'}
+        />
+      </Card>
 
-      <View className="h-px bg-gray-200 dark:bg-gray-700 my-4" />
-
-      <TouchableOpacity
-        onPress={restoreBackup}
-        disabled={loading}
-        className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-3 flex-row items-center border-2 border-orange-200 dark:border-orange-900/50"
-      >
-        <View className="w-12 h-12 bg-orange-100 dark:bg-orange-900/30 rounded-full items-center justify-center mr-4">
-          <Feather name="upload" size={24} color="#F97316" />
-        </View>
-        <View className="flex-1">
-          <ThemedText variant="subtitle">Restore from Backup</ThemedText>
-          <ThemedText variant="caption" className="text-orange-600 dark:text-orange-400">
-            Replace all data with backup file
-          </ThemedText>
-        </View>
-        <Feather name="chevron-right" size={20} color="#9CA3AF" />
-      </TouchableOpacity>
-
-      {loading && (
-        <View className="mt-4 items-center">
-          <ThemedText variant="caption" className="text-blue-600">
-            Processing...
-          </ThemedText>
-        </View>
-      )}
+      <Card className="border-danger-light dark:border-danger-dark">
+        <AppText variant="subtitle" tone="danger">
+          Restore dari backup
+        </AppText>
+        <AppText variant="caption" tone="muted" className="mt-1 mb-3">
+          Mengganti seluruh data saat ini dengan isi file backup versi terbaru.
+        </AppText>
+        <Button
+          title={busy === 'restore' ? 'Memulihkan...' : 'Pilih file backup'}
+          variant="danger"
+          onPress={handleRestore}
+          loading={busy === 'restore'}
+        />
+      </Card>
     </Screen>
   );
 }

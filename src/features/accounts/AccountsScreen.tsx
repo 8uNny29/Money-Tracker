@@ -1,151 +1,157 @@
-import { FlatList, TouchableOpacity, Alert, View } from 'react-native';
-import { useState, useEffect, useCallback } from 'react';
-import { useFocusEffect } from 'expo-router';
-import { router } from 'expo-router';
-import { useAccountRepository } from '@/src/db/repositories/accountRepository';
-import type { Account } from '@/src/db/schema';
-import { Screen } from '@/src/components/Screen';
-import { ThemedText } from '@/src/components/ThemedText';
-import { Button } from '@/src/components/Button';
-import { formatCurrency } from '@/src/utils/formatters';
-import { Feather } from '@expo/vector-icons';
-import { TransferModal } from './components/TransferModal';
+import { useState } from 'react';
+import { useRouter } from 'expo-router';
+import { View } from 'react-native';
+import { useServices } from '@/src/data/services-context';
+import { useAsyncData, useReloadOnFocus } from '@/src/data/hooks';
+import { formatMoney } from '@/src/lib/money';
+import { errorMessage } from '@/src/data/services/errors';
+import type { Account } from '@/src/db/types';
+import {
+  AppText,
+  Badge,
+  Button,
+  Card,
+  DataState,
+  Screen,
+  SectionHeader,
+  confirmAction,
+  notify,
+} from '@/src/ui';
+import { ACCOUNT_TYPE_LABEL } from './constants';
+import { TransferSheet } from './TransferSheet';
 
 export default function AccountsScreen() {
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [transferModalVisible, setTransferModalVisible] = useState(false);
-  const repo = useAccountRepository();
+  const services = useServices();
+  const router = useRouter();
+  const [transferVisible, setTransferVisible] = useState(false);
 
-  const loadAccounts = async () => {
+  const { data, loading, error, reload } = useAsyncData<Account[]>(
+    () => services.accounts.list(),
+    [],
+    [services]
+  );
+
+  useReloadOnFocus(reload);
+
+  const total = data.reduce((sum, account) => sum + account.balance, 0);
+
+  const handleDelete = async (account: Account) => {
+    if (await services.accounts.hasEntries(account.id)) {
+      notify(
+        'Akun tidak bisa dihapus',
+        'Akun ini punya riwayat transaksi. Hapus transaksinya lebih dulu.'
+      );
+      return;
+    }
+
+    const confirmed = await confirmAction({
+      title: 'Hapus akun',
+      message: `Akun "${account.name}" akan dihapus permanen.`,
+      confirmLabel: 'Hapus',
+      destructive: true,
+    });
+    if (!confirmed) return;
+
     try {
-      const data = await repo.getAllAccounts();
-      setAccounts(data);
-    } catch (error) {
-      console.error('Failed to load accounts:', error);
-      Alert.alert('Error', 'Failed to load accounts');
-    } finally {
-      setLoading(false);
+      await services.accounts.remove(account.id);
+      reload();
+    } catch (cause) {
+      notify('Gagal menghapus', errorMessage(cause, 'Akun tidak terhapus.'));
     }
   };
 
-  useFocusEffect(
-    useCallback(() => {
-      loadAccounts();
-    }, [])
-  );
-
-  const handleDelete = async (id: string, name: string) => {
-    Alert.alert(
-      'Delete Account',
-      `Are you sure you want to delete "${name}"?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await repo.deleteAccount(id);
-              loadAccounts();
-            } catch (error: any) {
-              Alert.alert('Error', error.message || 'Failed to delete account');
-            }
-          },
-        },
-      ]
-    );
-  };
-
-  const handleTransferSuccess = () => {
-    setTransferModalVisible(false);
-    loadAccounts();
-  };
-
-  const renderAccount = ({ item }: { item: Account }) => (
-    <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-3 flex-row items-center">
-      <View
-        className="w-12 h-12 rounded-full mr-4"
-        style={{ backgroundColor: item.color }}
-      />
-      <View className="flex-1">
-        <ThemedText variant="subtitle">{item.name}</ThemedText>
-        <ThemedText variant="caption" className="capitalize">
-          {item.type.replace('-', ' ')}
-        </ThemedText>
-        <ThemedText variant="body" className="font-bold mt-1">
-          {formatCurrency(item.balance)}
-        </ThemedText>
-      </View>
-      <TouchableOpacity
-        onPress={() => router.push(`/accounts/edit?id=${item.id}`)}
-        className="p-2"
-      >
-        <Feather name="edit-2" size={20} color="#6B7280" />
-      </TouchableOpacity>
-      <TouchableOpacity
-        onPress={() => handleDelete(item.id, item.name)}
-        className="p-2"
-      >
-        <Feather name="trash-2" size={20} color="#EF4444" />
-      </TouchableOpacity>
-    </View>
-  );
-
-  if (loading) {
-    return (
-      <Screen className="justify-center items-center">
-        <ThemedText>Loading accounts...</ThemedText>
-      </Screen>
-    );
-  }
-
   return (
-    <Screen className="p-4">
-      <ThemedText variant="title" className="mb-4">
-        Accounts
-      </ThemedText>
-      
-      {accounts.length === 0 ? (
-        <View className="flex-1 justify-center items-center">
-          <Feather name="inbox" size={64} color="#9CA3AF" />
-          <ThemedText variant="subtitle" className="mt-4 text-gray-500 dark:text-gray-400">
-            No accounts yet
-          </ThemedText>
-          <ThemedText variant="caption" className="mt-2 text-center px-8">
-            Create your first account to start tracking your money
-          </ThemedText>
+    <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 32 } }}>
+      <AppText variant="display">Akun</AppText>
+
+      <Card className="mt-4 mb-4">
+        <AppText variant="caption" tone="muted">
+          Total saldo
+        </AppText>
+        <AppText variant="display" money>
+          {formatMoney(total)}
+        </AppText>
+        <AppText variant="caption" tone="muted" className="mt-1">
+          {data.length} akun terdaftar
+        </AppText>
+      </Card>
+
+      <DataState
+        loading={loading}
+        error={error}
+        empty={data.length === 0}
+        onRetry={reload}
+        emptyTitle="Belum ada akun"
+        emptyHint="Tambahkan dompet, rekening bank, atau e-wallet untuk mulai mencatat."
+        emptyActionLabel="Tambah akun"
+        onEmptyAction={() => router.push('/accounts/create')}
+      >
+        <SectionHeader title="Daftar akun" />
+        <View className="gap-3">
+          {data.map((account) => (
+            <Card key={account.id}>
+              <View className="flex-row items-center">
+                <View
+                  className="w-10 h-10 rounded-full mr-3"
+                  style={{ backgroundColor: account.color }}
+                />
+                <View className="flex-1">
+                  <View className="flex-row items-center gap-2">
+                    <AppText variant="subtitle">{account.name}</AppText>
+                    {!account.includeInNetWorth && (
+                      <Badge label="Di luar net worth" tone="neutral" />
+                    )}
+                  </View>
+                  <AppText variant="caption" tone="muted" className="mt-0.5">
+                    {ACCOUNT_TYPE_LABEL[account.type]}
+                  </AppText>
+                </View>
+                <AppText variant="subtitle" money>
+                  {formatMoney(account.balance)}
+                </AppText>
+              </View>
+
+              <View className="flex-row gap-2 mt-3">
+                <Button
+                  title="Ubah"
+                  variant="secondary"
+                  onPress={() =>
+                    router.push({ pathname: '/accounts/edit', params: { id: account.id } })
+                  }
+                  className="flex-1"
+                />
+                <Button
+                  title="Hapus"
+                  variant="ghost"
+                  onPress={() => handleDelete(account)}
+                  className="flex-1"
+                />
+              </View>
+            </Card>
+          ))}
         </View>
-      ) : (
-        <FlatList
-          data={accounts}
-          renderItem={renderAccount}
-          keyExtractor={(item) => item.id}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 80 }}
-          className="flex-1"
-        />
-      )}
 
-      <View className="flex-row gap-2">
-        <Button
-          title="Transfer"
-          onPress={() => setTransferModalVisible(true)}
-          className="flex-1"
-          disabled={accounts.length < 2}
-        />
-        <Button
-          title="Add Account"
-          onPress={() => router.push('/accounts/create')}
-          className="flex-1"
-        />
-      </View>
+        <View className="flex-row gap-3 mt-6">
+          <Button
+            title="Transfer"
+            variant="secondary"
+            onPress={() => setTransferVisible(true)}
+            disabled={data.length < 2}
+            className="flex-1"
+          />
+          <Button
+            title="Tambah akun"
+            onPress={() => router.push('/accounts/create')}
+            className="flex-1"
+          />
+        </View>
+      </DataState>
 
-      <TransferModal
-        visible={transferModalVisible}
-        onClose={() => setTransferModalVisible(false)}
-        onSuccess={handleTransferSuccess}
-        accounts={accounts}
+      <TransferSheet
+        visible={transferVisible}
+        accounts={data}
+        onClose={() => setTransferVisible(false)}
+        onSaved={reload}
       />
     </Screen>
   );

@@ -1,5 +1,3 @@
-import ManageCategoriesScreen from '@/src/features/categories/ManageCategoriesScreen';
+import CategoriesScreen from '@/src/features/categories/CategoriesScreen';
 
-export default function CategoriesPage() {
-  return <ManageCategoriesScreen />;
-}
+export default CategoriesScreen;

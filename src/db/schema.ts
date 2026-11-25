@@ -1,139 +1,146 @@
-// Database Table Schemas & TypeScript Types
+import type { Bucket, CategoryKind } from './types';
 
-export interface Account {
-  id: string;
-  name: string;
-  type: 'cash' | 'bank' | 'e-wallet' | 'investment';
-  balance: number;
-  color: string;
-  isIncludedInNetWorth: number; // 0 or 1 (SQLite boolean)
-}
+type SystemCategoryKey = 'bunga_bank' | 'purifikasi_bunga';
 
-export interface Transaction {
-  id: string;
-  accountId: string;
-  amount: number;
-  type: 'income' | 'expense' | 'transfer' | 'adjustment';
-  category: string;
-  date: string; // ISO string
-  note: string;
-  receiptImagePath?: string;
-  billId?: string; // Link to bills table
-  debtId?: string; // Link to debts table
-  toAccountId?: string; // For transfer transactions: destination account
-  categoryId?: string; // Link to expense_categories table (expense only)
-  bucket?: 'needs' | 'wants'; // Denormalized bucket from expense_categories
-}
+export const DB_VERSION = 7;
 
-export interface Bill {
-  id: string;
-  title: string;
-  amount: number;
-  dueDate: number; // day of month 1-31
-  frequency: 'monthly' | 'yearly';
-  isPaid: number;
-  category: string;
-  lastPaidDate?: string; // ISO string, tracks last payment date for auto-reset
-}
-
-export interface Debt {
-  id: string;
-  personName: string;
-  type: 'debt' | 'receivable';
-  amount: number;
-  dueDate: string;
-  isSettled: number;
-  notes: string;
-  paidAmount: number; // Tracks installment payments, auto-settled when paidAmount >= amount
-  bucket?: 'needs' | 'wants';
-}
-
-export interface SavingsTarget {
-  id: string;
-  name: string;
-  targetAmount: number;
-  currentAmount: number;
-  targetDate: string;
-  category: 'emergency_fund' | 'purchase' | 'investment';
-}
-
-export interface ExpenseCategory {
-  id: string;
-  name: string;
-  bucket: 'needs' | 'wants';
-  icon?: string;
-  sortOrder: number;
-}
-
-// SQL Schema Definitions
 export const SQL_CREATE_TABLES = `
   CREATE TABLE IF NOT EXISTS accounts (
     id TEXT PRIMARY KEY NOT NULL,
     name TEXT NOT NULL,
-    type TEXT NOT NULL CHECK(type IN ('cash', 'bank', 'e-wallet', 'investment')),
-    balance REAL NOT NULL DEFAULT 0,
+    type TEXT NOT NULL CHECK(type IN ('cash', 'bank', 'ewallet', 'investment')),
+    opening_balance REAL NOT NULL DEFAULT 0,
     color TEXT NOT NULL,
-    isIncludedInNetWorth INTEGER NOT NULL DEFAULT 1
+    include_in_net_worth INTEGER NOT NULL DEFAULT 1 CHECK(include_in_net_worth IN (0, 1)),
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
   );
 
-  CREATE TABLE IF NOT EXISTS expense_categories (
+  CREATE TABLE IF NOT EXISTS categories (
     id TEXT PRIMARY KEY NOT NULL,
-    name TEXT NOT NULL,
-    bucket TEXT NOT NULL CHECK(bucket IN ('needs', 'wants')),
-    icon TEXT,
-    sortOrder INTEGER NOT NULL DEFAULT 0
-  );
-
-  CREATE TABLE IF NOT EXISTS transactions (
-    id TEXT PRIMARY KEY NOT NULL,
-    accountId TEXT NOT NULL,
-    amount REAL NOT NULL,
-    type TEXT NOT NULL CHECK(type IN ('income', 'expense', 'transfer', 'adjustment')),
-    category TEXT NOT NULL,
-    date TEXT NOT NULL,
-    note TEXT,
-    receiptImagePath TEXT,
-    billId TEXT,
-    debtId TEXT,
-    toAccountId TEXT,
-    categoryId TEXT,
+    name TEXT NOT NULL COLLATE NOCASE,
+    kind TEXT NOT NULL CHECK(kind IN ('income', 'expense')),
     bucket TEXT CHECK(bucket IN ('needs', 'wants')),
-    FOREIGN KEY (accountId) REFERENCES accounts(id) ON DELETE CASCADE,
-    FOREIGN KEY (toAccountId) REFERENCES accounts(id) ON DELETE SET NULL,
-    FOREIGN KEY (billId) REFERENCES bills(id) ON DELETE SET NULL,
-    FOREIGN KEY (debtId) REFERENCES debts(id) ON DELETE SET NULL,
-    FOREIGN KEY (categoryId) REFERENCES expense_categories(id) ON DELETE SET NULL
-  );
-
-  CREATE TABLE IF NOT EXISTS bills (
-    id TEXT PRIMARY KEY NOT NULL,
-    title TEXT NOT NULL,
-    amount REAL NOT NULL,
-    dueDate INTEGER NOT NULL CHECK(dueDate >= 1 AND dueDate <= 31),
-    frequency TEXT NOT NULL CHECK(frequency IN ('monthly', 'yearly')),
-    isPaid INTEGER NOT NULL DEFAULT 0,
-    category TEXT NOT NULL,
-    lastPaidDate TEXT
+    system_key TEXT UNIQUE,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    UNIQUE(kind, name)
   );
 
   CREATE TABLE IF NOT EXISTS debts (
     id TEXT PRIMARY KEY NOT NULL,
-    personName TEXT NOT NULL,
-    type TEXT NOT NULL CHECK(type IN ('debt', 'receivable')),
-    amount REAL NOT NULL,
-    dueDate TEXT NOT NULL,
-    isSettled INTEGER NOT NULL DEFAULT 0,
-    notes TEXT,
-    paidAmount REAL NOT NULL DEFAULT 0,
-    bucket TEXT CHECK(bucket IN ('needs', 'wants'))
+    person_name TEXT NOT NULL,
+    direction TEXT NOT NULL CHECK(direction IN ('owed_by_me', 'owed_to_me')),
+    principal REAL NOT NULL CHECK(principal > 0),
+    bucket TEXT CHECK(bucket IN ('needs', 'wants')),
+    due_on TEXT,
+    note TEXT NOT NULL DEFAULT '',
+    settled_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
   );
 
   CREATE TABLE IF NOT EXISTS savings_targets (
     id TEXT PRIMARY KEY NOT NULL,
     name TEXT NOT NULL,
-    targetAmount REAL NOT NULL,
-    currentAmount REAL NOT NULL DEFAULT 0,
-    targetDate TEXT NOT NULL,
-    category TEXT NOT NULL CHECK(category IN ('emergency_fund', 'purchase', 'investment'))
+    target_amount REAL NOT NULL CHECK(target_amount > 0),
+    current_amount REAL NOT NULL DEFAULT 0,
+    target_on TEXT,
+    category TEXT NOT NULL CHECK(category IN ('emergency_fund', 'purchase', 'investment')),
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
   );
+
+  CREATE TABLE IF NOT EXISTS transactions (
+    id TEXT PRIMARY KEY NOT NULL,
+    kind TEXT NOT NULL CHECK(kind IN ('income', 'expense', 'transfer', 'adjustment')),
+    occurred_on TEXT NOT NULL,
+    category_id TEXT REFERENCES categories(id) ON DELETE RESTRICT,
+    bucket TEXT CHECK(bucket IN ('needs', 'wants')),
+    note TEXT NOT NULL DEFAULT '',
+    debt_id TEXT REFERENCES debts(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS ledger_entries (
+    id TEXT PRIMARY KEY NOT NULL,
+    transaction_id TEXT NOT NULL REFERENCES transactions(id) ON DELETE CASCADE,
+    account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
+    delta REAL NOT NULL CHECK(delta <> 0)
+  );
+
+  CREATE TABLE IF NOT EXISTS debt_payments (
+    id TEXT PRIMARY KEY NOT NULL,
+    debt_id TEXT NOT NULL REFERENCES debts(id) ON DELETE CASCADE,
+    transaction_id TEXT NOT NULL UNIQUE REFERENCES transactions(id) ON DELETE CASCADE,
+    amount REAL NOT NULL CHECK(amount > 0),
+    paid_on TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_ledger_account ON ledger_entries(account_id);
+  CREATE INDEX IF NOT EXISTS idx_ledger_transaction ON ledger_entries(transaction_id);
+  CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions(occurred_on);
+  CREATE INDEX IF NOT EXISTS idx_transactions_category ON transactions(category_id);
+  CREATE INDEX IF NOT EXISTS idx_transactions_debt ON transactions(debt_id);
+  CREATE INDEX IF NOT EXISTS idx_debt_payments_debt ON debt_payments(debt_id);
+  CREATE INDEX IF NOT EXISTS idx_categories_kind ON categories(kind, sort_order);
 `;
+
+export const SQL_DROP_ALL = `
+  DROP TABLE IF EXISTS debt_payments;
+  DROP TABLE IF EXISTS ledger_entries;
+  DROP TABLE IF EXISTS transactions;
+  DROP TABLE IF EXISTS savings_targets;
+  DROP TABLE IF EXISTS debts;
+  DROP TABLE IF EXISTS categories;
+  DROP TABLE IF EXISTS accounts;
+  DROP TABLE IF EXISTS bills;
+  DROP TABLE IF EXISTS expense_categories;
+  DROP TABLE IF EXISTS removed_default_categories;
+`;
+
+export interface SeedCategory {
+  id: string;
+  name: string;
+  kind: CategoryKind;
+  bucket: Bucket | null;
+  systemKey: SystemCategoryKey | null;
+  sortOrder: number;
+}
+
+export const AUTO_CATEGORY_IDS = {
+  debtPayment: 'cat-debt-payment',
+  debtReceivable: 'cat-debt-receivable',
+} as const;
+
+export function isAutoCategory(id: string | null | undefined): boolean {
+  return id === AUTO_CATEGORY_IDS.debtPayment || id === AUTO_CATEGORY_IDS.debtReceivable;
+}
+
+export const SEED_CATEGORIES: SeedCategory[] = [
+  { id: 'cat-income-gaji', name: 'Gaji', kind: 'income', bucket: null, systemKey: null, sortOrder: 1 },
+  { id: 'cat-income-freelance', name: 'Freelance', kind: 'income', bucket: null, systemKey: null, sortOrder: 2 },
+  { id: 'cat-income-bonus', name: 'Bonus', kind: 'income', bucket: null, systemKey: null, sortOrder: 3 },
+  { id: 'cat-income-investasi', name: 'Investasi', kind: 'income', bucket: null, systemKey: null, sortOrder: 4 },
+  { id: 'cat-income-lainnya', name: 'Lainnya', kind: 'income', bucket: null, systemKey: null, sortOrder: 5 },
+  { id: 'cat-system-bunga', name: 'Bunga Bank', kind: 'income', bucket: null, systemKey: 'bunga_bank', sortOrder: 99 },
+  { id: AUTO_CATEGORY_IDS.debtReceivable, name: 'Terima Piutang', kind: 'income', bucket: null, systemKey: null, sortOrder: 6 },
+
+  { id: 'cat-needs-makan', name: 'Makan & Minum', kind: 'expense', bucket: 'needs', systemKey: null, sortOrder: 1 },
+  { id: 'cat-needs-groceries', name: 'Belanja Bulanan', kind: 'expense', bucket: 'needs', systemKey: null, sortOrder: 2 },
+  { id: 'cat-needs-transport', name: 'Transport & Bensin', kind: 'expense', bucket: 'needs', systemKey: null, sortOrder: 3 },
+  { id: 'cat-needs-tagihan', name: 'Tagihan & Listrik', kind: 'expense', bucket: 'needs', systemKey: null, sortOrder: 4 },
+  { id: 'cat-needs-kesehatan', name: 'Kesehatan & Obat', kind: 'expense', bucket: 'needs', systemKey: null, sortOrder: 5 },
+  { id: 'cat-needs-pendidikan', name: 'Pendidikan', kind: 'expense', bucket: 'needs', systemKey: null, sortOrder: 6 },
+  { id: 'cat-needs-zakat', name: 'Zakat & Donasi', kind: 'expense', bucket: 'needs', systemKey: null, sortOrder: 7 },
+
+  { id: 'cat-wants-hiburan', name: 'Hiburan & Nonton', kind: 'expense', bucket: 'wants', systemKey: null, sortOrder: 1 },
+  { id: 'cat-wants-belanja', name: 'Belanja & Fashion', kind: 'expense', bucket: 'wants', systemKey: null, sortOrder: 2 },
+  { id: 'cat-wants-kuliner', name: 'Jajan & Kopi', kind: 'expense', bucket: 'wants', systemKey: null, sortOrder: 3 },
+  { id: 'cat-wants-hobi', name: 'Hobi & Gadget', kind: 'expense', bucket: 'wants', systemKey: null, sortOrder: 4 },
+  { id: 'cat-wants-liburan', name: 'Liburan & Healing', kind: 'expense', bucket: 'wants', systemKey: null, sortOrder: 5 },
+  { id: 'cat-wants-langganan', name: 'Langganan Streaming', kind: 'expense', bucket: 'wants', systemKey: null, sortOrder: 6 },
+  { id: 'cat-wants-lainnya', name: 'Lainnya', kind: 'expense', bucket: 'wants', systemKey: null, sortOrder: 7 },
+
+  { id: 'cat-system-purifikasi', name: 'Purifikasi Bunga', kind: 'expense', bucket: 'needs', systemKey: 'purifikasi_bunga', sortOrder: 99 },
+  { id: AUTO_CATEGORY_IDS.debtPayment, name: 'Bayar Utang', kind: 'expense', bucket: 'needs', systemKey: null, sortOrder: 98 },
+];

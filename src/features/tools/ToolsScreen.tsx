@@ -1,62 +1,76 @@
-import { View, TouchableOpacity } from 'react-native';
-import { router } from 'expo-router';
-import { Screen } from '@/src/components/Screen';
-import { ThemedText } from '@/src/components/ThemedText';
+import { useRouter, type Href } from 'expo-router';
+import { Pressable, useColorScheme, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { AppText, Card, Screen } from '@/src/ui';
 
-const TOOLS = [
+type Tool = {
+  key: string;
+  title: string;
+  hint: string;
+  icon: React.ComponentProps<typeof Feather>['name'];
+  route: Href;
+};
+
+const TOOLS: Tool[] = [
   {
     key: 'targets',
-    title: 'Savings Targets',
-    subtitle: 'Emergency fund, purchases, investments',
+    title: 'Target tabungan',
+    hint: 'Dana darurat, pembelian, investasi',
     icon: 'target',
-    color: '#3B82F6',
-    bg: 'bg-blue-100 dark:bg-blue-900/30',
-    route: '/targets' as const,
+    route: '/targets',
   },
   {
     key: 'categories',
-    title: 'Manage Categories',
-    subtitle: 'Needs & wants sub‑categories',
-    icon: 'folder',
-    color: '#F59E0B',
-    bg: 'bg-amber-100 dark:bg-amber-900/30',
-    route: '/categories' as const,
+    title: 'Kategori',
+    hint: 'Atur sub-kategori kebutuhan dan keinginan',
+    icon: 'list',
+    route: '/categories',
   },
   {
     key: 'export',
-    title: 'Export & Backup',
-    subtitle: 'CSV, PDF report, JSON backup',
+    title: 'Ekspor & cadangan',
+    hint: 'CSV, laporan PDF, backup JSON',
     icon: 'download',
-    color: '#10B981',
-    bg: 'bg-green-100 dark:bg-green-900/30',
-    route: '/export' as const,
+    route: '/export',
   },
-] as const;
+];
 
 export default function ToolsScreen() {
-  return (
-    <Screen className="p-4">
-      <ThemedText variant="title" className="mb-4">
-        Tools
-      </ThemedText>
+  const router = useRouter();
+  const colorScheme = useColorScheme();
+  const iconColor = colorScheme === 'dark' ? '#34A899' : '#0F766E';
 
-      {TOOLS.map((tool) => (
-        <TouchableOpacity
-          key={tool.key}
-          onPress={() => router.push(tool.route as any)}
-          className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-3 flex-row items-center"
-        >
-          <View className={`w-12 h-12 ${tool.bg} rounded-full items-center justify-center mr-4`}>
-            <Feather name={tool.icon} size={24} color={tool.color} />
-          </View>
-          <View className="flex-1">
-            <ThemedText variant="subtitle">{tool.title}</ThemedText>
-            <ThemedText variant="caption">{tool.subtitle}</ThemedText>
-          </View>
-          <Feather name="chevron-right" size={20} color="#9CA3AF" />
-        </TouchableOpacity>
-      ))}
+  return (
+    <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, padding: 16 } }}>
+      <AppText variant="display" className="mb-4">
+        Alat
+      </AppText>
+
+      <View className="gap-3">
+        {TOOLS.map((tool) => (
+          <Pressable
+            key={tool.key}
+            accessibilityRole="button"
+            accessibilityLabel={tool.title}
+            onPress={() => router.push(tool.route)}
+          >
+            <Card>
+              <View className="flex-row items-center">
+                <View className="w-10 h-10 rounded-full items-center justify-center mr-3 bg-canvas-light dark:bg-canvas-dark">
+                  <Feather name={tool.icon} size={20} color={iconColor} />
+                </View>
+                <View className="flex-1">
+                  <AppText variant="subtitle">{tool.title}</AppText>
+                  <AppText variant="caption" tone="muted" className="mt-0.5">
+                    {tool.hint}
+                  </AppText>
+                </View>
+                <Feather name="chevron-right" size={20} color="#9CA3AF" />
+              </View>
+            </Card>
+          </Pressable>
+        ))}
+      </View>
     </Screen>
   );
 }

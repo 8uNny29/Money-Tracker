@@ -1,215 +1,187 @@
-import { View, FlatList, TouchableOpacity, Alert, Modal, Text, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
-import { useState, useEffect, useCallback } from 'react';
-import { useFocusEffect } from 'expo-router';
-import { router } from 'expo-router';
-import { useSavingsTargetRepository } from '@/src/db/repositories/savingsTargetRepository';
-import type { SavingsTarget } from '@/src/db/schema';
-import { Screen } from '@/src/components/Screen';
-import { ThemedText } from '@/src/components/ThemedText';
-import { Button } from '@/src/components/Button';
-import { formatCurrency, formatDate } from '@/src/utils/formatters';
-import { Feather } from '@expo/vector-icons';
+import { useState } from 'react';
+import { useRouter } from 'expo-router';
+import { View } from 'react-native';
+import { useServices } from '@/src/data/services-context';
+import { useAsyncData, useReloadOnFocus } from '@/src/data/hooks';
+import { formatDate } from '@/src/lib/date';
+import { formatMoney, isPositiveMoney, parseAmount } from '@/src/lib/money';
+import { errorMessage } from '@/src/data/services/errors';
+import type { SavingsTarget } from '@/src/db/types';
+import {
+  AppText,
+  Badge,
+  Button,
+  Card,
+  DataState,
+  Fab,
+  Input,
+  ProgressBar,
+  Screen,
+  Sheet,
+  confirmAction,
+  notify,
+} from '@/src/ui';
+
+const CATEGORY_LABEL = {
+  emergency_fund: 'Dana darurat',
+  purchase: 'Pembelian',
+  investment: 'Investasi',
+} as const;
 
 export default function SavingsTargetsScreen() {
-  const [targets, setTargets] = useState<SavingsTarget[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [addFundsTarget, setAddFundsTarget] = useState<SavingsTarget | null>(null);
-  const [addFundsAmount, setAddFundsAmount] = useState('');
+  const services = useServices();
+  const router = useRouter();
+  const [fundTarget, setFundTarget] = useState<SavingsTarget | null>(null);
+  const [fundAmount, setFundAmount] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  const repo = useSavingsTargetRepository();
-
-  const loadTargets = async () => {
-    try {
-      const data = await repo.getAllTargets();
-      setTargets(data);
-    } catch (error) {
-      console.error('Failed to load targets:', error);
-      Alert.alert('Error', 'Failed to load savings targets');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useFocusEffect(
-    useCallback(() => {
-      loadTargets();
-    }, [])
+  const { data, loading, error, reload } = useAsyncData<SavingsTarget[]>(
+    () => services.targets.list(),
+    [],
+    [services]
   );
 
-  const handleDelete = async (id: string, name: string) => {
-    Alert.alert('Delete Target', `Are you sure you want to delete "${name}"?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await repo.deleteTarget(id);
-            loadTargets();
-          } catch (error) {
-            Alert.alert('Error', 'Failed to delete target');
-          }
-        },
-      },
-    ]);
-  };
+  useReloadOnFocus(reload);
 
-  const confirmAddFunds = async () => {
-    const amount = parseFloat(addFundsAmount);
-    if (!addFundsTarget || isNaN(amount) || amount <= 0) {
-      Alert.alert('Error', 'Please enter valid amount');
+  const handleAddFunds = async () => {
+    if (!fundTarget) return;
+    const parsed = parseAmount(fundAmount);
+    if (!isPositiveMoney(parsed)) {
+      notify('Nominal belum valid', 'Masukkan nominal lebih dari nol.');
       return;
     }
+
+    setSaving(true);
     try {
-      await repo.addToTarget(addFundsTarget.id, amount);
-      setAddFundsTarget(null);
-      setAddFundsAmount('');
-      loadTargets();
-    } catch (error) {
-      Alert.alert('Error', 'Failed to add funds');
+      await services.targets.addFunds(fundTarget.id, parsed);
+      setFundTarget(null);
+      setFundAmount('');
+      reload();
+    } catch (cause) {
+      notify('Gagal menambah dana', errorMessage(cause, 'Dana tidak tercatat.'));
+    } finally {
+      setSaving(false);
     }
   };
 
-  const renderTarget = ({ item }: { item: SavingsTarget }) => {
-    const progress = (item.currentAmount / item.targetAmount) * 100;
-    const isCompleted = item.currentAmount >= item.targetAmount;
+  const handleDelete = async (target: SavingsTarget) => {
+    const confirmed = await confirmAction({
+      title: 'Hapus target',
+      message: `Target "${target.name}" akan dihapus permanen.`,
+      confirmLabel: 'Hapus',
+      destructive: true,
+    });
+    if (!confirmed) return;
 
-    return (
-      <View className="bg-white dark:bg-gray-800 p-4 rounded-lg mb-3">
-        <View className="flex-row justify-between items-start mb-2">
-          <View className="flex-1">
-            <ThemedText variant="subtitle">{item.name}</ThemedText>
-            <View className="flex-row items-center mt-1">
-              <View
-                className={`px-2 py-1 rounded mr-2 ${
-                  item.category === 'emergency_fund'
-                    ? 'bg-red-600'
-                    : item.category === 'purchase'
-                    ? 'bg-blue-600'
-                    : 'bg-green-600'
-                }`}
-              >
-                <ThemedText variant="caption" className="text-white text-xs">
-                  {item.category.replace('_', ' ').toUpperCase()}
-                </ThemedText>
-              </View>
-              <ThemedText variant="caption">Due: {formatDate(item.targetDate)}</ThemedText>
-            </View>
-          </View>
-          <TouchableOpacity onPress={() => handleDelete(item.id, item.name)} className="p-2">
-            <Feather name="trash-2" size={18} color="#EF4444" />
-          </TouchableOpacity>
-        </View>
-
-        <View className="mb-3">
-          <View className="flex-row justify-between mb-1">
-            <ThemedText variant="caption">
-              {formatCurrency(item.currentAmount)} / {formatCurrency(item.targetAmount)}
-            </ThemedText>
-            <ThemedText variant="caption" className="font-bold">
-              {progress.toFixed(0)}%
-            </ThemedText>
-          </View>
-          <View className="h-3 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-            <View
-              className={`h-full ${isCompleted ? 'bg-green-600' : 'bg-blue-600'}`}
-              style={{ width: `${Math.min(progress, 100)}%` }}
-            />
-          </View>
-        </View>
-
-        {!isCompleted ? (
-          <TouchableOpacity
-            onPress={() => {
-              setAddFundsTarget(item);
-              setAddFundsAmount('');
-            }}
-            className="bg-blue-600 py-2 rounded-lg flex-row items-center justify-center"
-          >
-            <Feather name="plus-circle" size={16} color="white" />
-            <ThemedText className="text-white font-semibold ml-2">Add Funds</ThemedText>
-          </TouchableOpacity>
-        ) : (
-          <View className="bg-green-100 dark:bg-green-900/20 py-2 rounded-lg flex-row items-center justify-center">
-            <Feather name="check-circle" size={16} color="#10B981" />
-            <ThemedText className="text-green-600 font-semibold ml-2">Target Reached!</ThemedText>
-          </View>
-        )}
-      </View>
-    );
+    try {
+      await services.targets.remove(target.id);
+      reload();
+    } catch (cause) {
+      notify('Gagal menghapus', errorMessage(cause, 'Target tidak terhapus.'));
+    }
   };
 
-  if (loading) {
-    return (
-      <Screen className="justify-center items-center">
-        <ThemedText>Loading targets...</ThemedText>
-      </Screen>
-    );
-  }
-
   return (
-    <Screen className="p-4" edges={['bottom']}>
-      {targets.length === 0 ? (
-        <View className="flex-1 justify-center items-center">
-          <Feather name="target" size={64} color="#9CA3AF" />
-          <ThemedText variant="subtitle" className="mt-4 text-gray-500 dark:text-gray-400">
-            No savings targets yet
-          </ThemedText>
-          <ThemedText variant="caption" className="mt-2 text-center px-8">
-            Set your first savings goal
-          </ThemedText>
+    <Screen
+      scroll
+      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 96 } }}
+      fab={<Fab onPress={() => router.push('/targets/create')} label="Buat target tabungan" />}
+    >
+      <AppText variant="display" className="mb-4">
+        Target tabungan
+      </AppText>
+
+      <DataState
+        loading={loading}
+        error={error}
+        empty={data.length === 0}
+        onRetry={reload}
+        emptyTitle="Belum ada target"
+        emptyHint="Tetapkan tujuan tabungan agar progres terlihat."
+        emptyActionLabel="Buat target"
+        onEmptyAction={() => router.push('/targets/create')}
+      >
+        <View className="gap-3">
+          {data.map((target) => {
+            const progress = Math.min((target.currentAmount / target.targetAmount) * 100, 100);
+            const done = target.currentAmount >= target.targetAmount;
+            return (
+              <Card key={target.id}>
+                <View className="flex-row items-start justify-between">
+                  <View className="flex-1">
+                    <View className="flex-row items-center gap-2 flex-wrap">
+                      <AppText variant="subtitle">{target.name}</AppText>
+                      {CATEGORY_LABEL[target.category].toLowerCase() !==
+                        target.name.trim().toLowerCase() && (
+                        <Badge label={CATEGORY_LABEL[target.category]} tone="neutral" />
+                      )}
+                      {done && <Badge label="Tercapai" tone="accent" />}
+                    </View>
+                    {target.targetOn && (
+                      <AppText variant="caption" tone="muted" className="mt-1">
+                        Target {formatDate(target.targetOn)}
+                      </AppText>
+                    )}
+                  </View>
+                  <AppText variant="caption" tone="muted" money>
+                    {Math.round(progress)}%
+                  </AppText>
+                </View>
+
+                <View className="mt-3">
+                  <ProgressBar progress={progress} />
+                  <View className="flex-row justify-between mt-2">
+                    <AppText variant="caption" tone="muted" money>
+                      {formatMoney(target.currentAmount)}
+                    </AppText>
+                    <AppText variant="caption" tone="muted" money>
+                      {formatMoney(target.targetAmount)}
+                    </AppText>
+                  </View>
+                </View>
+
+                <View className="flex-row gap-2 mt-3">
+                  {!done && (
+                    <Button
+                      title="Tambah dana"
+                      onPress={() => {
+                        setFundTarget(target);
+                        setFundAmount('');
+                      }}
+                      className="flex-1"
+                    />
+                  )}
+                  <Button
+                    title="Hapus"
+                    variant="ghost"
+                    onPress={() => handleDelete(target)}
+                    className="flex-1"
+                  />
+                </View>
+              </Card>
+            );
+          })}
         </View>
-      ) : (
-        <FlatList
-          data={targets}
-          renderItem={renderTarget}
-          keyExtractor={(item) => item.id}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 80 }}
-          className="flex-1"
-        />
-      )}
+      </DataState>
 
-      <Button
-        title="Create Target"
-        onPress={() => router.push('/targets/create')}
-        className="mt-4"
-      />
-
-      {/* Add Funds Modal */}
-      <Modal visible={!!addFundsTarget} animationType="fade" transparent>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          className="flex-1 justify-center bg-black/50 p-6"
-        >
-          <View className="bg-white dark:bg-gray-800 rounded-2xl p-6">
-            <ThemedText variant="subtitle" className="mb-1">
-              Add Funds
-            </ThemedText>
-            <ThemedText variant="caption" className="mb-4">
-              {addFundsTarget?.name}
-            </ThemedText>
-            <TextInput
-              value={addFundsAmount}
-              onChangeText={setAddFundsAmount}
+      <Sheet visible={fundTarget !== null} onClose={() => setFundTarget(null)} title="Tambah dana">
+        {fundTarget && (
+          <>
+            <AppText variant="caption" tone="muted" className="mb-3">
+              {fundTarget.name}
+            </AppText>
+            <Input
+              label="Nominal"
+              value={fundAmount}
+              onChangeText={setFundAmount}
               keyboardType="numeric"
               placeholder="0"
-              placeholderTextColor="#9CA3AF"
               autoFocus
-              className="border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 mb-4 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
             />
-            <View className="flex-row">
-              <Button
-                title="Cancel"
-                variant="secondary"
-                onPress={() => setAddFundsTarget(null)}
-                className="flex-1 mr-2"
-              />
-              <Button title="Add" onPress={confirmAddFunds} className="flex-1 ml-2" />
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+            <Button title="Tambah" onPress={handleAddFunds} loading={saving} />
+          </>
+        )}
+      </Sheet>
     </Screen>
   );
 }
