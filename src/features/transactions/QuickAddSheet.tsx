@@ -46,7 +46,13 @@ export function QuickAddSheet({
 
   useEffect(() => {
     if (!visible) return;
-    setAccountId((current) => current ?? accounts[0]?.id ?? null);
+    setAmount('');
+    setCategoryId(null);
+    setNote('');
+    setKind('expense');
+    setBucket('needs');
+    setIsNonHalal(false);
+    setAccountId(accounts[0]?.id ?? null);
   }, [visible, accounts]);
 
   const nonHalalCategory = (kind === 'income' ? incomeCategories : expenseCategories).find(
