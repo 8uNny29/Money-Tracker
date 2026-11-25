@@ -41,3 +41,6 @@ app-example
 # generated native folders
 /ios
 /android
+
+# graphify knowledge graph (local build output)
+graphify-out/
