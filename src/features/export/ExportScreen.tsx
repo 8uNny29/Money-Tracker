@@ -9,6 +9,8 @@ import {
   AppText,
   Button,
   Card,
+  ListGroup,
+  ListRow,
   Screen,
   SectionHeader,
   confirmAction,
@@ -110,55 +112,66 @@ export default function ExportScreen() {
   };
 
   return (
-    <Screen scroll edges={['bottom']} scrollProps={{ contentContainerStyle: { flexGrow: 1, padding: 16, paddingBottom: 32 } }}>
-      <AppText variant="title" className="mb-2">
-        Ekspor & cadangan
-      </AppText>
-      <AppText variant="caption" tone="muted" className="mb-4">
+    <Screen
+      scroll
+      edges={['bottom']}
+      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 32 } }}
+    >
+      <AppText variant="caption" tone="muted" className="mb-5">
         Data tersimpan di perangkat ini. Buat backup rutin agar aman.
       </AppText>
 
       <SectionHeader title="Ekspor" />
-      <Card className="mb-3">
-        <AppText variant="subtitle">CSV transaksi</AppText>
-        <AppText variant="caption" tone="muted" className="mt-1 mb-3">
-          Semua transaksi dengan nama akun, siap dibuka di spreadsheet.
-        </AppText>
-        <Button
-          title={busy === 'csv' ? 'Menyiapkan...' : 'Ekspor CSV'}
-          variant="secondary"
-          onPress={handleCsv}
-          loading={busy === 'csv'}
+      <ListGroup className="mb-5">
+        <ListRow
+          title="CSV transaksi"
+          subtitle="Semua transaksi dengan nama akun, siap dibuka di spreadsheet."
+          icon="file-text"
+          divider
+          trailing={
+            <Button
+              title={busy === 'csv' ? 'Menyiapkan...' : 'Ekspor CSV'}
+              variant="secondary"
+              size="sm"
+              onPress={handleCsv}
+              loading={busy === 'csv'}
+            />
+          }
         />
-      </Card>
-
-      <Card className="mb-3">
-        <AppText variant="subtitle">Laporan PDF</AppText>
-        <AppText variant="caption" tone="muted" className="mt-1 mb-3">
-          Ringkasan saldo, akun, dan 50 transaksi terakhir.
-        </AppText>
-        <Button
-          title={busy === 'pdf' ? 'Menyiapkan...' : 'Buat PDF'}
-          variant="secondary"
-          onPress={handlePdf}
-          loading={busy === 'pdf'}
+        <ListRow
+          title="Laporan PDF"
+          subtitle="Ringkasan saldo, akun, dan 50 transaksi terakhir."
+          icon="printer"
+          trailing={
+            <Button
+              title={busy === 'pdf' ? 'Menyiapkan...' : 'Buat PDF'}
+              variant="secondary"
+              size="sm"
+              onPress={handlePdf}
+              loading={busy === 'pdf'}
+            />
+          }
         />
-      </Card>
+      </ListGroup>
 
-      <SectionHeader title="Backup" className="mt-2" />
-      <Card className="mb-3">
-        <AppText variant="subtitle">Backup JSON</AppText>
-        <AppText variant="caption" tone="muted" className="mt-1 mb-3">
-          Semua tabel termasuk relasi, bisa dipulihkan utuh.
-        </AppText>
-        <Button
-          title={busy === 'json' ? 'Menyiapkan...' : 'Buat backup'}
-          onPress={handleJson}
-          loading={busy === 'json'}
+      <SectionHeader title="Backup" />
+      <ListGroup className="mb-5">
+        <ListRow
+          title="Backup JSON"
+          subtitle="Semua tabel termasuk relasi, bisa dipulihkan utuh."
+          icon="download"
+          trailing={
+            <Button
+              title={busy === 'json' ? 'Menyiapkan...' : 'Buat backup'}
+              size="sm"
+              onPress={handleJson}
+              loading={busy === 'json'}
+            />
+          }
         />
-      </Card>
+      </ListGroup>
 
-      <Card className="border-danger-light dark:border-danger-dark">
+      <Card className="border-2 border-danger-light dark:border-danger-dark">
         <AppText variant="subtitle" tone="danger">
           Restore dari backup
         </AppText>

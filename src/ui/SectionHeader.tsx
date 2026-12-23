@@ -4,16 +4,21 @@ import { AppText } from './AppText';
 type SectionHeaderProps = {
   title: string;
   hint?: string;
+  action?: React.ReactNode;
   className?: string;
 };
 
-export function SectionHeader({ title, hint, className = '' }: SectionHeaderProps) {
+export function SectionHeader({ title, hint, action, className = '' }: SectionHeaderProps) {
   return (
-    <View className={`mb-3 ${className}`}>
-      <AppText variant="subtitle">{title}</AppText>
-      <View className="h-px bg-hairline-light dark:bg-hairline-dark mt-2" />
+    <View className={`mb-2 mt-1 px-1 ${className}`}>
+      <View className="flex-row items-center justify-between">
+        <AppText variant="caption" className="font-semibold">
+          {title}
+        </AppText>
+        {action}
+      </View>
       {hint && (
-        <AppText variant="caption" tone="muted" className="mt-2">
+        <AppText variant="caption" tone="muted" className="mt-0.5">
           {hint}
         </AppText>
       )}

@@ -1,17 +1,31 @@
 import { ActivityIndicator, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { AppText } from './AppText';
 import { Button } from './Button';
+import { useThemeColors } from './useThemeColors';
 
 type EmptyStateProps = {
   title: string;
   hint?: string;
+  icon?: React.ComponentProps<typeof Feather>['name'];
   actionLabel?: string;
   onAction?: () => void;
 };
 
-export function EmptyState({ title, hint, actionLabel, onAction }: EmptyStateProps) {
+export function EmptyState({
+  title,
+  hint,
+  icon = 'plus',
+  actionLabel,
+  onAction,
+}: EmptyStateProps) {
+  const colors = useThemeColors();
+
   return (
     <View className="flex-1 items-center justify-center px-8 py-12">
+      <View className="w-16 h-16 rounded-full bg-accent-soft-light dark:bg-accent-soft-dark items-center justify-center mb-4">
+        <Feather name={icon} size={26} color={colors.accent} />
+      </View>
       <AppText variant="subtitle" className="text-center">
         {title}
       </AppText>
@@ -28,9 +42,11 @@ export function EmptyState({ title, hint, actionLabel, onAction }: EmptyStatePro
 }
 
 export function LoadingState({ label = 'Memuat data...' }: { label?: string }) {
+  const colors = useThemeColors();
+
   return (
     <View className="flex-1 items-center justify-center py-12" accessibilityRole="progressbar">
-      <ActivityIndicator />
+      <ActivityIndicator color={colors.accent} />
       <AppText variant="caption" tone="muted" className="mt-3">
         {label}
       </AppText>

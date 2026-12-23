@@ -33,7 +33,7 @@ export function UpdateSplash({
 
       <View className="w-full mt-10">
         <View
-          className="h-1 rounded-full overflow-hidden bg-hairline-light dark:bg-hairline-dark"
+          className="h-1.5 rounded-full overflow-hidden bg-surfaceAlt-light dark:bg-surfaceAlt-dark"
           accessibilityRole="progressbar"
           accessibilityValue={{ min: 0, max: 100, now: Math.round(progress) }}
         >

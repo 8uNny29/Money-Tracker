@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useServices } from '@/src/data/services-context';
 import { useAsyncData, useReloadOnFocus } from '@/src/data/hooks';
 import { formatDate } from '@/src/lib/date';
@@ -8,18 +9,18 @@ import { formatMoney, isPositiveMoney, parseAmount } from '@/src/lib/money';
 import { errorMessage } from '@/src/data/services/errors';
 import type { SavingsTarget } from '@/src/db/types';
 import {
+  AmountInput,
   AppText,
   Badge,
   Button,
-  Card,
   DataState,
   Fab,
-  Input,
   ProgressBar,
   Screen,
   Sheet,
   confirmAction,
   notify,
+  useThemeColors,
 } from '@/src/ui';
 
 const CATEGORY_LABEL = {
@@ -31,6 +32,7 @@ const CATEGORY_LABEL = {
 export default function SavingsTargetsScreen() {
   const services = useServices();
   const router = useRouter();
+  const colors = useThemeColors();
   const [fundTarget, setFundTarget] = useState<SavingsTarget | null>(null);
   const [fundAmount, setFundAmount] = useState('');
   const [saving, setSaving] = useState(false);
@@ -83,14 +85,11 @@ export default function SavingsTargetsScreen() {
 
   return (
     <Screen
+      edges={['bottom']}
       scroll
-      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 96 } }}
+      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 104 } }}
       fab={<Fab onPress={() => router.push('/targets/create')} label="Buat target tabungan" />}
     >
-      <AppText variant="display" className="mb-4">
-        Target tabungan
-      </AppText>
-
       <DataState
         loading={loading}
         error={error}
@@ -106,16 +105,19 @@ export default function SavingsTargetsScreen() {
             const progress = Math.min((target.currentAmount / target.targetAmount) * 100, 100);
             const done = target.currentAmount >= target.targetAmount;
             return (
-              <Card key={target.id}>
+              <View
+                key={target.id}
+                className="bg-surface-light dark:bg-surface-dark rounded-card p-4"
+              >
                 <View className="flex-row items-start justify-between">
-                  <View className="flex-1">
+                  <View className="flex-1 pr-3">
                     <View className="flex-row items-center gap-2 flex-wrap">
                       <AppText variant="subtitle">{target.name}</AppText>
                       {CATEGORY_LABEL[target.category].toLowerCase() !==
                         target.name.trim().toLowerCase() && (
                         <Badge label={CATEGORY_LABEL[target.category]} tone="neutral" />
                       )}
-                      {done && <Badge label="Tercapai" tone="accent" />}
+                      {done && <Badge label="Tercapai" tone="success" />}
                     </View>
                     {target.targetOn && (
                       <AppText variant="caption" tone="muted" className="mt-1">
@@ -123,13 +125,13 @@ export default function SavingsTargetsScreen() {
                       </AppText>
                     )}
                   </View>
-                  <AppText variant="caption" tone="muted" money>
+                  <AppText variant="title" tone={done ? 'success' : 'accent'} money>
                     {Math.round(progress)}%
                   </AppText>
                 </View>
 
                 <View className="mt-3">
-                  <ProgressBar progress={progress} />
+                  <ProgressBar progress={progress} tone={done ? 'success' : 'accent'} />
                   <View className="flex-row justify-between mt-2">
                     <AppText variant="caption" tone="muted" money>
                       {formatMoney(target.currentAmount)}
@@ -140,7 +142,7 @@ export default function SavingsTargetsScreen() {
                   </View>
                 </View>
 
-                <View className="flex-row gap-2 mt-3">
+                <View className="flex-row items-center gap-2 mt-4">
                   {!done && (
                     <Button
                       title="Tambah dana"
@@ -151,14 +153,23 @@ export default function SavingsTargetsScreen() {
                       className="flex-1"
                     />
                   )}
-                  <Button
-                    title="Hapus"
-                    variant="ghost"
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Hapus target ${target.name}`}
                     onPress={() => handleDelete(target)}
-                    className="flex-1"
-                  />
+                    className={`min-h-[44px] min-w-[44px] items-center justify-center rounded-control active:opacity-60 ${
+                      done ? 'flex-1 flex-row gap-2 bg-surfaceAlt-light dark:bg-surfaceAlt-dark' : ''
+                    }`}
+                  >
+                    <Feather name="trash-2" size={16} color={colors.muted} />
+                    {done && (
+                      <AppText variant="body" tone="muted" className="font-semibold">
+                        Hapus
+                      </AppText>
+                    )}
+                  </Pressable>
                 </View>
-              </Card>
+              </View>
             );
           })}
         </View>
@@ -170,12 +181,10 @@ export default function SavingsTargetsScreen() {
             <AppText variant="caption" tone="muted" className="mb-3">
               {fundTarget.name}
             </AppText>
-            <Input
+            <AmountInput
               label="Nominal"
               value={fundAmount}
-              onChangeText={setFundAmount}
-              keyboardType="numeric"
-              placeholder="0"
+              onChange={setFundAmount}
               autoFocus
             />
             <Button title="Tambah" onPress={handleAddFunds} loading={saving} />

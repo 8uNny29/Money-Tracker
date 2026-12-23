@@ -8,7 +8,7 @@ Aplikasi **personal money tracker** berbasis mobile, **100% offline / local-firs
 
 ## Status Proyek
 
-- **Versi:** 2.0.0
+- **Versi:** 2.1.0
 - **Package / App ID:** `com.bunny.moneytracker`
 - **Build:** EAS Build, distribusi internal arm64-v8a APK
 - **Database:** `moneytracker-v2.db` (skema v7). Data versi lama tidak dimigrasi; ini keputusan yang disetujui saat refactor.
@@ -22,7 +22,7 @@ Aplikasi **personal money tracker** berbasis mobile, **100% offline / local-firs
 | Framework | Expo SDK 54, React Native 0.81, React 19 |
 | Bahasa | TypeScript strict |
 | Navigation | Expo Router 6 (file-based) |
-| Styling | NativeWind v4 (Tailwind) dengan token Calm Ledger |
+| Styling | NativeWind v4 (Tailwind) dengan token Kobalt |
 | Database | `expo-sqlite` (WAL, foreign keys) |
 | Charts | `react-native-gifted-charts`, `react-native-svg` |
 | Icons | `@expo/vector-icons` (Feather) |
@@ -90,8 +90,10 @@ Transfer tidak dihitung sebagai pemasukan/pengeluaran. Breakdown memakai `catego
 
 ## UI/UX
 
-Arah visual **Calm Ledger**: kanvas hangat, tinta gelap, aksen emerald, angka tabular, kartu datar bergaris tipis. Dials ENERGY 1 / RHYTHM 2 / MOTION 1.
+Arah visual **Kobalt Command Center**: kanvas porselen dingin, tinta navy, aksen kobalt elektrik, kartu "vault" gelap terbalik untuk angka utama, kontrol pill, dan daftar bergrup. Detail token dan pola layar ada di `DESIGN.md`.
 
+- Bottom nav kustom 4 tab (Ringkasan, Transaksi, Akun, Lainnya) dengan tombol **Catat** di tengah menuju layar penuh `/record`.
+- Nominal auto-format saat diketik (`10000` -> `10.000`) lewat `AmountInput`.
 - Safe area lewat `Screen` (`edges`), keyboard lewat `keyboardAvoiding`.
 - Semua data menampilkan state loading, kosong, dan error lewat `DataState`.
 - Dark mode otomatis, keduanya diverifikasi.
@@ -103,8 +105,9 @@ Arah visual **Calm Ledger**: kanvas hangat, tinta gelap, aksen emerald, angka ta
 
 | Fitur | Deskripsi |
 | --- | --- |
-| Ringkasan | Status keuangan, net worth, aset likuid, metrik kunci, donut pengeluaran |
-| Transaksi | Bulan yang bisa digeser, pencarian, filter jenis/bucket/sub-kategori, hapus |
+| Ringkasan | Status keuangan, net worth, aksi cepat, arus kas, metrik kunci, donut pengeluaran |
+| Catat | Layar penuh untuk pengeluaran, pemasukan, transfer dengan nominal auto-format |
+| Transaksi | Bulan yang bisa digeser, pencarian, filter jenis/bucket/sub-kategori, detail + hapus |
 | Akun | Multi-akun, ubah saldo lewat transaksi penyesuaian, transfer antar akun |
 | Utang/Piutang | Pencatatan, pembayaran bertahap, riwayat, undo pembayaran |
 | Target tabungan | Dana darurat, pembelian, investasi, tambah dana |
@@ -159,6 +162,15 @@ eas update --branch preview --message "Pesan"
 ---
 
 ## Changelog
+
+### 2.1.0
+
+- UI redesign Kobalt: palet porselen/navy/kobalt, kartu vault `HeroCard`, pill control, grouped list, `DESIGN.md` baru.
+- Navigasi baru: bottom nav kustom 4 tab + tombol Catat di tengah; Utang, Target, Kategori, Ekspor pindah ke layar stack di bawah tab Lainnya.
+- Layar penuh `/record` untuk pengeluaran, pemasukan, dan transfer; nominal auto-format (`10000` -> `10.000`) via `AmountInput`.
+- Ringkasan menjadi command center dengan aksi cepat dan kartu arus kas; detail transaksi + hapus lewat sheet.
+- Komponen baru: `AppTabBar`, `AmountInput`, `PageHeader`, `ListGroup`/`ListRow`, hook `useThemeColors`.
+- Hapus `QuickAddSheet`, `TransferSheet`, `ToolsScreen`, dan rute tab `debts`/`tools`.
 
 ### 2.0.0
 

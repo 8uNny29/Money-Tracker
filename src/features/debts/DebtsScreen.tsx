@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useServices } from '@/src/data/services-context';
 import { useAsyncData, useReloadOnFocus } from '@/src/data/hooks';
 import { formatDate, todayISO } from '@/src/lib/date';
@@ -10,7 +11,6 @@ import {
   AppText,
   Badge,
   Button,
-  Card,
   DataState,
   Fab,
   ProgressBar,
@@ -19,7 +19,6 @@ import {
   confirmAction,
   notify,
 } from '@/src/ui';
-import { useRouter } from 'expo-router';
 import { PayDebtSheet } from './PayDebtSheet';
 
 type DebtsData = {
@@ -118,43 +117,40 @@ export default function DebtsScreen() {
 
   return (
     <Screen
+      edges={['bottom']}
       scroll
-      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 96 } }}
+      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 104 } }}
       fab={<Fab onPress={() => router.push('/debts/create')} label="Tambah utang atau piutang" />}
     >
-      <View>
-        <AppText variant="display">Utang & Piutang</AppText>
-
-        <View className="flex-row gap-3 mt-4 mb-4">
-          <Card className="flex-1">
-            <AppText variant="caption" tone="muted">
-              Saya berutang
-            </AppText>
-            <AppText variant="subtitle" tone="danger" money>
-              {formatMoney(data.owedByMe)}
-            </AppText>
-          </Card>
-          <Card className="flex-1">
-            <AppText variant="caption" tone="muted">
-              Piutang saya
-            </AppText>
-            <AppText variant="subtitle" tone="accent" money>
-              {formatMoney(data.owedToMe)}
-            </AppText>
-          </Card>
+      <View className="flex-row gap-3 mb-4">
+        <View className="flex-1 rounded-card bg-danger-soft-light dark:bg-danger-soft-dark px-4 py-3">
+          <AppText variant="caption" tone="muted">
+            Saya berutang
+          </AppText>
+          <AppText variant="subtitle" tone="danger" money className="mt-0.5">
+            {formatMoney(data.owedByMe)}
+          </AppText>
         </View>
-
-        <SegmentedControl
-          options={[
-            { value: 'all', label: 'Semua' },
-            { value: 'owed_by_me', label: 'Utang' },
-            { value: 'owed_to_me', label: 'Piutang' },
-          ]}
-          value={filter}
-          onChange={setFilter}
-          className="mb-4"
-        />
+        <View className="flex-1 rounded-card bg-success-soft-light dark:bg-success-soft-dark px-4 py-3">
+          <AppText variant="caption" tone="muted">
+            Piutang saya
+          </AppText>
+          <AppText variant="subtitle" tone="success" money className="mt-0.5">
+            {formatMoney(data.owedToMe)}
+          </AppText>
+        </View>
       </View>
+
+      <SegmentedControl
+        options={[
+          { value: 'all', label: 'Semua' },
+          { value: 'owed_by_me', label: 'Utang' },
+          { value: 'owed_to_me', label: 'Piutang' },
+        ]}
+        value={filter}
+        onChange={setFilter}
+        className="mb-4"
+      />
 
       <DataState
         loading={loading}
@@ -172,27 +168,25 @@ export default function DebtsScreen() {
             const progress = (debt.paidAmount / debt.principal) * 100;
             const isExpanded = expandedId === debt.id;
             return (
-              <Card key={debt.id}>
+              <View
+                key={debt.id}
+                className="bg-surface-light dark:bg-surface-dark rounded-card overflow-hidden"
+              >
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Lihat detail ${debt.personName}`}
                   onPress={() => toggleExpand(debt)}
+                  className="px-4 pt-4 pb-3 active:opacity-80"
                 >
                   <View className="flex-row items-start justify-between">
-                    <View className="flex-1">
+                    <View className="flex-1 pr-3">
                       <View className="flex-row items-center gap-2 flex-wrap">
                         <AppText variant="subtitle">{debt.personName}</AppText>
                         <Badge
                           label={isDebt ? 'Utang' : 'Piutang'}
-                          tone={isDebt ? 'danger' : 'accent'}
+                          tone={isDebt ? 'danger' : 'success'}
                         />
-                        {debt.settledAt && <Badge label="Lunas" tone="accent" />}
-                        {isDebt && debt.bucket && (
-                          <Badge
-                            label={debt.bucket === 'needs' ? 'Needs' : 'Wants'}
-                            tone="neutral"
-                          />
-                        )}
+                        {debt.settledAt && <Badge label="Lunas" tone="success" />}
                       </View>
                       {debt.dueOn && (
                         <AppText variant="caption" tone="muted" className="mt-1">
@@ -217,8 +211,8 @@ export default function DebtsScreen() {
 
                   {debt.paidAmount > 0 && (
                     <View className="mt-3">
-                      <ProgressBar progress={progress} />
-                      <AppText variant="caption" tone="muted" className="mt-1">
+                      <ProgressBar progress={progress} tone={debt.settledAt ? 'success' : 'accent'} />
+                      <AppText variant="caption" tone="muted" className="mt-1.5">
                         Dibayar {formatMoney(debt.paidAmount)} ({Math.round(progress)}%)
                       </AppText>
                     </View>
@@ -226,8 +220,8 @@ export default function DebtsScreen() {
                 </Pressable>
 
                 {isExpanded && (
-                  <View className="mt-3 pt-3 border-t border-hairline-light dark:border-hairline-dark">
-                    <AppText variant="caption" className="font-semibold mb-2">
+                  <View className="px-4 pb-3 border-t border-hairline-light dark:border-hairline-dark">
+                    <AppText variant="caption" className="font-semibold mt-3 mb-1">
                       Riwayat pembayaran
                     </AppText>
                     {payments.length === 0 ? (
@@ -251,30 +245,32 @@ export default function DebtsScreen() {
                           <Button
                             title="Batalkan"
                             variant="ghost"
+                            size="sm"
                             onPress={() => handleUndo(payment)}
                           />
                         </View>
                       ))
                     )}
+                    <Button
+                      title="Hapus catatan"
+                      variant="ghost"
+                      size="sm"
+                      onPress={() => handleDelete(debt)}
+                      className="mt-2 self-start"
+                      textTone="danger"
+                    />
                   </View>
                 )}
 
-                <View className="flex-row gap-2 mt-3">
-                  {!debt.settledAt && (
+                {!debt.settledAt && (
+                  <View className="px-4 pb-4">
                     <Button
                       title={isDebt ? 'Bayar' : 'Terima'}
                       onPress={() => setPayTarget(debt)}
-                      className="flex-1"
                     />
-                  )}
-                  <Button
-                    title="Hapus"
-                    variant="ghost"
-                    onPress={() => handleDelete(debt)}
-                    className="flex-1"
-                  />
-                </View>
-              </Card>
+                  </View>
+                )}
+              </View>
             );
           })}
         </View>

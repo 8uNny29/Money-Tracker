@@ -2,15 +2,29 @@ import { Text, type TextProps } from 'react-native';
 
 type Variant = 'display' | 'title' | 'subtitle' | 'body' | 'caption' | 'label';
 
+type Tone =
+  | 'default'
+  | 'muted'
+  | 'accent'
+  | 'success'
+  | 'danger'
+  | 'warning'
+  | 'inverse'
+  | 'hero'
+  | 'heroMuted'
+  | 'heroAccent'
+  | 'heroSuccess'
+  | 'heroDanger';
+
 type AppTextProps = TextProps & {
   variant?: Variant;
-  tone?: 'default' | 'muted' | 'accent' | 'danger' | 'warning' | 'inverse';
+  tone?: Tone;
   money?: boolean;
   className?: string;
 };
 
 const variantClass: Record<Variant, string> = {
-  display: 'text-3xl font-bold',
+  display: 'text-4xl font-extrabold',
   title: 'text-2xl font-bold',
   subtitle: 'text-lg font-semibold',
   body: 'text-base',
@@ -18,13 +32,19 @@ const variantClass: Record<Variant, string> = {
   label: 'text-xs font-semibold',
 };
 
-const toneClass: Record<NonNullable<AppTextProps['tone']>, string> = {
+const toneClass: Record<Tone, string> = {
   default: 'text-ink-light dark:text-ink-dark',
   muted: 'text-muted-light dark:text-muted-dark',
   accent: 'text-accent-light dark:text-accent-dark',
+  success: 'text-success-light dark:text-success-dark',
   danger: 'text-danger-light dark:text-danger-dark',
   warning: 'text-warning-light dark:text-warning-dark',
-  inverse: 'text-white dark:text-canvas-dark',
+  inverse: 'text-inverse-light dark:text-inverse-dark',
+  hero: 'text-hero-ink-light dark:text-hero-ink-dark',
+  heroMuted: 'text-hero-muted-light dark:text-hero-muted-dark',
+  heroAccent: 'text-hero-accent-light dark:text-hero-accent-dark',
+  heroSuccess: 'text-hero-success-light dark:text-hero-success-dark',
+  heroDanger: 'text-hero-danger-light dark:text-hero-danger-dark',
 };
 
 export function AppText({

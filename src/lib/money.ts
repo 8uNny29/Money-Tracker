@@ -29,6 +29,24 @@ export function parseAmount(input: string): number {
   return Number.isFinite(value) ? value : 0;
 }
 
+const digitsFormatter = new Intl.NumberFormat('id-ID', {
+  maximumFractionDigits: 0,
+});
+
+const MAX_AMOUNT_DIGITS = 12;
+
+/** Keeps only digits, drops leading zeros, and caps the length. */
+export function toAmountDigits(input: string): string {
+  const digits = input.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  return digits.slice(0, MAX_AMOUNT_DIGITS);
+}
+
+/** Formats raw digits for display while typing: '10000' -> '10.000'. */
+export function formatAmountInput(digits: string): string {
+  if (!digits) return '';
+  return digitsFormatter.format(Number(digits));
+}
+
 export function roundMoney(amount: number): number {
   return Math.round(amount * 100) / 100;
 }

@@ -29,8 +29,8 @@ export function DonutChart({ data, centerLabel, centerValue, innerCircleColor }:
       <PieChart
         data={data}
         donut
-        radius={88}
-        innerRadius={58}
+        radius={90}
+        innerRadius={60}
         innerCircleColor={innerCircleColor}
         centerLabelComponent={() => (
           <View className="items-center">
@@ -51,13 +51,13 @@ export function DonutChart({ data, centerLabel, centerValue, innerCircleColor }:
         {data.map((slice) => (
           <View key={slice.label} className="flex-row items-center py-1.5">
             <View
-              className="w-3 h-3 rounded-sm mr-2"
+              className="w-2.5 h-2.5 rounded-full mr-2.5"
               style={{ backgroundColor: slice.color }}
             />
             <AppText variant="caption" className="flex-1">
               {slice.label}
             </AppText>
-            <AppText variant="caption" tone="muted" money>
+            <AppText variant="caption" tone="muted" money className="font-medium">
               {slice.value.toFixed(1)}%
             </AppText>
           </View>

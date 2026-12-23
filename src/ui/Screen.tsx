@@ -33,9 +33,10 @@ export function Screen({
   const content = scroll ? (
     <ScrollView
       keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
       {...scrollProps}
       contentContainerStyle={[
-        { flexGrow: 1, padding: 16 },
+        { flexGrow: 1, padding: 20 },
         scrollProps?.contentContainerStyle,
       ]}
     >

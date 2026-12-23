@@ -2,9 +2,9 @@ const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const BASE = process.argv[2] || 'http://localhost:8098';
-const OUTDIR = process.argv[3] || 'C:/Users/8uNny/AppData/Local/Temp/mt-ui-final';
-const profile = 'C:/Users/8uNny/AppData/Local/Temp/chrome-final-' + Date.now();
+const BASE = process.argv[2] || 'http://localhost:8099';
+const OUTDIR = process.argv[3] || 'C:/Users/8uNny/AppData/Local/Temp/mt-ux-final';
+const profile = 'C:/Users/8uNny/AppData/Local/Temp/chrome-ux-' + Date.now();
 
 fs.mkdirSync(OUTDIR, { recursive: true });
 
@@ -16,7 +16,7 @@ const chrome = spawn(
     '--no-sandbox',
     '--hide-scrollbars',
     '--window-size=430,932',
-    '--remote-debugging-port=9360',
+    '--remote-debugging-port=9362',
     '--user-data-dir=' + profile,
     'about:blank',
   ],
@@ -28,7 +28,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function getTarget() {
   for (let i = 0; i < 60; i += 1) {
     try {
-      const res = await fetch('http://127.0.0.1:9360/json/list');
+      const res = await fetch('http://127.0.0.1:9362/json/list');
       const list = await res.json();
       const page = list.find((item) => item.type === 'page');
       if (page) return page;
@@ -217,7 +217,7 @@ async function main() {
       })()
     `);
     await sleep(300);
-    return ok === String(value);
+    return ok;
   };
 
   await new Promise((resolve) => ws.addEventListener('open', resolve));
@@ -236,6 +236,16 @@ async function main() {
   // ---------- First run ----------
   let body = await bodyText();
   check('first-run onboarding', body.includes('Mulai dari satu akun'), body.slice(0, 80));
+  const tabBar = await ev(`(() => {
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]')).map((el) => el.getAttribute('aria-label'));
+    const catat = document.querySelector('[aria-label="Catat transaksi"]');
+    return { tabs, catatHref: catat?.getAttribute('href') ?? null };
+  })()`);
+  check(
+    'custom tab bar with center record button',
+    tabBar?.tabs?.join(',') === 'Ringkasan,Transaksi,Akun,Lainnya' && tabBar?.catatHref === '/record',
+    JSON.stringify(tabBar)
+  );
   await shot('01-first-run');
 
   // ---------- Create account ----------
@@ -243,8 +253,9 @@ async function main() {
   await sleep(2200);
   body = await bodyText();
   check('account form opens', body.includes('Nama akun') && body.includes('Saldo awal'), body.slice(0, 80));
-  check('fill account name', await fillField('Nama akun', 'Dompet'));
-  check('fill opening balance', await fillField('Saldo awal', '1500000'));
+  check('fill account name', (await fillField('Nama akun', 'Dompet')) === 'Dompet');
+  const formattedBalance = await fillField('Saldo awal', '1500000');
+  check('auto-format saldo awal', formattedBalance === '1.500.000', formattedBalance);
   await shot('02-account-form');
   await clickText('Simpan');
   await sleep(2500);
@@ -267,14 +278,15 @@ async function main() {
   body = await bodyText();
   check('second account saved', body.includes('2 akun terdaftar'), body.slice(0, 120));
 
-  // ---------- Transfer ----------
+  // ---------- Transfer via full-screen record ----------
   await clickText('Transfer');
   await sleep(2200);
   body = await bodyText();
-  check('transfer sheet opens', body.includes('Transfer saldo') && body.includes('Dari akun'), body.slice(0, 80));
-  await fillField('Nominal', '250000');
-  await shot('04-transfer-filled');
-  await clickText('Transfer', { exact: true, last: true });
+  check('record transfer opens', body.includes('Catat transaksi') && body.includes('Dari akun'), body.slice(0, 80));
+  const formattedTransfer = await fillField('Nominal', '250000');
+  check('auto-format transfer amount', formattedTransfer === '250.000', formattedTransfer);
+  await shot('04-record-transfer');
+  await submit('Simpan transfer');
   await sleep(2500);
   body = await bodyText();
   check(
@@ -284,17 +296,18 @@ async function main() {
   );
   await shot('05-after-transfer');
 
-  // ---------- Expense ----------
+  // ---------- Expense via record ----------
   await clickHref('/transactions');
   await clickLabel('Catat transaksi');
   await sleep(2200);
   body = await bodyText();
-  check('quick add opens', body.includes('Simpan transaksi'), body.slice(0, 80));
-  await fillField('Nominal', '25000');
+  check('record screen opens', body.includes('Simpan pengeluaran') && body.includes('Kelompok'), body.slice(0, 80));
+  const formattedExpense = await fillField('Nominal', '25000');
+  check('auto-format expense amount', formattedExpense === '25.000', formattedExpense);
   await clickLabel('Makan & Minum');
   await clickLabel('Dompet', { prefix: true });
-  await shot('06-quick-add-expense');
-  const expenseSaved = await submit('Simpan transaksi');
+  await shot('06-record-expense');
+  const expenseSaved = await submit('Simpan pengeluaran');
   await sleep(2500);
   body = await bodyText();
   check(
@@ -303,7 +316,7 @@ async function main() {
     `btn=${expenseSaved} ${body.slice(0, 90)}`
   );
 
-  // ---------- Income ----------
+  // ---------- Income via record ----------
   await clickLabel('Catat transaksi');
   await sleep(2200);
   await clickLabel('Pemasukan');
@@ -313,7 +326,7 @@ async function main() {
   await fillField('Nominal', '500000');
   await clickLabel('Gaji');
   await clickLabel('Bank', { prefix: true });
-  await submit('Simpan transaksi');
+  await submit('Simpan pemasukan');
   await sleep(2500);
   body = await bodyText();
   check('income listed', body.includes('Gaji') && body.includes('500.000'), body.slice(0, 150));
@@ -332,44 +345,71 @@ async function main() {
   await sleep(1000);
   await shot('08-filter-income');
 
-  // ---------- Dashboard with data ----------
+  // ---------- Transaction detail sheet ----------
+  await clickLabel('Detail transaksi Gaji');
+  await sleep(1200);
+  body = await bodyText();
+  check('transaction detail opens', body.includes('Detail transaksi') && body.includes('Hapus transaksi'), body.slice(0, 120));
+  await shot('09-transaction-detail');
+  await clickLabel('Tutup');
+  await sleep(900);
+
+  // ---------- Dashboard command center ----------
   await clickHref('/');
   await sleep(2500);
   body = await bodyText();
-  check('dashboard shows net worth', body.includes('1.500.000'), body.slice(0, 150));
+  check('dashboard shows net worth', body.includes('1.975.000'), body.slice(0, 150));
   check('dashboard shows income', body.includes('500.000'), body.slice(0, 200));
   check('dashboard shows bucket breakdown', body.includes('Kebutuhan'), body.slice(0, 200));
+  check(
+    'dashboard quick actions',
+    body.includes('Pengeluaran') && body.includes('Pemasukan') && body.includes('Transfer'),
+    body.slice(0, 200)
+  );
   check('dashboard left onboarding', !body.includes('Mulai dari satu akun'));
-  await shot('09-dashboard-filled');
+  await shot('10-dashboard-filled');
+
+  // ---------- More hub ----------
+  await clickHref('/more');
+  await sleep(1200);
+  body = await bodyText();
+  check(
+    'more hub renders entries',
+    body.includes('Utang & Piutang') && body.includes('Target tabungan') && body.includes('Kategori') && body.includes('Ekspor'),
+    body.slice(0, 120)
+  );
+  await shot('11-more');
 
   // ---------- Debt ----------
-  await clickHref('/debts');
+  await clickText('Utang & Piutang');
+  await sleep(1800);
   await clickText('Tambah catatan');
   await sleep(2200);
   body = await bodyText();
   check('debt form opens', body.includes('Nama orang') && body.includes('Nominal'), body.slice(0, 80));
   await fillField('Nama orang', 'Budi');
-  await fillField('Nominal', '100000');
+  const formattedDebt = await fillField('Nominal', '100000');
+  check('auto-format debt amount', formattedDebt === '100.000', formattedDebt);
   await submit('Simpan');
   await sleep(2500);
   body = await bodyText();
   check('debt saved', body.includes('Budi') && body.includes('100.000'), body.slice(0, 150));
-  await shot('10-debt-created');
+  await shot('12-debt-created');
 
-  await clickText('Bayar');
+  await clickLabel('Bayar');
   await sleep(2200);
   body = await bodyText();
   check('pay debt sheet opens', body.includes('Bayar utang'), body.slice(0, 80));
-  await shot('11-pay-debt');
+  await shot('13-pay-debt');
   await submit('Konfirmasi bayar');
   await sleep(2500);
   body = await bodyText();
   check('debt marked paid', body.includes('Lunas'), body.slice(0, 150));
-  await shot('12-debt-paid');
+  await shot('14-debt-paid');
 
   // ---------- Targets ----------
-  await clickHref('/tools');
-  await sleep(1200);
+  await ev('window.history.back()');
+  await sleep(1500);
   await clickText('Target tabungan', { exact: true });
   await sleep(1800);
   await clickText('Buat target', { exact: true });
@@ -382,14 +422,11 @@ async function main() {
   await sleep(2500);
   body = await bodyText();
   check('target saved', body.includes('Dana darurat') && body.includes('5.000.000'), body.slice(0, 150));
-  await shot('13-targets');
+  await shot('15-targets');
 
   // ---------- Categories ----------
-  // The stack screen hides the tab bar, so return to the tab root first.
   await ev('window.history.back()');
   await sleep(1500);
-  await clickHref('/tools');
-  await sleep(1200);
   await clickText('Kategori', { exact: true });
   await sleep(1800);
   body = await bodyText();
@@ -399,13 +436,11 @@ async function main() {
   await sleep(1800);
   body = await bodyText();
   check('category sheet opens', body.includes('Sub-kategori baru'), body.slice(0, 80));
-  await shot('14-category-sheet');
+  await shot('16-category-sheet');
 
   // ---------- Export ----------
   await ev('window.history.back()');
   await sleep(1500);
-  await clickHref('/tools');
-  await sleep(1200);
   await clickText('Ekspor & cadangan', { exact: true });
   await sleep(1800);
   body = await bodyText();
@@ -414,35 +449,32 @@ async function main() {
     body.includes('Ekspor CSV') && body.includes('Buat backup') && body.includes('Pilih file backup'),
     body.slice(0, 100)
   );
-  await shot('15-export');
-
-  // ---------- Tools ----------
-  await ev('window.history.back()');
-  await sleep(1500);
-  await clickHref('/tools');
-  await sleep(1200);
-  body = await bodyText();
-  check(
-    'tools renders entries',
-    body.includes('Target tabungan') && body.includes('Kategori') && body.includes('Ekspor'),
-    body.slice(0, 100)
-  );
-  await shot('16-tools');
+  await shot('17-export');
 
   // ---------- Light mode ----------
+  await ev('window.history.back()');
+  await sleep(1500);
   await send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-color-scheme', value: 'light' }],
   });
   await sleep(800);
   await clickHref('/');
   await sleep(1500);
-  await shot('17-light-dashboard');
+  await shot('18-light-dashboard');
   await clickHref('/transactions');
   await sleep(1500);
-  await shot('18-light-transactions');
+  await shot('19-light-transactions');
   await clickHref('/accounts');
   await sleep(1200);
-  await shot('19-light-accounts');
+  await shot('20-light-accounts');
+  await clickHref('/more');
+  await sleep(1200);
+  await shot('21-light-more');
+
+  // ---------- Record screen light ----------
+  await clickLabel('Catat transaksi');
+  await sleep(1500);
+  await shot('22-light-record');
 
   console.log('=== RESULTS ===');
   console.log(results.join('\n'));

@@ -6,10 +6,12 @@ import { isPositiveMoney, parseAmount } from '@/src/lib/money';
 import { errorMessage } from '@/src/data/services/errors';
 import type { DebtDirection } from '@/src/db/types';
 import {
+  AmountInput,
   AppText,
   Button,
   Input,
   Screen,
+  SectionHeader,
   SegmentedControl,
   notify,
 } from '@/src/ui';
@@ -59,12 +61,8 @@ export function DebtFormScreen() {
       scroll
       keyboardAvoiding
       edges={['bottom']}
-      scrollProps={{ contentContainerStyle: { flexGrow: 1, padding: 16, paddingBottom: 32 } }}
+      scrollProps={{ contentContainerStyle: { flexGrow: 1, padding: 20, paddingBottom: 32 } }}
     >
-      <AppText variant="title" className="mb-4">
-        Catatan utang
-      </AppText>
-
       <SegmentedControl
         options={[
           { value: 'owed_by_me', label: 'Saya berutang' },
@@ -72,22 +70,17 @@ export function DebtFormScreen() {
         ]}
         value={direction}
         onChange={setDirection}
-        className="mb-4"
+        className="mb-5"
       />
 
+      <SectionHeader title="Detail" />
       <Input
         label="Nama orang"
         value={personName}
         onChangeText={setPersonName}
         placeholder="Contoh: Budi"
       />
-      <Input
-        label="Nominal"
-        value={principal}
-        onChangeText={setPrincipal}
-        keyboardType="numeric"
-        placeholder="0"
-      />
+      <AmountInput label="Nominal" value={principal} onChange={setPrincipal} />
 
       {direction === 'owed_by_me' && (
         <>
@@ -101,11 +94,12 @@ export function DebtFormScreen() {
             ]}
             value={bucket}
             onChange={setBucket}
-            className="mb-4"
+            className="mb-5"
           />
         </>
       )}
 
+      <SectionHeader title="Tambahan" />
       <Input
         label="Jatuh tempo"
         value={dueOn}

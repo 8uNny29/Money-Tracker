@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { useColorScheme, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Feather } from '@expo/vector-icons';
 import { useServices } from '@/src/data/services-context';
 import { useAsyncData, useReloadOnFocus } from '@/src/data/hooks';
 import { monthRange, formatMonthYear } from '@/src/lib/date';
@@ -18,12 +19,18 @@ import {
 } from '@/src/lib/calculations';
 import {
   AppText,
+  Badge,
   Card,
   DataState,
   EmptyState,
+  HeroCard,
+  ListGroup,
+  ListRow,
+  PageHeader,
   ProgressBar,
   Screen,
   SectionHeader,
+  useThemeColors,
 } from '@/src/ui';
 import { DonutChart } from './DonutChart';
 
@@ -76,10 +83,44 @@ function statusText(status: MetricStatus): string {
   return 'Kritis';
 }
 
+type QuickActionProps = {
+  label: string;
+  icon: React.ComponentProps<typeof Feather>['name'];
+  tileClass: string;
+  iconColor: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+};
+
+function QuickAction({
+  label,
+  icon,
+  tileClass,
+  iconColor,
+  accessibilityLabel,
+  onPress,
+}: QuickActionProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      className="flex-1 items-center justify-center rounded-card bg-surface-light dark:bg-surface-dark py-3 active:opacity-70"
+    >
+      <View className={`w-10 h-10 rounded-full items-center justify-center ${tileClass}`}>
+        <Feather name={icon} size={18} color={iconColor} />
+      </View>
+      <AppText variant="caption" className="font-medium mt-2">
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
 export default function DashboardScreen() {
   const services = useServices();
   const router = useRouter();
-  const colorScheme = useColorScheme();
+  const colors = useThemeColors();
   const range = useMemo(() => monthRange(0), []);
 
   const { data, loading, error, reload } = useAsyncData<DashboardData>(
@@ -151,25 +192,22 @@ export default function DashboardScreen() {
   useReloadOnFocus(reload);
 
   const donut = useMemo(() => {
-    // The donut shows where the expense money went, so it is based on expenses
-    // only. Savings is the leftover and belongs in the list below, not a slice
-    // that would shrink every category's share.
     const { needsTotal, wantsTotal, uncategorized } = data.breakdown;
     const basis = needsTotal + wantsTotal + uncategorized;
     if (basis === 0) return [];
 
     const slices = [];
     if (needsTotal > 0) {
-      slices.push({ value: (needsTotal / basis) * 100, color: '#0F766E', label: 'Kebutuhan' });
+      slices.push({ value: (needsTotal / basis) * 100, color: colors.accent, label: 'Kebutuhan' });
     }
     if (wantsTotal > 0) {
-      slices.push({ value: (wantsTotal / basis) * 100, color: '#B54708', label: 'Keinginan' });
+      slices.push({ value: (wantsTotal / basis) * 100, color: colors.warning, label: 'Keinginan' });
     }
     if (uncategorized > 0) {
-      slices.push({ value: (uncategorized / basis) * 100, color: '#6B6F76', label: 'Belum terkategori' });
+      slices.push({ value: (uncategorized / basis) * 100, color: colors.muted, label: 'Belum terkategori' });
     }
     return slices;
-  }, [data.breakdown]);
+  }, [data.breakdown, colors]);
 
   const metrics = data.hasActivity
     ? [
@@ -222,13 +260,9 @@ export default function DashboardScreen() {
   if (!loading && !error && data.accountCount === 0) {
     return (
       <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 32 } }}>
-        <AppText variant="caption" tone="muted">
-          {formatMonthYear(range.year, range.month)}
-        </AppText>
-        <AppText variant="display" className="mb-4">
-          Ringkasan
-        </AppText>
+        <PageHeader title="Ringkasan" overline={formatMonthYear(range.year, range.month)} />
         <EmptyState
+          icon="credit-card"
           title="Mulai dari satu akun"
           hint="Tambahkan dompet atau rekening, lalu catat transaksi pertama. Ringkasan keuangan muncul setelah ada data."
           actionLabel="Tambah akun"
@@ -240,14 +274,7 @@ export default function DashboardScreen() {
 
   return (
     <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 32 } }}>
-      <View className="flex-row items-baseline justify-between mb-4">
-        <View>
-          <AppText variant="caption" tone="muted">
-            {formatMonthYear(range.year, range.month)}
-          </AppText>
-          <AppText variant="display">Ringkasan</AppText>
-        </View>
-      </View>
+      <PageHeader title="Ringkasan" overline={formatMonthYear(range.year, range.month)} />
 
       <DataState
         loading={loading}
@@ -256,37 +283,22 @@ export default function DashboardScreen() {
         onRetry={reload}
         emptyTitle=""
       >
-        <Card className="mb-4">
+        <HeroCard className="mb-4">
           <View className="flex-row items-center justify-between">
-            <View>
-              <AppText variant="caption" tone="muted">
-                Status keuangan
-              </AppText>
-              <AppText variant="title">
-                {data.hasActivity ? HEALTH_LABEL[data.health] : 'Belum ada data'}
-              </AppText>
-            </View>
-            <View
-              className={`px-3 py-1.5 rounded-control ${
-                !data.hasActivity
-                  ? 'bg-canvas-light dark:bg-canvas-dark'
-                  : data.health === 'healthy'
-                    ? 'bg-accent-soft-light dark:bg-accent-soft-dark'
-                    : data.health === 'warning'
-                      ? 'bg-warning-soft-light dark:bg-warning-soft-dark'
-                      : 'bg-danger-soft-light dark:bg-danger-soft-dark'
-              }`}
-            >
+            <AppText variant="caption" tone="heroMuted">
+              Kekayaan bersih
+            </AppText>
+            <View className="px-3 py-1 rounded-chip bg-hero-line-light dark:bg-hero-line-dark">
               <AppText
-                variant="caption"
+                variant="label"
                 tone={
                   !data.hasActivity
-                    ? 'muted'
+                    ? 'heroMuted'
                     : data.health === 'healthy'
-                      ? 'accent'
+                      ? 'heroSuccess'
                       : data.health === 'warning'
-                        ? 'warning'
-                        : 'danger'
+                        ? 'heroAccent'
+                        : 'heroDanger'
                 }
               >
                 {data.hasActivity ? HEALTH_NOTE[data.health] : 'Catat transaksi'}
@@ -294,32 +306,110 @@ export default function DashboardScreen() {
             </View>
           </View>
 
-          <View className="flex-row gap-3 mt-4">
+          <AppText variant="display" tone="hero" money className="mt-2">
+            {formatMoney(data.netWorth)}
+          </AppText>
+
+          <View className="h-px bg-hero-line-light dark:bg-hero-line-dark my-4" />
+
+          <View className="flex-row gap-3">
             <View className="flex-1">
-              <AppText variant="caption" tone="muted">
-                Kekayaan bersih
-              </AppText>
-              <AppText variant="subtitle" money>
-                {formatMoney(data.netWorth)}
-              </AppText>
-            </View>
-            <View className="flex-1">
-              <AppText variant="caption" tone="muted">
+              <AppText variant="caption" tone="heroMuted">
                 Aset likuid
               </AppText>
-              <AppText variant="subtitle" money>
+              <AppText variant="subtitle" tone="hero" money className="mt-0.5">
                 {formatMoney(data.liquid)}
               </AppText>
             </View>
+            <View className="flex-1">
+              <AppText variant="caption" tone="heroMuted">
+                Status keuangan
+              </AppText>
+              <AppText
+                variant="subtitle"
+                tone={
+                  !data.hasActivity
+                    ? 'hero'
+                    : data.health === 'healthy'
+                      ? 'heroSuccess'
+                      : data.health === 'warning'
+                        ? 'heroAccent'
+                        : 'heroDanger'
+                }
+                className="mt-0.5"
+              >
+                {data.hasActivity ? HEALTH_LABEL[data.health] : 'Belum ada data'}
+              </AppText>
+            </View>
           </View>
-        </Card>
+        </HeroCard>
+
+        <View className="flex-row gap-2 mb-4">
+          <QuickAction
+            label="Pengeluaran"
+            icon="arrow-up-right"
+            tileClass="bg-danger-soft-light dark:bg-danger-soft-dark"
+            iconColor={colors.danger}
+            accessibilityLabel="Catat pengeluaran"
+            onPress={() => router.push({ pathname: '/record', params: { mode: 'expense' } })}
+          />
+          <QuickAction
+            label="Pemasukan"
+            icon="arrow-down-left"
+            tileClass="bg-success-soft-light dark:bg-success-soft-dark"
+            iconColor={colors.success}
+            accessibilityLabel="Catat pemasukan"
+            onPress={() => router.push({ pathname: '/record', params: { mode: 'income' } })}
+          />
+          <QuickAction
+            label="Transfer"
+            icon="repeat"
+            tileClass="bg-accent-soft-light dark:bg-accent-soft-dark"
+            iconColor={colors.accent}
+            accessibilityLabel="Catat transfer"
+            onPress={() => router.push({ pathname: '/record', params: { mode: 'transfer' } })}
+          />
+        </View>
+
+        <SectionHeader title="Arus kas" hint="Bulan berjalan." />
+        <View className="flex-row gap-2 mb-5">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Lihat transaksi pemasukan"
+            onPress={() => router.push('/transactions')}
+            className="flex-1 rounded-card bg-surface-light dark:bg-surface-dark px-4 py-3 active:opacity-70"
+          >
+            <AppText variant="caption" tone="muted">
+              Masuk
+            </AppText>
+            <AppText variant="subtitle" tone="success" money className="mt-0.5">
+              {formatMoney(data.income)}
+            </AppText>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Lihat transaksi pengeluaran"
+            onPress={() => router.push('/transactions')}
+            className="flex-1 rounded-card bg-surface-light dark:bg-surface-dark px-4 py-3 active:opacity-70"
+          >
+            <AppText variant="caption" tone="muted">
+              Keluar
+            </AppText>
+            <AppText variant="subtitle" tone="danger" money className="mt-0.5">
+              {formatMoney(data.expense)}
+            </AppText>
+          </Pressable>
+        </View>
 
         {data.pendingPurification > 0 && (
-          <Card className="mb-4 border-warning-light dark:border-warning-dark">
-            <AppText variant="caption" tone="warning" className="font-semibold">
-              Bunga belum dibersihkan
-            </AppText>
-            <AppText variant="subtitle" money className="mt-1">
+          <Card className="mb-5 border-2 border-warning-light dark:border-warning-dark">
+            <View className="flex-row items-center justify-between">
+              <AppText variant="caption" tone="warning" className="font-semibold">
+                Bunga belum dibersihkan
+              </AppText>
+              <Badge label="Non-halal" tone="warning" />
+            </View>
+            <AppText variant="title" money className="mt-1">
               {formatMoney(data.pendingPurification)}
             </AppText>
             <AppText variant="caption" tone="muted" className="mt-1">
@@ -329,72 +419,82 @@ export default function DashboardScreen() {
         )}
 
         <SectionHeader title="Metrik kunci" hint="Dihitung dari transaksi bulan berjalan." />
-        <Card className="mb-4">
+        <ListGroup className="mb-5">
           {metrics.map((metric, index) => (
-            <View key={metric.label} className={index > 0 ? 'mt-4' : ''}>
-              <View className="flex-row justify-between items-baseline mb-1">
-                <AppText variant="caption">{metric.label}</AppText>
+            <View
+              key={metric.label}
+              className={`px-4 py-3 ${
+                index > 0 ? 'border-t border-hairline-light dark:border-hairline-dark' : ''
+              }`}
+            >
+              <View className="flex-row justify-between items-baseline mb-2">
+                <AppText variant="body" className="font-medium">
+                  {metric.label}
+                </AppText>
                 <View className="flex-row items-center gap-2">
                   <AppText variant="caption" tone="muted">
                     {data.hasActivity ? statusText(metric.status) : 'Belum ada data'}
                   </AppText>
-                  <AppText variant="caption" className="font-semibold" money>
+                  <AppText variant="body" className="font-semibold" money>
                     {metric.value}
                   </AppText>
                 </View>
               </View>
               <ProgressBar progress={metric.progress} tone={METRIC_TONE[metric.status]} />
-              <AppText variant="caption" tone="muted" className="mt-1">
+              <AppText variant="caption" tone="muted" className="mt-1.5">
                 {metric.hint}
               </AppText>
             </View>
           ))}
-        </Card>
+        </ListGroup>
 
         <SectionHeader title="Pengeluaran" hint="Kebutuhan, keinginan, dan sisa bulan ini." />
-        <Card>
+        <Card className="mb-3">
           <DonutChart
             data={donut}
             centerLabel="Total"
             centerValue={formatMoney(data.expense)}
-            innerCircleColor={colorScheme === 'dark' ? '#1A1B1A' : '#FFFFFF'}
+            innerCircleColor={colors.surface}
           />
+        </Card>
+
+        <ListGroup>
           {data.breakdown.needsTotal > 0 && (
-            <View className="mt-4 pt-3 border-t border-hairline-light dark:border-hairline-dark">
-              <View className="flex-row justify-between">
-                <AppText variant="body">Kebutuhan</AppText>
-                <AppText variant="body" money>
+            <ListRow
+              title="Kebutuhan"
+              divider
+              trailing={
+                <AppText variant="body" money className="font-medium">
                   {formatMoney(data.breakdown.needsTotal)}
                 </AppText>
-              </View>
-            </View>
+              }
+            />
           )}
           {data.breakdown.wantsTotal > 0 && (
-            <View className="mt-2">
-              <View className="flex-row justify-between">
-                <AppText variant="body">Keinginan</AppText>
-                <AppText variant="body" money>
+            <ListRow
+              title="Keinginan"
+              divider
+              trailing={
+                <AppText variant="body" money className="font-medium">
                   {formatMoney(data.breakdown.wantsTotal)}
                 </AppText>
-              </View>
-            </View>
+              }
+            />
           )}
-          <View className="mt-3 pt-3 border-t border-hairline-light dark:border-hairline-dark">
-            <View className="flex-row justify-between">
-              <AppText variant="body" className="font-semibold">
-                {data.breakdown.savings >= 0 ? 'Sisa' : 'Defisit'}
-              </AppText>
+          <ListRow
+            title={data.breakdown.savings >= 0 ? 'Sisa' : 'Defisit'}
+            trailing={
               <AppText
                 variant="body"
-                tone={data.breakdown.savings >= 0 ? 'accent' : 'danger'}
+                tone={data.breakdown.savings >= 0 ? 'success' : 'danger'}
                 className="font-semibold"
                 money
               >
                 {formatMoney(Math.abs(data.breakdown.savings))}
               </AppText>
-            </View>
-          </View>
-        </Card>
+            }
+          />
+        </ListGroup>
       </DataState>
     </Screen>
   );

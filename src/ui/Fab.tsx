@@ -1,5 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { Pressable, useColorScheme } from 'react-native';
+import { darkPalette, palette } from './tokens';
 
 type FabProps = {
   onPress: () => void;
@@ -9,17 +10,17 @@ type FabProps = {
 
 export function Fab({ onPress, label, icon = 'plus' }: FabProps) {
   const colorScheme = useColorScheme();
-  const iconColor = colorScheme === 'dark' ? '#121312' : '#FFFFFF';
+  const iconColor = colorScheme === 'dark' ? darkPalette.inverse : palette.inverse;
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className="absolute bottom-6 right-6 w-14 h-14 rounded-full items-center justify-center bg-accent-light dark:bg-accent-dark active:opacity-80"
-      style={{ elevation: 4 }}
+      className="absolute bottom-6 right-5 h-16 w-16 rounded-full items-center justify-center bg-accent-light dark:bg-accent-dark active:opacity-80"
+      style={{ elevation: 6 }}
     >
-      <Feather name={icon} size={24} color={iconColor} />
+      <Feather name={icon} size={26} color={iconColor} />
     </Pressable>
   );
 }

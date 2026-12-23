@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatMoney, parseAmount, roundMoney, isPositiveMoney } from '../money.ts';
+import {
+  formatAmountInput,
+  formatMoney,
+  isPositiveMoney,
+  parseAmount,
+  roundMoney,
+  toAmountDigits,
+} from '../money.ts';
 
 test('formatMoney renders IDR without decimals', () => {
   const formatted = formatMoney(12480000);
@@ -37,4 +44,30 @@ test('isPositiveMoney rejects zero and negatives', () => {
   assert.equal(isPositiveMoney(-1), false);
   assert.equal(isPositiveMoney(0.01), true);
   assert.equal(isPositiveMoney(Number.NaN), false);
+});
+
+test('toAmountDigits keeps digits and drops leading zeros', () => {
+  assert.equal(toAmountDigits('10000'), '10000');
+  assert.equal(toAmountDigits('Rp 25.000'), '25000');
+  assert.equal(toAmountDigits('000123'), '123');
+  assert.equal(toAmountDigits('0'), '0');
+  assert.equal(toAmountDigits('000'), '0');
+  assert.equal(toAmountDigits(''), '');
+  assert.equal(toAmountDigits('abc'), '');
+});
+
+test('toAmountDigits caps length at 12 digits', () => {
+  assert.equal(toAmountDigits('1234567890123456'), '123456789012');
+});
+
+test('formatAmountInput groups thousands', () => {
+  assert.equal(formatAmountInput('10000'), '10.000');
+  assert.equal(formatAmountInput('1250000'), '1.250.000');
+  assert.equal(formatAmountInput(''), '');
+});
+
+test('auto-format round trip parses back to the same amount', () => {
+  const formatted = formatAmountInput(toAmountDigits('10000'));
+  assert.equal(formatted, '10.000');
+  assert.equal(parseAmount(formatted), 10000);
 });

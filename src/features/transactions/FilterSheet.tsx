@@ -107,7 +107,7 @@ export function FilterSheet({ visible, filter, categories, onApply, onClose }: F
             onApply(draft);
             onClose();
           }}
-          style={{ flex: 2 }}
+          className="flex-[2]"
         />
       </View>
     </Sheet>

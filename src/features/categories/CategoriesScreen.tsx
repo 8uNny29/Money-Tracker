@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useServices } from '@/src/data/services-context';
 import { useAsyncData, useReloadOnFocus } from '@/src/data/hooks';
 import { errorMessage } from '@/src/data/services/errors';
@@ -8,19 +9,21 @@ import { isAutoCategory } from '@/src/db/schema';
 import {
   AppText,
   Button,
-  Card,
   DataState,
   Fab,
   Input,
+  ListGroup,
   Screen,
   SegmentedControl,
   Sheet,
   confirmAction,
   notify,
+  useThemeColors,
 } from '@/src/ui';
 
 export default function CategoriesScreen() {
   const services = useServices();
+  const colors = useThemeColors();
   const [bucket, setBucket] = useState<'needs' | 'wants'>('needs');
   const [editing, setEditing] = useState<Category | null>(null);
   const [sheetVisible, setSheetVisible] = useState(false);
@@ -58,7 +61,6 @@ export default function CategoriesScreen() {
       notify('Nama belum diisi', 'Isi nama sub-kategori.');
       return;
     }
-
     setSaving(true);
     try {
       if (editing) {
@@ -109,14 +111,11 @@ export default function CategoriesScreen() {
 
   return (
     <Screen
+      edges={['bottom']}
       scroll
-      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 96 } }}
+      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 104 } }}
       fab={<Fab onPress={openCreate} label="Tambah sub-kategori" />}
     >
-      <AppText variant="display" className="mb-4">
-        Kategori
-      </AppText>
-
       <SegmentedControl
         options={[
           { value: 'needs', label: 'Kebutuhan' },
@@ -137,21 +136,36 @@ export default function CategoriesScreen() {
         emptyActionLabel="Tambah sub-kategori"
         onEmptyAction={openCreate}
       >
-        <View className="gap-2">
-          {visible.map((category) => (
-            <Card key={category.id} className="py-3">
-              <View className="flex-row items-center justify-between">
-                <AppText variant="body" className="flex-1">
+        <ListGroup>
+          {visible.map((category, index) => (
+            <View
+              key={category.id}
+              className={`flex-row items-center pl-4 ${
+                index > 0 ? 'border-t border-hairline-light dark:border-hairline-dark' : ''
+              }`}
+            >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Ubah ${category.name}`}
+                onPress={() => openEdit(category)}
+                className="flex-1 flex-row items-center min-h-[56px] pr-2 active:opacity-70"
+              >
+                <AppText variant="body" className="flex-1 font-medium">
                   {category.name}
                 </AppText>
-                <View className="flex-row gap-2">
-                  <Button title="Ubah" variant="ghost" onPress={() => openEdit(category)} />
-                  <Button title="Hapus" variant="ghost" onPress={() => handleDelete(category)} />
-                </View>
-              </View>
-            </Card>
+                <Feather name="edit-2" size={16} color={colors.muted} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Hapus ${category.name}`}
+                onPress={() => handleDelete(category)}
+                className="min-h-[44px] min-w-[44px] items-center justify-center active:opacity-60"
+              >
+                <Feather name="trash-2" size={16} color={colors.danger} />
+              </Pressable>
+            </View>
           ))}
-        </View>
+        </ListGroup>
       </DataState>
 
       <Sheet

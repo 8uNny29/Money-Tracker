@@ -6,6 +6,7 @@ import { errorMessage } from '@/src/data/services/errors';
 import type { Account, Debt } from '@/src/db/types';
 import {
   AccountPicker,
+  AmountInput,
   AppText,
   Button,
   Input,
@@ -38,7 +39,7 @@ export function PayDebtSheet({
   useEffect(() => {
     if (!debt) return;
     setAccountId(accounts[0]?.id ?? null);
-    setAmount(String(debt.remaining));
+    setAmount(String(Math.round(debt.remaining)));
     setPaidOn(defaultDate);
     setNote('');
   }, [debt, accounts, defaultDate]);
@@ -54,7 +55,7 @@ export function PayDebtSheet({
       return;
     }
     if (parsed > debt.remaining) {
-      notify('Nominal terlalu besar', `Sisa yang belum dibayar ${debt.remaining}.`);
+      notify('Nominal terlalu besar', `Sisa yang belum dibayar ${formatMoney(debt.remaining)}.`);
       return;
     }
 
@@ -98,13 +99,7 @@ export function PayDebtSheet({
             label={isDebt ? 'Bayar dari akun' : 'Terima ke akun'}
           />
 
-          <Input
-            label="Nominal"
-            value={amount}
-            onChangeText={setAmount}
-            keyboardType="numeric"
-            placeholder="0"
-          />
+          <AmountInput label="Nominal" value={amount} onChange={setAmount} />
           <Input
             label="Tanggal"
             value={paidOn}

@@ -6,10 +6,12 @@ import { isPositiveMoney, parseAmount } from '@/src/lib/money';
 import { errorMessage } from '@/src/data/services/errors';
 import type { SavingsCategory } from '@/src/db/types';
 import {
+  AmountInput,
   AppText,
   Button,
   Input,
   Screen,
+  SectionHeader,
   SegmentedControl,
   notify,
 } from '@/src/ui';
@@ -57,33 +59,10 @@ export function SavingsTargetFormScreen() {
       scroll
       keyboardAvoiding
       edges={['bottom']}
-      scrollProps={{ contentContainerStyle: { flexGrow: 1, padding: 16, paddingBottom: 32 } }}
+      scrollProps={{ contentContainerStyle: { flexGrow: 1, padding: 20, paddingBottom: 32 } }}
     >
-      <AppText variant="title" className="mb-4">
-        Target baru
-      </AppText>
-
+      <SectionHeader title="Tujuan" />
       <Input label="Nama target" value={name} onChangeText={setName} placeholder="Contoh: Dana darurat" />
-      <Input
-        label="Target nominal"
-        value={targetAmount}
-        onChangeText={setTargetAmount}
-        keyboardType="numeric"
-        placeholder="0"
-      />
-      <Input
-        label="Dana terkumpul saat ini"
-        value={currentAmount}
-        onChangeText={setCurrentAmount}
-        keyboardType="numeric"
-        placeholder="0"
-      />
-      <Input
-        label="Target tanggal"
-        value={targetOn}
-        onChangeText={setTargetOn}
-        placeholder="YYYY-MM-DD (opsional)"
-      />
 
       <AppText variant="caption" className="mb-2 font-medium">
         Jenis target
@@ -96,7 +75,21 @@ export function SavingsTargetFormScreen() {
         ]}
         value={category}
         onChange={setCategory}
-        className="mb-4"
+        className="mb-5"
+      />
+
+      <SectionHeader title="Nominal & waktu" />
+      <AmountInput label="Target nominal" value={targetAmount} onChange={setTargetAmount} />
+      <AmountInput
+        label="Dana terkumpul saat ini"
+        value={currentAmount}
+        onChange={setCurrentAmount}
+      />
+      <Input
+        label="Target tanggal"
+        value={targetOn}
+        onChangeText={setTargetOn}
+        placeholder="YYYY-MM-DD (opsional)"
       />
 
       <View className="mt-2">

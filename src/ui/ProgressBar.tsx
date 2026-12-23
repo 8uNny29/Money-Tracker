@@ -2,7 +2,7 @@ import { View } from 'react-native';
 
 type ProgressBarProps = {
   progress: number;
-  tone?: 'accent' | 'danger' | 'warning';
+  tone?: 'accent' | 'success' | 'danger' | 'warning';
   className?: string;
 };
 
@@ -13,11 +13,13 @@ export function ProgressBar({ progress, tone = 'accent', className = '' }: Progr
       ? 'bg-danger-light dark:bg-danger-dark'
       : tone === 'warning'
         ? 'bg-warning-light dark:bg-warning-dark'
-        : 'bg-accent-light dark:bg-accent-dark';
+        : tone === 'success'
+          ? 'bg-success-light dark:bg-success-dark'
+          : 'bg-accent-light dark:bg-accent-dark';
 
   return (
     <View
-      className={`h-2 rounded-full overflow-hidden bg-canvas-light dark:bg-canvas-dark ${className}`}
+      className={`h-2.5 rounded-full overflow-hidden bg-surfaceAlt-light dark:bg-surfaceAlt-dark ${className}`}
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped) }}
     >

@@ -21,7 +21,7 @@ export function SegmentedControl<T extends string>({
 }: SegmentedControlProps<T>) {
   return (
     <View
-      className={`flex-row p-1 rounded-control bg-canvas-light dark:bg-canvas-dark border border-hairline-light dark:border-hairline-dark ${className}`}
+      className={`flex-row p-1 rounded-chip bg-surfaceAlt-light dark:bg-surfaceAlt-dark border border-hairline-light dark:border-hairline-dark ${className}`}
     >
       {options.map((option) => {
         const active = option.value === value;
@@ -32,13 +32,13 @@ export function SegmentedControl<T extends string>({
             accessibilityLabel={option.label}
             accessibilityState={{ selected: active }}
             onPress={() => onChange(option.value)}
-            className={`flex-1 min-h-[44px] items-center justify-center rounded-[6px] ${
-              active ? 'bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark' : ''
+            className={`flex-1 min-h-[44px] items-center justify-center rounded-chip ${
+              active ? 'bg-accent-light dark:bg-accent-dark' : ''
             }`}
           >
             <AppText
               variant="caption"
-              tone={active ? 'default' : 'muted'}
+              tone={active ? 'inverse' : 'muted'}
               className={active ? 'font-semibold' : ''}
             >
               {option.label}
