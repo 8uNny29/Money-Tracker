@@ -504,7 +504,7 @@ warna slice chart, warna baris transaksi, placeholder, spinner, `innerCircle`.
 | Utang & Piutang (stack) | 2 kartu ringkasan (`dangerSoft` / `successSoft`) -> SegmentedControl filter -> daftar kartu utang (header tekan = expand: nama + badge arah + Lunas, jatuh tempo, catatan, sisa/dari, progress; area expand: riwayat pembayaran + Batalkan + Hapus catatan; tombol Bayar/Terima selalu terlihat saat belum lunas) -> FAB |
 | Target tabungan (stack) | kartu target (nama, badge jenis/tercapai, persen `title`, progress, terkumpul/target, Tambah dana + ikon hapus) -> FAB; tambah dana lewat Sheet |
 | Kategori (stack) | SegmentedControl Kebutuhan/Keinginan -> `ListGroup` baris kategori (tekan = ubah, ikon hapus kanan) -> FAB; tambah/ubah lewat Sheet |
-| Ekspor & cadangan (stack) | caption pengantar -> `SectionHeader` "Ekspor" + `ListGroup` 2 `ListRow` dengan tombol aksi (`sm`) -> `SectionHeader` "Backup" + `ListGroup` 1 `ListRow` dengan tombol aksi -> `Card` border 2px `danger` untuk Restore |
+| Ekspor & cadangan (stack) | caption pengantar -> `SectionHeader` "Ekspor" + `ListGroup` 2 `ListRow` dengan tombol aksi (`sm`) -> `SectionHeader` "Backup" + `ListGroup` 1 `ListRow` dengan tombol aksi -> (native) `SectionHeader` "Google Drive" + `ListGroup` status akun/aksi backup/restore + caption scope -> `Card` border 2px `danger` untuk Restore |
 
 Detail transaksi (`TransactionDetailSheet`): nominal `display` ber-tone,
 judul + badge, kotak `surfaceAlt` berisi Jenis, Akun, Tanggal, Catatan; tombol

@@ -5,6 +5,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { printToFileAsync } from 'expo-print';
 import { useServices } from '@/src/data/services-context';
 import { errorMessage } from '@/src/data/services/errors';
+import { formatBackupDateTime, type DriveBackupFile } from '@/src/lib/drive';
 import {
   AppText,
   Button,
@@ -16,6 +17,8 @@ import {
   confirmAction,
   notify,
 } from '@/src/ui';
+import { DriveBackupSheet } from './DriveBackupSheet';
+import { useGoogleDriveBackup } from './useGoogleDriveBackup';
 
 type Busy = 'csv' | 'json' | 'pdf' | 'restore' | null;
 
@@ -30,6 +33,9 @@ async function shareOrNotify(file: File, label: string): Promise<void> {
 export default function ExportScreen() {
   const services = useServices();
   const [busy, setBusy] = useState<Busy>(null);
+  const [driveSheetOpen, setDriveSheetOpen] = useState(false);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
+  const drive = useGoogleDriveBackup();
 
   const handleCsv = async () => {
     setBusy('csv');
@@ -111,6 +117,71 @@ export default function ExportScreen() {
     }
   };
 
+  const handleDriveConnect = async () => {
+    try {
+      await drive.connect();
+    } catch (cause) {
+      notify('Gagal terhubung', errorMessage(cause, 'Akun Google tidak terhubung.'));
+    }
+  };
+
+  const handleDriveDisconnect = async () => {
+    const confirmed = await confirmAction({
+      title: 'Putuskan Google Drive',
+      message: 'Backup yang sudah tersimpan di Google Drive tetap ada dan bisa dihubungkan lagi.',
+      confirmLabel: 'Putuskan',
+      destructive: true,
+    });
+    if (!confirmed) return;
+    try {
+      await drive.disconnect();
+    } catch (cause) {
+      notify('Gagal memutuskan akun', errorMessage(cause, 'Akun Google masih terhubung.'));
+    }
+  };
+
+  const handleDriveBackup = async () => {
+    try {
+      const file = await drive.backupNow();
+      notify('Backup tersimpan', `${file.name} tersimpan di folder Money Tracker.`);
+    } catch (cause) {
+      notify('Backup gagal', errorMessage(cause, 'Backup tidak tersimpan ke Google Drive.'));
+    }
+  };
+
+  const handleDriveOpenList = async () => {
+    setDriveSheetOpen(true);
+    if (!drive.loading) await drive.loadBackups();
+  };
+
+  const handleDriveRestore = async (file: DriveBackupFile) => {
+    const confirmed = await confirmAction({
+      title: 'Restore dari Google Drive',
+      message:
+        'Semua data di perangkat akan diganti dengan isi backup dari Google Drive. Tindakan ini tidak bisa dibatalkan.',
+      confirmLabel: 'Restore',
+      destructive: true,
+    });
+    if (!confirmed) return;
+
+    setDriveSheetOpen(false);
+    setRestoringId(file.id);
+    try {
+      const counts = await drive.restoreBackup(file);
+      notify(
+        'Restore selesai',
+        `Akun ${counts.accounts}, kategori ${counts.categories}, transaksi ${counts.transactions}, utang ${counts.debts}, target ${counts.savingsTargets}.`
+      );
+    } catch (cause) {
+      notify('Restore gagal', errorMessage(cause, 'Backup tidak dipulihkan.'));
+    } finally {
+      setRestoringId(null);
+    }
+  };
+
+  const latestBackup = drive.backups[0];
+  const driveBusy = drive.busy !== null || restoringId !== null;
+
   return (
     <Screen
       scroll
@@ -171,6 +242,98 @@ export default function ExportScreen() {
         />
       </ListGroup>
 
+      {drive.supported && (
+        <>
+          <SectionHeader title="Google Drive" />
+          {!drive.available ? (
+            <ListGroup className="mb-5">
+              <ListRow
+                title="Backup Google Drive"
+                subtitle="Belum dikonfigurasi di build ini."
+                icon="cloud"
+              />
+            </ListGroup>
+          ) : !drive.account ? (
+            <ListGroup className="mb-2">
+              <ListRow
+                title="Hubungkan Google Drive"
+                subtitle="Backup manual ke folder Money Tracker. Akses hanya file yang dibuat aplikasi."
+                icon="cloud"
+                trailing={
+                  <Button
+                    title={drive.busy === 'connect' ? 'Menghubungkan...' : 'Hubungkan'}
+                    size="sm"
+                    onPress={handleDriveConnect}
+                    loading={drive.busy === 'connect'}
+                    disabled={driveBusy}
+                  />
+                }
+              />
+            </ListGroup>
+          ) : (
+            <ListGroup className="mb-2">
+              <ListRow
+                title={drive.account.email}
+                subtitle={
+                  drive.account.name
+                    ? `Terhubung sebagai ${drive.account.name}`
+                    : 'Terhubung ke Google Drive'
+                }
+                icon="user"
+                divider
+                trailing={
+                  <Button
+                    title="Putuskan"
+                    variant="ghost"
+                    size="sm"
+                    textTone="danger"
+                    onPress={handleDriveDisconnect}
+                    disabled={driveBusy}
+                  />
+                }
+              />
+              <ListRow
+                title="Backup sekarang"
+                subtitle={
+                  latestBackup
+                    ? `Terakhir: ${formatBackupDateTime(latestBackup.modifiedTime)}`
+                    : 'Belum ada backup di Drive.'
+                }
+                icon="upload-cloud"
+                divider
+                trailing={
+                  <Button
+                    title={drive.busy === 'backup' ? 'Menyimpan...' : 'Backup'}
+                    size="sm"
+                    onPress={handleDriveBackup}
+                    loading={drive.busy === 'backup'}
+                    disabled={driveBusy}
+                  />
+                }
+              />
+              <ListRow
+                title="Pulihkan dari Drive"
+                subtitle="Pilih backup dari folder Money Tracker."
+                icon="download-cloud"
+                trailing={
+                  <Button
+                    title="Pilih backup"
+                    variant="secondary"
+                    size="sm"
+                    onPress={handleDriveOpenList}
+                    disabled={driveBusy}
+                  />
+                }
+              />
+            </ListGroup>
+          )}
+          <AppText variant="caption" tone="muted" className="mb-5 px-1">
+            Akses Google Drive hanya untuk file yang dibuat aplikasi ini. 10 backup terbaru disimpan
+            otomatis di folder Money Tracker.
+          </AppText>
+        </>
+      )}
+
       <Card className="border-2 border-danger-light dark:border-danger-dark">
         <AppText variant="subtitle" tone="danger">
           Restore dari backup
@@ -185,6 +348,17 @@ export default function ExportScreen() {
           loading={busy === 'restore'}
         />
       </Card>
+
+      <DriveBackupSheet
+        visible={driveSheetOpen}
+        backups={drive.backups}
+        loading={drive.loading}
+        error={drive.error}
+        restoringId={restoringId}
+        onClose={() => setDriveSheetOpen(false)}
+        onRetry={() => void drive.loadBackups()}
+        onRestore={(file) => void handleDriveRestore(file)}
+      />
     </Screen>
   );
 }

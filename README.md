@@ -27,6 +27,7 @@ Aplikasi **personal money tracker** berbasis mobile, **100% offline / local-firs
 | Charts | `react-native-gifted-charts`, `react-native-svg` |
 | Icons | `@expo/vector-icons` (Feather) |
 | Berkas | `expo-file-system` (File API baru), `expo-print`, `expo-sharing`, `expo-document-picker` |
+| Google Drive | `@react-native-google-signin/google-signin` + REST Drive API (`drive.file`) |
 | OTA | `expo-updates` |
 
 ---
@@ -112,7 +113,7 @@ Arah visual **Kobalt Command Center**: kanvas porselen dingin, tinta navy, aksen
 | Utang/Piutang | Pencatatan, pembayaran bertahap, riwayat, undo pembayaran |
 | Target tabungan | Dana darurat, pembelian, investasi, tambah dana |
 | Kategori | CRUD sub-kategori needs/wants |
-| Ekspor | CSV transaksi, laporan PDF, backup JSON v5, restore |
+| Ekspor | CSV transaksi, laporan PDF, backup JSON v5, backup/restore manual Google Drive, restore lokal |
 | OTA | Splash dengan progress, dialog koneksi lambat, layar error |
 
 ---
@@ -129,6 +130,19 @@ npm run verify      # ketiganya
 ```
 
 Test integrasi memakai `node:sqlite` lewat adapter di `test/`; tidak butuh emulator.
+
+### Backup & Restore Google Drive (manual)
+
+Fitur tersedia di layar **Ekspor & cadangan** (Android dan iOS native; web menyembunyikannya). Backup memakai format JSON v5 yang sama dengan backup lokal, disimpan sebagai riwayat bertimestamp di folder `Money Tracker` dengan scope `drive.file`. Sepuluh backup terbaru disimpan otomatis.
+
+Persiapan sekali:
+
+1. Aktifkan Google Drive API di Google Cloud project dan tambahkan scope `https://www.googleapis.com/auth/drive.file` di OAuth consent screen.
+2. Buat OAuth client ID tipe **Web application** (dipakai semua platform) dan **Android** untuk package `com.bunny.moneytracker` (tambahkan SHA-1 debug dan rilis/EAS). Opsional iOS: client ID tipe iOS.
+3. Salin `.env.example` ke `.env.local`, isi `GOOGLE_WEB_CLIENT_ID` dan (bila perlu) `GOOGLE_IOS_CLIENT_ID`, lalu rebuild aplikasi native. Untuk EAS Build, set variabel yang sama di environment build.
+4. Tanpa client ID, bagian Google Drive tampil sebagai "Belum dikonfigurasi di build ini" dan fitur lain tetap berjalan.
+
+Detail arsitektur dan edge case ada di `docs/GOOGLE_DRIVE_BACKUP_PLAN.md`.
 
 ### Verifikasi UI di browser
 
