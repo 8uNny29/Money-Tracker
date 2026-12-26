@@ -44,3 +44,6 @@ app-example
 
 # graphify knowledge graph (local build output)
 graphify-out/
+
+# local planning docs
+docs/
