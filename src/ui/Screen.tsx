@@ -1,12 +1,16 @@
 import { useContext, type PropsWithChildren, type ReactNode } from 'react';
 import {
-  KeyboardAvoidingView,
+  KeyboardAvoidingView as RNKeyboardAvoidingView,
   Platform,
   ScrollView,
   View,
   type ScrollViewProps,
   type ViewProps,
 } from 'react-native';
+import {
+  KeyboardAwareScrollView,
+  KeyboardAvoidingView as KCKeyboardAvoidingView,
+} from 'react-native-keyboard-controller';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { HeaderHeightContext } from '@react-navigation/elements';
 
@@ -24,16 +28,25 @@ function KeyboardWrapper({ children }: PropsWithChildren) {
   // on tab screens it is undefined so the offset falls back to 0.
   const headerHeight = useContext(HeaderHeightContext) ?? 0;
 
-  // With Android edge-to-edge enabled the window does not always resize for
-  // the keyboard, so KeyboardAvoidingView is required on both platforms.
+  if (Platform.OS === 'web') {
+    return (
+      <RNKeyboardAvoidingView behavior="padding" className="flex-1">
+        {children}
+      </RNKeyboardAvoidingView>
+    );
+  }
+
+  // react-native-keyboard-controller tracks real keyboard frames on both iOS
+  // and Android (including edge-to-edge), so the content is pushed up instead
+  // of relying on window resize heuristics.
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    <KCKeyboardAvoidingView
+      behavior="padding"
       keyboardVerticalOffset={headerHeight}
-      className="flex-1"
+      style={{ flex: 1 }}
     >
       {children}
-    </KeyboardAvoidingView>
+    </KCKeyboardAvoidingView>
   );
 }
 
@@ -48,20 +61,32 @@ export function Screen({
   ...props
 }: ScreenProps) {
   const containerClass = `flex-1 bg-canvas-light dark:bg-canvas-dark ${className}`;
+  const scrollContentStyle = [
+    { flexGrow: 1, padding: 20 },
+    scrollProps?.contentContainerStyle,
+  ];
 
   const content = scroll ? (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-      automaticallyAdjustKeyboardInsets={keyboardAvoiding && Platform.OS === 'ios'}
-      {...scrollProps}
-      contentContainerStyle={[
-        { flexGrow: 1, padding: 20 },
-        scrollProps?.contentContainerStyle,
-      ]}
-    >
-      {children}
-    </ScrollView>
+    keyboardAvoiding && Platform.OS !== 'web' ? (
+      <KeyboardAwareScrollView
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        bottomOffset={24}
+        {...scrollProps}
+        contentContainerStyle={scrollContentStyle}
+      >
+        {children}
+      </KeyboardAwareScrollView>
+    ) : (
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        {...scrollProps}
+        contentContainerStyle={scrollContentStyle}
+      >
+        {children}
+      </ScrollView>
+    )
   ) : (
     <View className="flex-1">{children}</View>
   );
@@ -73,7 +98,8 @@ export function Screen({
     </SafeAreaView>
   );
 
-  if (keyboardAvoiding) {
+  // Scrollable screens already get keyboard avoidance from KeyboardAwareScrollView.
+  if (keyboardAvoiding && !scroll) {
     return <KeyboardWrapper>{body}</KeyboardWrapper>;
   }
 

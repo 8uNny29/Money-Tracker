@@ -19,7 +19,7 @@ const containerClass: Record<Variant, string> = {
   primary: 'bg-accent-light dark:bg-accent-dark active:opacity-80',
   secondary:
     'bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark active:opacity-80',
-  ghost: 'bg-transparent active:opacity-60',
+  ghost: 'bg-surfaceAlt-light dark:bg-surfaceAlt-dark active:opacity-70',
   danger: 'bg-danger-light dark:bg-danger-dark active:opacity-80',
 };
 
@@ -67,7 +67,7 @@ export function Button({
       )}
       <AppText
         variant="body"
-        tone={textTone ?? labelTone[variant]}
+        tone={textTone ?? (variant === 'ghost' ? 'accent' : labelTone[variant])}
         className="font-semibold"
         numberOfLines={1}
       >

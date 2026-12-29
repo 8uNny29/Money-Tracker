@@ -181,7 +181,7 @@ export function AccountFormScreen({ mode }: { mode: Mode }) {
         })}
       </View>
 
-      <View className="flex-row items-center justify-between rounded-control bg-surface-light dark:bg-surface-dark px-4 py-3 mb-6">
+      <View className="flex-row items-center justify-between rounded-control bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark px-4 py-3 mb-6">
         <View className="flex-1 pr-3">
           <AppText variant="body" className="font-medium">
             Hitung dalam net worth

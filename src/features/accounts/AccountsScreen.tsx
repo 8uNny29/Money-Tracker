@@ -12,7 +12,6 @@ import {
   DataState,
   HeroCard,
   ListGroup,
-  PageHeader,
   Screen,
   SectionHeader,
   onColor,
@@ -36,20 +35,31 @@ export default function AccountsScreen() {
   const total = data.reduce((sum, account) => sum + account.balance, 0);
 
   return (
-    <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 32 } }}>
-      <PageHeader title="Akun" />
-
-      <HeroCard className="mb-4">
-        <AppText variant="caption" tone="heroMuted">
-          Total saldo
-        </AppText>
-        <AppText variant="display" tone="hero" money className="mt-1">
-          {formatMoney(total)}
-        </AppText>
-        <AppText variant="caption" tone="heroMuted" className="mt-2">
-          {data.length} akun terdaftar
-        </AppText>
-      </HeroCard>
+    <Screen
+      scroll
+      edges={['bottom']}
+      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 32 } }}
+    >
+      <View className="mb-4">
+        <HeroCard>
+          <View className="flex-row items-start justify-between">
+            <View className="flex-1 pr-3">
+              <AppText variant="caption" tone="heroMuted">
+                Total saldo
+              </AppText>
+              <AppText variant="display" tone="hero" money className="mt-1" numberOfLines={1}>
+                {formatMoney(total)}
+              </AppText>
+              <AppText variant="caption" tone="heroMuted" className="mt-2">
+                {data.length} akun terdaftar
+              </AppText>
+            </View>
+            <View className="w-10 h-10 rounded-full items-center justify-center bg-hero-line-light dark:bg-hero-line-dark">
+              <Feather name="credit-card" size={18} color={colors.heroInk} />
+            </View>
+          </View>
+        </HeroCard>
+      </View>
 
       <View className="flex-row gap-3 mb-5">
         <Button
@@ -98,7 +108,7 @@ export default function AccountsScreen() {
               </View>
               <View className="flex-1 pr-2">
                 <View className="flex-row items-center gap-2 flex-wrap">
-                  <AppText variant="body" className="font-medium">
+                  <AppText variant="body" className="font-medium" numberOfLines={1}>
                     {account.name}
                   </AppText>
                   {!account.includeInNetWorth && (
@@ -109,14 +119,19 @@ export default function AccountsScreen() {
                   {ACCOUNT_TYPE_LABEL[account.type]}
                 </AppText>
               </View>
-              <AppText variant="body" money className="font-semibold">
+              <AppText
+                variant="body"
+                money
+                className="font-semibold shrink-0 text-right"
+                numberOfLines={1}
+              >
                 {formatMoney(account.balance)}
               </AppText>
               <Feather
                 name="chevron-right"
                 size={18}
                 color={colors.muted}
-                style={{ marginLeft: 8 }}
+                style={{ marginLeft: 6 }}
               />
             </Pressable>
           ))}

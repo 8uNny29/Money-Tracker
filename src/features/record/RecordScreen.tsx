@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  KeyboardAvoidingView,
+  KeyboardAvoidingView as RNKeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   Switch,
   View,
 } from 'react-native';
+import {
+  KeyboardAwareScrollView,
+  KeyboardAvoidingView as KCKeyboardAvoidingView,
+} from 'react-native-keyboard-controller';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -58,6 +61,21 @@ type FieldErrors = {
   category?: string;
   account?: string;
 };
+
+function KeyboardShell({ children }: { children: React.ReactNode }) {
+  if (Platform.OS === 'web') {
+    return (
+      <RNKeyboardAvoidingView behavior="padding" className="flex-1">
+        {children}
+      </RNKeyboardAvoidingView>
+    );
+  }
+  return (
+    <KCKeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+      {children}
+    </KCKeyboardAvoidingView>
+  );
+}
 
 function parseMode(value: string | string[] | undefined): RecordKind {
   const mode = Array.isArray(value) ? value[0] : value;
@@ -226,10 +244,7 @@ export default function RecordScreen() {
 
   return (
     <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-canvas-light dark:bg-canvas-dark">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        className="flex-1"
-      >
+      <KeyboardShell>
         <View className="flex-row items-center px-5 pt-2 pb-1">
           <Pressable
             accessibilityRole="button"
@@ -269,10 +284,10 @@ export default function RecordScreen() {
               />
             </View>
           ) : (
-            <ScrollView
+            <KeyboardAwareScrollView
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
-              automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+              bottomOffset={24}
               contentContainerStyle={{ padding: 20, paddingBottom: 24 }}
             >
               <SegmentedControl
@@ -434,7 +449,7 @@ export default function RecordScreen() {
                   />
                 </>
               )}
-            </ScrollView>
+            </KeyboardAwareScrollView>
           )}
         </DataState>
 
@@ -448,7 +463,7 @@ export default function RecordScreen() {
             />
           </GlassSurface>
         )}
-      </KeyboardAvoidingView>
+      </KeyboardShell>
     </SafeAreaView>
   );
 }
