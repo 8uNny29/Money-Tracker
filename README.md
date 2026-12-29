@@ -1,6 +1,6 @@
 # Money Tracker
 
-Aplikasi **personal money tracker** berbasis mobile, **100% offline / local-first**: semua data disimpan di perangkat lewat SQLite, tanpa backend. Mencatat transaksi, memantau kesehatan keuangan, utang-piutang, target tabungan, dan transfer antar akun. Semua nilai dalam **Rupiah (IDR)**, dibangun dengan Expo SDK 54.
+Aplikasi **personal financial ERP** berbasis mobile, **100% offline / local-first**: semua data disimpan di perangkat lewat SQLite, tanpa backend. Core ledger transaksi, anggaran, jadwal rutin, neraca keuangan pribadi, analitik multi-bulan, utang-piutang, target tabungan, dan transfer antar akun. Semua nilai dalam **Rupiah (IDR)**, dibangun dengan Expo SDK 54.
 
 > Dokumen ini adalah *context document* untuk AI coding agent dan developer. Baca `docs/REFACTOR_PLAN.md` untuk keputusan arsitektur v2.
 
@@ -11,7 +11,7 @@ Aplikasi **personal money tracker** berbasis mobile, **100% offline / local-firs
 - **Versi:** 2.1.0
 - **Package / App ID:** `com.bunny.moneytracker`
 - **Build:** EAS Build, distribusi internal arm64-v8a APK
-- **Database:** `moneytracker-v2.db` (skema v7). Data versi lama tidak dimigrasi; ini keputusan yang disetujui saat refactor.
+- **Database:** `moneytracker-v2.db` (skema v8). Migrasi non-destruktif via `PRAGMA user_version`; data pengguna lama dipertahankan.
 
 ---
 
@@ -22,7 +22,7 @@ Aplikasi **personal money tracker** berbasis mobile, **100% offline / local-firs
 | Framework | Expo SDK 54, React Native 0.81, React 19 |
 | Bahasa | TypeScript strict |
 | Navigation | Expo Router 6 (file-based) |
-| Styling | NativeWind v4 (Tailwind) dengan token Kobalt |
+| Styling | NativeWind v4 (Tailwind) dengan token Executive Minimalist |
 | Database | `expo-sqlite` (WAL, foreign keys) |
 | Charts | `react-native-gifted-charts`, `react-native-svg` |
 | Icons | `@expo/vector-icons` (Feather) |
@@ -58,7 +58,7 @@ src/
 
 ---
 
-## Data Model (SQLite, skema v7)
+## Data Model (SQLite, skema v8)
 
 | Tabel | Isi |
 | --- | --- |
@@ -69,6 +69,10 @@ src/
 | `debts` | Arah (`owed_by_me`, `owed_to_me`), pokok, bucket, jatuh tempo, status lunas |
 | `debt_payments` | Pembayaran per utang, terhubung ke transaksi |
 | `savings_targets` | Nama, target, terkumpul, tanggal, jenis |
+| `budgets` | Pagu per bulan/tahun untuk `category_id` atau grup `needs`/`wants` |
+| `recurring_rules` | Jadwal rutin: nama, jenis, nominal, kategori, akun, frekuensi (`weekly`/`monthly`), jatuh tempo berikutnya, `due_day`, status aktif |
+
+Migrasi v7 -> v8 hanya menambah tabel dan index baru (`CREATE TABLE IF NOT EXISTS`) tanpa `DROP TABLE`; kolom lama yang hilang ditambahkan via `ALTER TABLE ADD COLUMN`.
 
 Kategori sistem (`bunga_bank`, `purifikasi_bunga`) tetap mengubah saldo, tetapi dikecualikan dari pemasukan/pengeluaran, health score, chart, dan PDF.
 
@@ -87,13 +91,22 @@ Implementasi di `src/lib/calculations.ts` dan `src/lib/breakdown.ts`.
 
 Transfer tidak dihitung sebagai pemasukan/pengeluaran. Breakdown memakai `category_id`, lalu nama kategori untuk transaksi lama, lalu bucket untuk pembayaran utang.
 
+### ERP: Planning & Controlling
+
+| Modul | Implementasi |
+| --- | --- |
+| Anggaran | `src/lib/budgeting.ts` + `src/data/services/budgets.ts`. Realisasi aktual vs pagu, persen pemakaian, sisa/defisit, status Aman (<80%), Waspada (>=80%), Over-budget (>100%) |
+| Jadwal rutin | `src/lib/recurring.ts` + `src/data/services/recurring.ts`. `nextDueDate` menjaga tanggal jangkar (31 Jan -> 28 Feb -> 31 Mar), deteksi jatuh tempo <=7 hari (termasuk utang), 1-tap `recordNow` yang mencatat transaksi dan memajukan tanggal |
+| Neraca | `src/data/services/reports.ts`. Aset = likuid + investasi + piutang; liabilitas = sisa utang; ekuitas = total aset - total liabilitas; filter per bulan |
+| Analitik & proyeksi | `src/lib/analytics.ts`. Tren 6 bulan (MoM), proyeksi saldo likuid akhir bulan = saldo likuid + pemasukan rutin tersisa - rata-rata pengeluaran harian x sisa hari - pengeluaran rutin tersisa |
+
 ---
 
 ## UI/UX
 
-Arah visual **Kobalt Command Center**: kanvas porselen dingin, tinta navy, aksen kobalt elektrik, kartu "vault" gelap terbalik untuk angka utama, kontrol pill, dan daftar bergrup. Detail token dan pola layar ada di `DESIGN.md`.
+Arah visual **Executive Minimalist**: kanvas netral hangat/slate, kartu bersih ber-hairline, aksen emerald (masuk/sehat), amber (waspada), rose (defisit/over-budget), kartu "vault" terbalik untuk angka utama, progress bar tipis, dan micro-badge. Detail token dan pola layar ada di `DESIGN.md`.
 
-- Bottom nav kustom 4 tab (Ringkasan, Transaksi, Akun, Lainnya) dengan tombol **Catat** di tengah menuju layar penuh `/record`.
+- Bottom nav kustom 4 tab (Beranda, Ledger, Planning, Laporan) dengan tombol **Catat** di tengah menuju layar penuh `/record`.
 - Nominal auto-format saat diketik (`10000` -> `10.000`) lewat `AmountInput`.
 - Safe area lewat `Screen` (`edges`), keyboard lewat `keyboardAvoiding`.
 - Semua data menampilkan state loading, kosong, dan error lewat `DataState`.
@@ -106,14 +119,18 @@ Arah visual **Kobalt Command Center**: kanvas porselen dingin, tinta navy, aksen
 
 | Fitur | Deskripsi |
 | --- | --- |
-| Ringkasan | Status keuangan, net worth, aksi cepat, arus kas, metrik kunci, donut pengeluaran |
-| Catat | Layar penuh untuk pengeluaran, pemasukan, transfer dengan nominal auto-format |
-| Transaksi | Bulan yang bisa digeser, pencarian, filter jenis/bucket/sub-kategori, detail + hapus |
+| Beranda | Ringkasan eksekutif: kekayaan bersih, arus kas + proyeksi saldo likuid akhir bulan, skor kesehatan dengan delta MoM, alert jatuh tempo 7 hari dengan tombol Catat 1-tap, status anggaran, donut pengeluaran |
+| Ledger | Buku besar per tanggal yang padat, pencarian cepat, filter jenis/kelompok/kategori, ringkasan masuk/keluar, detail + hapus |
+| Planning | Hub terpadu: Anggaran, Jadwal rutin, Target tabungan, Utang & piutang, Akun, Kategori |
+| Anggaran | Pagu per kelompok/kategori per bulan, progress bar, persentase, sisa/defisit, badge Aman/Waspada/Over-budget |
+| Jadwal rutin | Aturan bulanan/mingguan, toggle aktif, tombol "Catat sekarang" 1-tap, jatuh tempo berikutnya maju otomatis |
+| Laporan | Neraca (Aset likuid/investasi/piutang, Liabilitas, Ekuitas), tren 6 bulan, analisis kebutuhan vs keinginan, filter bulan, tautan ekspor |
+| Catat | Layar penuh untuk pengeluaran, pemasukan, transfer dengan nominal auto-format, dukungan prefill parameter, sakelar non-halal |
 | Akun | Multi-akun, ubah saldo lewat transaksi penyesuaian, transfer antar akun |
-| Utang/Piutang | Pencatatan, pembayaran bertahap, riwayat, undo pembayaran |
+| Utang/Piutang | Pencatatan, pembayaran bertahap, riwayat, undo pembayaran, deep link bayar dari Beranda |
 | Target tabungan | Dana darurat, pembelian, investasi, tambah dana |
 | Kategori | CRUD sub-kategori needs/wants |
-| Ekspor | CSV transaksi, laporan PDF, backup JSON v5, backup/restore manual Google Drive, restore lokal |
+| Ekspor | CSV transaksi, laporan PDF, backup JSON v6 (kompatibel restore v5), backup/restore manual Google Drive, restore lokal |
 | OTA | Splash dengan progress, dialog koneksi lambat, layar error |
 
 ---
@@ -133,7 +150,7 @@ Test integrasi memakai `node:sqlite` lewat adapter di `test/`; tidak butuh emula
 
 ### Backup & Restore Google Drive (manual)
 
-Fitur tersedia di layar **Ekspor & cadangan** (Android dan iOS native; web menyembunyikannya). Backup memakai format JSON v5 yang sama dengan backup lokal, disimpan sebagai riwayat bertimestamp di folder `Money Tracker` dengan scope `drive.file`. Sepuluh backup terbaru disimpan otomatis.
+Fitur tersedia di layar **Ekspor & cadangan** (Android dan iOS native; web menyembunyikannya). Backup memakai format JSON v6 yang sama dengan backup lokal (restore tetap menerima v5), disimpan sebagai riwayat bertimestamp di folder `Money Tracker` dengan scope `drive.file`. Sepuluh backup terbaru disimpan otomatis.
 
 Persiapan sekali:
 

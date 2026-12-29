@@ -1,12 +1,16 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useServices } from '@/src/data/services-context';
 import { useAsyncData, useReloadOnFocus } from '@/src/data/hooks';
-import { monthRange, formatMonthYear } from '@/src/lib/date';
+import { formatMonthYear, dayOfMonth, daysInMonth, todayISO } from '@/src/lib/date';
 import { formatMoney } from '@/src/lib/money';
 import { buildBreakdown, type BucketBreakdown } from '@/src/lib/breakdown';
+import { calculateForecast, calculateMomDelta, type MonthlyTrendPoint } from '@/src/lib/analytics';
+import { sumRecurringBetween, type DueItem } from '@/src/lib/recurring';
+import { errorMessage } from '@/src/data/services/errors';
+import type { BudgetWithActual } from '@/src/lib/budgeting';
 import {
   calculateDebtServiceRatio,
   calculateEmergencyRunway,
@@ -20,6 +24,8 @@ import {
 import {
   AppText,
   Badge,
+  BudgetBar,
+  Button,
   Card,
   DataState,
   EmptyState,
@@ -30,6 +36,8 @@ import {
   ProgressBar,
   Screen,
   SectionHeader,
+  StatTile,
+  notify,
   useThemeColors,
 } from '@/src/ui';
 import { DonutChart } from './DonutChart';
@@ -47,6 +55,10 @@ type DashboardData = {
   debtRatio: number;
   health: ReturnType<typeof calculateOverallHealthStatus>;
   breakdown: BucketBreakdown;
+  budgets: BudgetWithActual[];
+  dueItems: DueItem[];
+  series: MonthlyTrendPoint[];
+  forecast: ReturnType<typeof calculateForecast>;
 };
 
 const EMPTY_BREAKDOWN: BucketBreakdown = {
@@ -59,16 +71,37 @@ const EMPTY_BREAKDOWN: BucketBreakdown = {
   grandTotal: 0,
 };
 
+const EMPTY_FORECAST = calculateForecast({
+  liquidBalance: 0,
+  avgDailyExpense: 0,
+  daysRemaining: 0,
+  remainingIncome: 0,
+  remainingExpense: 0,
+});
+
+const EMPTY_DATA: DashboardData = {
+  accountCount: 0,
+  hasActivity: false,
+  netWorth: 0,
+  liquid: 0,
+  income: 0,
+  expense: 0,
+  pendingPurification: 0,
+  savingsRate: 0,
+  runway: 0,
+  debtRatio: 0,
+  health: 'warning',
+  breakdown: EMPTY_BREAKDOWN,
+  budgets: [],
+  dueItems: [],
+  series: [],
+  forecast: EMPTY_FORECAST,
+};
+
 const HEALTH_LABEL = {
   healthy: 'Sehat',
   warning: 'Perlu perhatian',
-  critical: 'Bahaya',
-} as const;
-
-const HEALTH_NOTE = {
-  healthy: 'Kondisi baik',
-  warning: 'Perlu perhatian',
-  critical: 'Butuh tindakan',
+  critical: 'Kritis',
 } as const;
 
 const METRIC_TONE: Record<MetricStatus, 'accent' | 'warning' | 'danger'> = {
@@ -83,6 +116,13 @@ function statusText(status: MetricStatus): string {
   return 'Kritis';
 }
 
+function momText(delta: number, suffix = '%'): { text: string; tone: 'success' | 'danger' | 'muted' } {
+  if (Math.abs(delta) < 0.05) return { text: `Stabil vs bulan lalu`, tone: 'muted' };
+  const arrow = delta > 0 ? '▲' : '▼';
+  const tone = delta > 0 ? 'success' : 'danger';
+  return { text: `${arrow} ${Math.abs(delta).toFixed(1)}${suffix} vs bulan lalu`, tone };
+}
+
 type QuickActionProps = {
   label: string;
   icon: React.ComponentProps<typeof Feather>['name'];
@@ -92,23 +132,16 @@ type QuickActionProps = {
   onPress: () => void;
 };
 
-function QuickAction({
-  label,
-  icon,
-  tileClass,
-  iconColor,
-  accessibilityLabel,
-  onPress,
-}: QuickActionProps) {
+function QuickAction({ label, icon, tileClass, iconColor, accessibilityLabel, onPress }: QuickActionProps) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      className="flex-1 items-center justify-center rounded-card bg-surface-light dark:bg-surface-dark py-3 active:opacity-70"
+      className="flex-1 items-center justify-center rounded-card bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark py-3 active:opacity-70"
     >
-      <View className={`w-10 h-10 rounded-full items-center justify-center ${tileClass}`}>
-        <Feather name={icon} size={18} color={iconColor} />
+      <View className={`w-9 h-9 rounded-full items-center justify-center ${tileClass}`}>
+        <Feather name={icon} size={17} color={iconColor} />
       </View>
       <AppText variant="caption" className="font-medium mt-2">
         {label}
@@ -121,22 +154,43 @@ export default function DashboardScreen() {
   const services = useServices();
   const router = useRouter();
   const colors = useThemeColors();
-  const range = useMemo(() => monthRange(0), []);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const now = useMemo(() => new Date(), []);
+  const year = now.getFullYear();
+  const monthIndex = now.getMonth();
+  const month = monthIndex + 1;
+  const range = useMemo(
+    () => ({
+      start: `${year}-${String(month).padStart(2, '0')}-01`,
+      end: `${year}-${String(month).padStart(2, '0')}-${String(daysInMonth(year, monthIndex)).padStart(2, '0')}`,
+    }),
+    [year, month, monthIndex]
+  );
 
   const { data, loading, error, reload } = useAsyncData<DashboardData>(
     async () => {
-      const [snapshot, expenses, categories] = await Promise.all([
-        services.dashboard.getSnapshot(range.start, range.end),
-        services.dashboard.expenseByCategory(range.start, range.end),
-        services.categories.list('expense'),
-      ]);
+      const today = todayISO();
+      const [snapshot, expenses, categories, budgetStatus, dueItems, series, activeRules, expenseToDate] =
+        await Promise.all([
+          services.dashboard.getSnapshot(range.start, range.end),
+          services.dashboard.expenseByCategory(range.start, range.end),
+          services.categories.list('expense'),
+          services.budgetService.getStatus(year, month),
+          services.recurringService.dueSoon(today),
+          services.reportService.monthlySeries(6),
+          services.recurringService.listActive(),
+          services.dashboard.expenseBetween(range.start, today),
+        ]);
 
       const savingsRate = calculateSavingsRate(snapshot.totalIncome, snapshot.totalExpense);
       const runway = calculateEmergencyRunway(snapshot.liquidBalance, snapshot.totalExpense);
-      const debtRatio = calculateDebtServiceRatio(
-        snapshot.monthlyDebtPayment,
-        snapshot.totalIncome
-      );
+      const debtRatio = calculateDebtServiceRatio(snapshot.monthlyDebtPayment, snapshot.totalIncome);
+
+      const elapsed = Math.max(1, dayOfMonth(today));
+      const totalDays = daysInMonth(year, monthIndex);
+      const remainingDays = Math.max(0, totalDays - elapsed);
+      const avgDailyExpense = expenseToDate / elapsed;
+      const recurringRest = sumRecurringBetween(activeRules, today, range.end);
 
       return {
         accountCount: snapshot.accountCount,
@@ -170,23 +224,20 @@ export default function DashboardScreen() {
           })),
           snapshot.totalIncome
         ),
+        budgets: budgetStatus.budgets.slice(0, 3),
+        dueItems,
+        series,
+        forecast: calculateForecast({
+          liquidBalance: snapshot.liquidBalance,
+          avgDailyExpense,
+          daysRemaining: remainingDays,
+          remainingIncome: recurringRest.income,
+          remainingExpense: recurringRest.expense,
+        }),
       };
     },
-    {
-      accountCount: 0,
-      hasActivity: false,
-      netWorth: 0,
-      liquid: 0,
-      income: 0,
-      expense: 0,
-      pendingPurification: 0,
-      savingsRate: 0,
-      runway: 0,
-      debtRatio: 0,
-      health: 'warning',
-      breakdown: EMPTY_BREAKDOWN,
-    },
-    [services, range.start, range.end]
+    EMPTY_DATA,
+    [services, range.start, range.end, year, month]
   );
 
   useReloadOnFocus(reload);
@@ -209,6 +260,32 @@ export default function DashboardScreen() {
     return slices;
   }, [data.breakdown, colors]);
 
+  const previous = data.series.length >= 2 ? data.series[data.series.length - 2] : null;
+  const previousSavingsRate = previous
+    ? previous.income > 0
+      ? ((previous.income - previous.expense) / previous.income) * 100
+      : 0
+    : 0;
+  const savingsMom = calculateMomDelta(data.savingsRate, previousSavingsRate);
+  const savingsDelta = momText(savingsMom.diff);
+
+  const handleDueAction = async (item: DueItem) => {
+    if (item.source === 'debt') {
+      router.push({ pathname: '/debts', params: { pay: item.id } });
+      return;
+    }
+    setBusyKey(item.key);
+    try {
+      await services.recurringService.recordNow(item.id);
+      notify('Tercatat', `${item.title} sudah dicatat.`);
+      reload();
+    } catch (cause) {
+      notify('Gagal mencatat', errorMessage(cause, 'Transaksi tidak tersimpan.'));
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
   const metrics = data.hasActivity
     ? [
         {
@@ -217,6 +294,7 @@ export default function DashboardScreen() {
           status: savingsRateStatus(data.savingsRate),
           progress: Math.min(Math.max(data.savingsRate, 0), 100),
           hint: 'Ideal di atas 20%',
+          delta: previous ? savingsDelta : null,
         },
         {
           label: 'Dana darurat',
@@ -224,6 +302,7 @@ export default function DashboardScreen() {
           status: emergencyRunwayStatus(data.runway),
           progress: Math.min((data.runway / 6) * 100, 100),
           hint: 'Ideal minimal 6 bulan',
+          delta: null,
         },
         {
           label: 'Rasio cicilan',
@@ -231,6 +310,7 @@ export default function DashboardScreen() {
           status: debtServiceRatioStatus(data.debtRatio),
           progress: Math.min(Math.max(data.debtRatio, 0), 100),
           hint: 'Aman di bawah 30%',
+          delta: null,
         },
       ]
     : [
@@ -240,6 +320,7 @@ export default function DashboardScreen() {
           status: 'good' as MetricStatus,
           progress: 0,
           hint: 'Muncul setelah ada pemasukan bulan ini.',
+          delta: null,
         },
         {
           label: 'Dana darurat',
@@ -247,6 +328,7 @@ export default function DashboardScreen() {
           status: 'good' as MetricStatus,
           progress: 0,
           hint: 'Muncul setelah ada pengeluaran bulan ini.',
+          delta: null,
         },
         {
           label: 'Rasio cicilan',
@@ -254,13 +336,14 @@ export default function DashboardScreen() {
           status: 'good' as MetricStatus,
           progress: 0,
           hint: 'Muncul setelah ada pembayaran utang.',
+          delta: null,
         },
       ];
 
   if (!loading && !error && data.accountCount === 0) {
     return (
       <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 32 } }}>
-        <PageHeader title="Ringkasan" overline={formatMonthYear(range.year, range.month)} />
+        <PageHeader title="Beranda" overline={formatMonthYear(year, monthIndex)} />
         <EmptyState
           icon="credit-card"
           title="Mulai dari satu akun"
@@ -272,23 +355,19 @@ export default function DashboardScreen() {
     );
   }
 
+  const forecastPositive = data.forecast.projectedBalance >= data.forecast.currentLiquid;
+
   return (
     <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 32 } }}>
-      <PageHeader title="Ringkasan" overline={formatMonthYear(range.year, range.month)} />
+      <PageHeader title="Beranda" overline={formatMonthYear(year, monthIndex)} />
 
-      <DataState
-        loading={loading}
-        error={error}
-        empty={false}
-        onRetry={reload}
-        emptyTitle=""
-      >
+      <DataState loading={loading} error={error} empty={false} onRetry={reload} emptyTitle="">
         <HeroCard className="mb-4">
           <View className="flex-row items-center justify-between">
             <AppText variant="caption" tone="heroMuted">
               Kekayaan bersih
             </AppText>
-            <View className="px-3 py-1 rounded-chip bg-hero-line-light dark:bg-hero-line-dark">
+            <View className="px-2.5 py-0.5 rounded-chip bg-hero-line-light dark:bg-hero-line-dark">
               <AppText
                 variant="label"
                 tone={
@@ -301,12 +380,12 @@ export default function DashboardScreen() {
                         : 'heroDanger'
                 }
               >
-                {data.hasActivity ? HEALTH_NOTE[data.health] : 'Catat transaksi'}
+                {data.hasActivity ? HEALTH_LABEL[data.health] : 'Catat transaksi'}
               </AppText>
             </View>
           </View>
 
-          <AppText variant="display" tone="hero" money className="mt-2">
+          <AppText variant="display" tone="hero" money className="mt-1.5">
             {formatMoney(data.netWorth)}
           </AppText>
 
@@ -323,28 +402,21 @@ export default function DashboardScreen() {
             </View>
             <View className="flex-1">
               <AppText variant="caption" tone="heroMuted">
-                Status keuangan
+                Proyeksi akhir bulan
               </AppText>
               <AppText
                 variant="subtitle"
-                tone={
-                  !data.hasActivity
-                    ? 'hero'
-                    : data.health === 'healthy'
-                      ? 'heroSuccess'
-                      : data.health === 'warning'
-                        ? 'heroAccent'
-                        : 'heroDanger'
-                }
+                tone={forecastPositive ? 'heroSuccess' : 'heroDanger'}
+                money
                 className="mt-0.5"
               >
-                {data.hasActivity ? HEALTH_LABEL[data.health] : 'Belum ada data'}
+                {formatMoney(data.forecast.projectedBalance)}
               </AppText>
             </View>
           </View>
         </HeroCard>
 
-        <View className="flex-row gap-2 mb-4">
+        <View className="flex-row gap-2 mb-5">
           <QuickAction
             label="Pengeluaran"
             icon="arrow-up-right"
@@ -371,38 +443,97 @@ export default function DashboardScreen() {
           />
         </View>
 
-        <SectionHeader title="Arus kas" hint="Bulan berjalan." />
-        <View className="flex-row gap-2 mb-5">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Lihat transaksi pemasukan"
-            onPress={() => router.push('/transactions')}
-            className="flex-1 rounded-card bg-surface-light dark:bg-surface-dark px-4 py-3 active:opacity-70"
-          >
-            <AppText variant="caption" tone="muted">
-              Masuk
-            </AppText>
-            <AppText variant="subtitle" tone="success" money className="mt-0.5">
-              {formatMoney(data.income)}
-            </AppText>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Lihat transaksi pengeluaran"
-            onPress={() => router.push('/transactions')}
-            className="flex-1 rounded-card bg-surface-light dark:bg-surface-dark px-4 py-3 active:opacity-70"
-          >
-            <AppText variant="caption" tone="muted">
-              Keluar
-            </AppText>
-            <AppText variant="subtitle" tone="danger" money className="mt-0.5">
-              {formatMoney(data.expense)}
-            </AppText>
-          </Pressable>
+        {data.dueItems.length > 0 && (
+          <>
+            <SectionHeader title="Jatuh tempo" hint="Dalam 7 hari ke depan." />
+            <ListGroup className="mb-5">
+              {data.dueItems.slice(0, 4).map((item, index) => (
+                <ListRow
+                  key={item.key}
+                  title={item.title}
+                  subtitle={`${item.subtitle} · ${
+                    item.overdue
+                      ? 'Terlambat'
+                      : item.daysLeft === 0
+                        ? 'Hari ini'
+                        : `${item.daysLeft} hari lagi`
+                  }`}
+                  icon={item.kind === 'income' ? 'arrow-down-left' : 'clock'}
+                  iconColor={item.overdue ? colors.danger : colors.warning}
+                  divider={index < Math.min(data.dueItems.length, 4) - 1}
+                  trailing={
+                    <View className="flex-row items-center gap-2">
+                      <AppText
+                        variant="caption"
+                        tone={item.kind === 'income' ? 'success' : 'default'}
+                        money
+                        className="font-semibold"
+                      >
+                        {formatMoney(item.amount)}
+                      </AppText>
+                      <Button
+                        title={busyKey === item.key ? '...' : 'Catat'}
+                        size="sm"
+                        variant="secondary"
+                        onPress={() => void handleDueAction(item)}
+                        loading={busyKey === item.key}
+                      />
+                    </View>
+                  }
+                />
+              ))}
+            </ListGroup>
+          </>
+        )}
+
+        <SectionHeader title="Arus kas" hint="Bulan berjalan dan proyeksi akhir bulan." />
+        <View className="flex-row gap-2 mb-2">
+          <StatTile label="Masuk" value={formatMoney(data.income)} money />
+          <StatTile label="Keluar" value={formatMoney(data.expense)} money />
         </View>
+        <Card className="mb-5">
+          <View className="flex-row items-center justify-between">
+            <AppText variant="caption" tone="muted">
+              Proyeksi saldo likuid akhir bulan
+            </AppText>
+            <Badge
+              label={forecastPositive ? 'Surplus' : 'Defisit'}
+              tone={forecastPositive ? 'success' : 'danger'}
+            />
+          </View>
+          <AppText variant="title" money className="mt-1">
+            {formatMoney(data.forecast.projectedBalance)}
+          </AppText>
+          <View className="mt-3 gap-1.5">
+            <View className="flex-row justify-between">
+              <AppText variant="caption" tone="muted">
+                Saldo likuid saat ini
+              </AppText>
+              <AppText variant="caption" money>
+                {formatMoney(data.forecast.currentLiquid)}
+              </AppText>
+            </View>
+            <View className="flex-row justify-between">
+              <AppText variant="caption" tone="muted">
+                Sisa pemasukan rutin
+              </AppText>
+              <AppText variant="caption" tone="success" money>
+                +{formatMoney(data.forecast.projectedIncome)}
+              </AppText>
+            </View>
+            <View className="flex-row justify-between">
+              <AppText variant="caption" tone="muted">
+                Proyeksi pengeluaran tersisa
+              </AppText>
+              <AppText variant="caption" tone="danger" money>
+                -{formatMoney(data.forecast.projectedExpense)}
+              </AppText>
+            </View>
+          </View>
+        </Card>
 
         {data.pendingPurification > 0 && (
-          <Card className="mb-5 border-2 border-warning-light dark:border-warning-dark">
+          <Card className="mb-5 border-warning-light dark:border-warning-dark">
             <View className="flex-row items-center justify-between">
               <AppText variant="caption" tone="warning" className="font-semibold">
                 Bunga belum dibersihkan
@@ -418,7 +549,35 @@ export default function DashboardScreen() {
           </Card>
         )}
 
-        <SectionHeader title="Metrik kunci" hint="Dihitung dari transaksi bulan berjalan." />
+        {data.budgets.length > 0 && (
+          <>
+            <SectionHeader
+              title="Anggaran bulan ini"
+              hint="Pemakaian terhadap pagu."
+              action={
+                <Pressable onPress={() => router.push('/budgets')} accessibilityRole="button">
+                  <AppText variant="caption" tone="accent" className="font-semibold">
+                    Lihat semua
+                  </AppText>
+                </Pressable>
+              }
+            />
+            <Card className="mb-5 gap-4">
+              {data.budgets.map((budget) => (
+                <BudgetBar
+                  key={budget.id}
+                  label={budget.label}
+                  actual={budget.actualAmount}
+                  limit={budget.limitAmount}
+                  percent={budget.variance.percent}
+                  status={budget.variance.status}
+                />
+              ))}
+            </Card>
+          </>
+        )}
+
+        <SectionHeader title="Skor kesehatan" hint="Dihitung dari transaksi bulan berjalan." />
         <ListGroup className="mb-5">
           {metrics.map((metric, index) => (
             <View
@@ -441,9 +600,16 @@ export default function DashboardScreen() {
                 </View>
               </View>
               <ProgressBar progress={metric.progress} tone={METRIC_TONE[metric.status]} />
-              <AppText variant="caption" tone="muted" className="mt-1.5">
-                {metric.hint}
-              </AppText>
+              <View className="flex-row justify-between mt-1.5">
+                <AppText variant="caption" tone="muted">
+                  {metric.hint}
+                </AppText>
+                {metric.delta ? (
+                  <AppText variant="caption" tone={metric.delta.tone} money>
+                    {metric.delta.text}
+                  </AppText>
+                ) : null}
+              </View>
             </View>
           ))}
         </ListGroup>

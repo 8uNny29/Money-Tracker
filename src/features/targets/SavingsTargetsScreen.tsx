@@ -107,7 +107,7 @@ export default function SavingsTargetsScreen() {
             return (
               <View
                 key={target.id}
-                className="bg-surface-light dark:bg-surface-dark rounded-card p-4"
+                className="bg-surface-light dark:bg-surface-dark rounded-card p-4 border border-hairline-light dark:border-hairline-dark"
               >
                 <View className="flex-row items-start justify-between">
                   <View className="flex-1 pr-3">

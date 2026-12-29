@@ -8,14 +8,14 @@ import { useThemeColors } from './useThemeColors';
 type TabMeta = {
   label: string;
   icon: React.ComponentProps<typeof Feather>['name'];
-  href: '/' | '/transactions' | '/accounts' | '/more';
+  href: '/' | '/transactions' | '/planning' | '/reports';
 };
 
 const TAB_META: Record<string, TabMeta> = {
-  index: { label: 'Ringkasan', icon: 'pie-chart', href: '/' },
-  transactions: { label: 'Transaksi', icon: 'list', href: '/transactions' },
-  accounts: { label: 'Akun', icon: 'credit-card', href: '/accounts' },
-  more: { label: 'Lainnya', icon: 'grid', href: '/more' },
+  index: { label: 'Beranda', icon: 'home', href: '/' },
+  transactions: { label: 'Ledger', icon: 'book-open', href: '/transactions' },
+  planning: { label: 'Planning', icon: 'target', href: '/planning' },
+  reports: { label: 'Laporan', icon: 'bar-chart-2', href: '/reports' },
 };
 
 function TabItem({
@@ -38,11 +38,11 @@ function TabItem({
         className="flex-1 items-center justify-center min-h-[56px] py-1.5 active:opacity-70"
       >
         <View
-          className={`w-12 h-7 rounded-chip items-center justify-center ${
+          className={`w-11 h-7 rounded-chip items-center justify-center ${
             active ? 'bg-accent-soft-light dark:bg-accent-soft-dark' : ''
           }`}
         >
-          <Feather name={meta.icon} size={20} color={active ? colors.accent : colors.muted} />
+          <Feather name={meta.icon} size={19} color={active ? colors.accent : colors.muted} />
         </View>
         <AppText
           variant="label"

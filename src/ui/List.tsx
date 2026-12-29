@@ -11,7 +11,7 @@ type ListGroupProps = PropsWithChildren<{
 export function ListGroup({ children, className = '' }: ListGroupProps) {
   return (
     <View
-      className={`bg-surface-light dark:bg-surface-dark rounded-card overflow-hidden ${className}`}
+      className={`bg-surface-light dark:bg-surface-dark rounded-card overflow-hidden border border-hairline-light dark:border-hairline-dark ${className}`}
     >
       {children}
     </View>
@@ -43,7 +43,7 @@ export function ListRow({
   const colors = useThemeColors();
   const content = (
     <View
-      className={`flex-row items-center px-4 py-3 min-h-[60px] ${
+      className={`flex-row items-center px-4 py-3 min-h-[56px] ${
         divider
           ? 'border-b border-hairline-light dark:border-hairline-dark'
           : ''
@@ -51,7 +51,7 @@ export function ListRow({
     >
       {icon && (
         <View
-          className={`w-10 h-10 rounded-control items-center justify-center mr-3 ${
+          className={`w-9 h-9 rounded-control items-center justify-center mr-3 ${
             destructive
               ? 'bg-danger-soft-light dark:bg-danger-soft-dark'
               : 'bg-accent-soft-light dark:bg-accent-soft-dark'
@@ -59,7 +59,7 @@ export function ListRow({
         >
           <Feather
             name={icon}
-            size={20}
+            size={18}
             color={destructive ? colors.danger : iconColor ?? colors.accent}
           />
         </View>

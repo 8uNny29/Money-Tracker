@@ -2,7 +2,7 @@ import type { Bucket, CategoryKind } from './types';
 
 type SystemCategoryKey = 'bunga_bank' | 'purifikasi_bunga';
 
-export const DB_VERSION = 7;
+export const DB_VERSION = 8;
 
 export const SQL_CREATE_TABLES = `
   CREATE TABLE IF NOT EXISTS accounts (
@@ -76,6 +76,33 @@ export const SQL_CREATE_TABLES = `
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
   );
 
+  CREATE TABLE IF NOT EXISTS budgets (
+    id TEXT PRIMARY KEY NOT NULL,
+    period_year INTEGER NOT NULL,
+    period_month INTEGER NOT NULL CHECK(period_month BETWEEN 1 AND 12),
+    category_id TEXT REFERENCES categories(id) ON DELETE CASCADE,
+    bucket TEXT CHECK(bucket IN ('needs', 'wants')),
+    limit_amount REAL NOT NULL CHECK(limit_amount > 0),
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    CHECK ((category_id IS NOT NULL) <> (bucket IS NOT NULL))
+  );
+
+  CREATE TABLE IF NOT EXISTS recurring_rules (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK(kind IN ('income', 'expense')),
+    amount REAL NOT NULL CHECK(amount > 0),
+    category_id TEXT REFERENCES categories(id) ON DELETE SET NULL,
+    account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,
+    bucket TEXT CHECK(bucket IN ('needs', 'wants')),
+    frequency TEXT NOT NULL CHECK(frequency IN ('weekly', 'monthly')),
+    next_due_on TEXT NOT NULL,
+    due_day INTEGER CHECK(due_day BETWEEN 1 AND 31),
+    is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0, 1)),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  );
+
   CREATE INDEX IF NOT EXISTS idx_ledger_account ON ledger_entries(account_id);
   CREATE INDEX IF NOT EXISTS idx_ledger_transaction ON ledger_entries(transaction_id);
   CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions(occurred_on);
@@ -83,9 +110,53 @@ export const SQL_CREATE_TABLES = `
   CREATE INDEX IF NOT EXISTS idx_transactions_debt ON transactions(debt_id);
   CREATE INDEX IF NOT EXISTS idx_debt_payments_debt ON debt_payments(debt_id);
   CREATE INDEX IF NOT EXISTS idx_categories_kind ON categories(kind, sort_order);
+  CREATE INDEX IF NOT EXISTS idx_budgets_period ON budgets(period_year, period_month);
+  CREATE INDEX IF NOT EXISTS idx_budgets_category ON budgets(category_id);
+  CREATE INDEX IF NOT EXISTS idx_recurring_due ON recurring_rules(next_due_on);
+  CREATE INDEX IF NOT EXISTS idx_recurring_active ON recurring_rules(is_active);
+`;
+
+/**
+ * Tables introduced in schema v8. Kept separate so the v7 -> v8 migration
+ * can add them without touching existing user data.
+ */
+export const SQL_CREATE_ERP_TABLES = `
+  CREATE TABLE IF NOT EXISTS budgets (
+    id TEXT PRIMARY KEY NOT NULL,
+    period_year INTEGER NOT NULL,
+    period_month INTEGER NOT NULL CHECK(period_month BETWEEN 1 AND 12),
+    category_id TEXT REFERENCES categories(id) ON DELETE CASCADE,
+    bucket TEXT CHECK(bucket IN ('needs', 'wants')),
+    limit_amount REAL NOT NULL CHECK(limit_amount > 0),
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    CHECK ((category_id IS NOT NULL) <> (bucket IS NOT NULL))
+  );
+
+  CREATE TABLE IF NOT EXISTS recurring_rules (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK(kind IN ('income', 'expense')),
+    amount REAL NOT NULL CHECK(amount > 0),
+    category_id TEXT REFERENCES categories(id) ON DELETE SET NULL,
+    account_id TEXT REFERENCES accounts(id) ON DELETE SET NULL,
+    bucket TEXT CHECK(bucket IN ('needs', 'wants')),
+    frequency TEXT NOT NULL CHECK(frequency IN ('weekly', 'monthly')),
+    next_due_on TEXT NOT NULL,
+    due_day INTEGER CHECK(due_day BETWEEN 1 AND 31),
+    is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0, 1)),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_budgets_period ON budgets(period_year, period_month);
+  CREATE INDEX IF NOT EXISTS idx_budgets_category ON budgets(category_id);
+  CREATE INDEX IF NOT EXISTS idx_recurring_due ON recurring_rules(next_due_on);
+  CREATE INDEX IF NOT EXISTS idx_recurring_active ON recurring_rules(is_active);
 `;
 
 export const SQL_DROP_ALL = `
+  DROP TABLE IF EXISTS budgets;
+  DROP TABLE IF EXISTS recurring_rules;
   DROP TABLE IF EXISTS debt_payments;
   DROP TABLE IF EXISTS ledger_entries;
   DROP TABLE IF EXISTS transactions;

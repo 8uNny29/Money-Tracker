@@ -27,8 +27,8 @@ export function Badge({
   tone?: BadgeTone;
 }) {
   return (
-    <View className={`px-2.5 py-1 rounded-chip ${toneClass[tone]}`}>
-      <AppText variant="label" tone={textTone[tone]}>
+    <View className={`px-2 py-0.5 rounded-chip ${toneClass[tone]}`}>
+      <AppText variant="label" tone={textTone[tone]} className="text-[11px] leading-4">
         {label}
       </AppText>
     </View>

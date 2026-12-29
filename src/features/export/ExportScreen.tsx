@@ -108,7 +108,7 @@ export default function ExportScreen() {
 
       notify(
         'Restore selesai',
-        `Akun ${counts.accounts}, kategori ${counts.categories}, transaksi ${counts.transactions}, utang ${counts.debts}, target ${counts.savingsTargets}.`
+        `Akun ${counts.accounts}, kategori ${counts.categories}, transaksi ${counts.transactions}, utang ${counts.debts}, target ${counts.savingsTargets}, anggaran ${counts.budgets}, jadwal ${counts.recurringRules}.`
       );
     } catch (cause) {
       notify('Restore gagal', errorMessage(cause, 'Backup tidak dipulihkan.'));
@@ -170,7 +170,7 @@ export default function ExportScreen() {
       const counts = await drive.restoreBackup(file);
       notify(
         'Restore selesai',
-        `Akun ${counts.accounts}, kategori ${counts.categories}, transaksi ${counts.transactions}, utang ${counts.debts}, target ${counts.savingsTargets}.`
+        `Akun ${counts.accounts}, kategori ${counts.categories}, transaksi ${counts.transactions}, utang ${counts.debts}, target ${counts.savingsTargets}, anggaran ${counts.budgets}, jadwal ${counts.recurringRules}.`
       );
     } catch (cause) {
       notify('Restore gagal', errorMessage(cause, 'Backup tidak dipulihkan.'));

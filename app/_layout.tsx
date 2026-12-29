@@ -62,8 +62,12 @@ export default function RootLayout() {
                 name="record"
                 options={{ headerShown: false, presentation: 'fullScreenModal' }}
               />
+              <Stack.Screen name="accounts/index" options={{ title: 'Akun' }} />
               <Stack.Screen name="accounts/create" options={{ title: 'Tambah akun', presentation: 'modal' }} />
               <Stack.Screen name="accounts/edit" options={{ title: 'Ubah akun', presentation: 'modal' }} />
+              <Stack.Screen name="budgets" options={{ title: 'Anggaran' }} />
+              <Stack.Screen name="recurring" options={{ title: 'Jadwal Rutin' }} />
+              <Stack.Screen name="recurring/create" options={{ title: 'Jadwal baru', presentation: 'modal' }} />
               <Stack.Screen name="debts" options={{ title: 'Utang & Piutang' }} />
               <Stack.Screen name="debts/create" options={{ title: 'Catatan utang', presentation: 'modal' }} />
               <Stack.Screen name="targets" options={{ title: 'Target tabungan' }} />

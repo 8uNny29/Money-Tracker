@@ -7,10 +7,10 @@ export default function TabLayout() {
       tabBar={(props) => <AppTabBar {...props} />}
       screenOptions={{ headerShown: false }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Ringkasan' }} />
-      <Tabs.Screen name="transactions" options={{ title: 'Transaksi' }} />
-      <Tabs.Screen name="accounts" options={{ title: 'Akun' }} />
-      <Tabs.Screen name="more" options={{ title: 'Lainnya' }} />
+      <Tabs.Screen name="index" options={{ title: 'Beranda' }} />
+      <Tabs.Screen name="transactions" options={{ title: 'Ledger' }} />
+      <Tabs.Screen name="planning" options={{ title: 'Planning' }} />
+      <Tabs.Screen name="reports" options={{ title: 'Laporan' }} />
     </Tabs>
   );
 }

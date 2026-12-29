@@ -13,7 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useServices } from '@/src/data/services-context';
 import { useAsyncData } from '@/src/data/hooks';
 import { todayISO } from '@/src/lib/date';
-import { formatMoney, isPositiveMoney, parseAmount } from '@/src/lib/money';
+import { formatMoney, isPositiveMoney, parseAmount, toAmountDigits } from '@/src/lib/money';
 import { errorMessage } from '@/src/data/services/errors';
 import { isAutoCategory } from '@/src/db/schema';
 import type { Account, Category } from '@/src/db/types';
@@ -64,19 +64,33 @@ function parseMode(value: string | string[] | undefined): RecordKind {
   return 'expense';
 }
 
+function paramString(value: string | string[] | undefined): string | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw && raw.length > 0 ? raw : null;
+}
+
 export default function RecordScreen() {
   const services = useServices();
   const router = useRouter();
   const colors = useThemeColors();
-  const params = useLocalSearchParams<{ mode?: string }>();
+  const params = useLocalSearchParams<{
+    mode?: string;
+    categoryId?: string;
+    accountId?: string;
+    amount?: string;
+    note?: string;
+  }>();
 
   const [kind, setKind] = useState<RecordKind>(() => parseMode(params.mode));
-  const [amount, setAmount] = useState('');
-  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [amount, setAmount] = useState(() => {
+    const initial = paramString(params.amount);
+    return initial ? toAmountDigits(initial) : '';
+  });
+  const [categoryId, setCategoryId] = useState<string | null>(() => paramString(params.categoryId));
   const [bucket, setBucket] = useState<'needs' | 'wants'>('needs');
-  const [accountId, setAccountId] = useState<string | null>(null);
+  const [accountId, setAccountId] = useState<string | null>(() => paramString(params.accountId));
   const [toAccountId, setToAccountId] = useState<string | null>(null);
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(() => paramString(params.note) ?? '');
   const [isNonHalal, setIsNonHalal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -343,7 +357,7 @@ export default function RecordScreen() {
                     </>
                   )}
 
-                  <View className="flex-row items-center justify-between mb-4 rounded-control bg-surface-light dark:bg-surface-dark px-4 py-3">
+                  <View className="flex-row items-center justify-between mb-4 rounded-control bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark px-4 py-3">
                     <View className="flex-1 pr-3">
                       <AppText variant="body" className="font-medium">
                         Bunga / dana non-halal
@@ -367,11 +381,11 @@ export default function RecordScreen() {
                   </View>
 
                   {isNonHalal ? (
-                    <View className="mb-4 rounded-control bg-accent-soft-light dark:bg-accent-soft-dark px-4 py-3">
+                    <View className="mb-4 rounded-control bg-warning-soft-light dark:bg-warning-soft-dark px-4 py-3">
                       <AppText variant="caption" className="font-medium">
                         Kategori otomatis
                       </AppText>
-                      <AppText variant="body" tone="accent" className="mt-1 font-medium">
+                      <AppText variant="body" tone="warning" className="mt-1 font-medium">
                         {nonHalalCategory?.name ?? 'Kategori sistem tidak ditemukan'}
                       </AppText>
                     </View>
@@ -384,7 +398,7 @@ export default function RecordScreen() {
                           setCategoryId(id);
                           if (errors.category) clearErrors();
                         }}
-                        emptyLabel="Belum ada kategori. Tambahkan lewat menu Lainnya."
+                        emptyLabel="Belum ada kategori. Tambahkan lewat menu Planning."
                       />
                       {errors.category ? (
                         <AppText variant="caption" tone="danger" className="-mt-2 mb-4">

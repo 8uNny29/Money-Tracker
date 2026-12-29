@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useServices } from '@/src/data/services-context';
 import { useAsyncData, useReloadOnFocus } from '@/src/data/hooks';
 import { formatDate, todayISO } from '@/src/lib/date';
@@ -35,6 +35,7 @@ type DirectionFilter = 'all' | 'owed_by_me' | 'owed_to_me';
 export default function DebtsScreen() {
   const services = useServices();
   const router = useRouter();
+  const params = useLocalSearchParams<{ pay?: string }>();
   const [filter, setFilter] = useState<DirectionFilter>('all');
   const [payTarget, setPayTarget] = useState<Debt | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -54,6 +55,14 @@ export default function DebtsScreen() {
   );
 
   useReloadOnFocus(reload);
+
+  // Deep link from the dashboard's due alert: open the pay sheet directly.
+  useEffect(() => {
+    const payId = typeof params.pay === 'string' ? params.pay : null;
+    if (!payId || payTarget) return;
+    const target = data.debts.find((debt) => debt.id === payId && !debt.settledAt);
+    if (target) setPayTarget(target);
+  }, [params.pay, data.debts, payTarget]);
 
   const visible = useMemo(
     () =>
@@ -170,7 +179,7 @@ export default function DebtsScreen() {
             return (
               <View
                 key={debt.id}
-                className="bg-surface-light dark:bg-surface-dark rounded-card overflow-hidden"
+                className="bg-surface-light dark:bg-surface-dark rounded-card overflow-hidden border border-hairline-light dark:border-hairline-dark"
               >
                 <Pressable
                   accessibilityRole="button"

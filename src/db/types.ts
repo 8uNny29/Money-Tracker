@@ -4,6 +4,8 @@ export type TransactionKind = 'income' | 'expense' | 'transfer' | 'adjustment';
 export type DebtDirection = 'owed_by_me' | 'owed_to_me';
 export type SavingsCategory = 'emergency_fund' | 'purchase' | 'investment';
 export type CategoryKind = 'income' | 'expense';
+export type RecurringFrequency = 'weekly' | 'monthly';
+export type BudgetStatus = 'safe' | 'warning' | 'over';
 
 export interface Account {
   id: string;
@@ -103,6 +105,53 @@ export type SavingsTargetInput = Pick<
   'name' | 'targetAmount' | 'currentAmount' | 'targetOn' | 'category'
 >;
 
+export interface Budget {
+  id: string;
+  periodYear: number;
+  periodMonth: number;
+  categoryId: string | null;
+  bucket: Bucket | null;
+  limitAmount: number;
+  createdAt: string;
+}
+
+export type BudgetInput = Pick<
+  Budget,
+  'periodYear' | 'periodMonth' | 'categoryId' | 'bucket' | 'limitAmount'
+>;
+
+export interface RecurringRule {
+  id: string;
+  name: string;
+  kind: 'income' | 'expense';
+  amount: number;
+  categoryId: string | null;
+  accountId: string | null;
+  bucket: Bucket | null;
+  frequency: RecurringFrequency;
+  nextDueOn: string;
+  /** Original day-of-month for monthly rules, preserved across short months. */
+  dueDay: number | null;
+  isActive: boolean;
+  note: string;
+  createdAt: string;
+}
+
+export type RecurringRuleInput = Pick<
+  RecurringRule,
+  | 'name'
+  | 'kind'
+  | 'amount'
+  | 'categoryId'
+  | 'accountId'
+  | 'bucket'
+  | 'frequency'
+  | 'nextDueOn'
+  | 'dueDay'
+  | 'isActive'
+  | 'note'
+>;
+
 export interface BackupData {
   accounts: Account[];
   categories: Category[];
@@ -111,6 +160,8 @@ export interface BackupData {
   ledgerEntries: LedgerEntry[];
   debtPayments: DebtPayment[];
   savingsTargets: SavingsTarget[];
+  budgets?: Budget[];
+  recurringRules?: RecurringRule[];
 }
 
 export interface BackupPayload {

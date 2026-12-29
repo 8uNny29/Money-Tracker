@@ -5,22 +5,28 @@ import type {
   Account,
   BackupData,
   BackupPayload,
+  Budget,
   Category,
   Debt,
   DebtPayment,
   LedgerEntry,
+  RecurringRule,
   SavingsTarget,
   Transaction,
 } from '../../db/types';
 import { createAccountRepository } from '../repositories/accounts';
+import { createBudgetRepository } from '../repositories/budgets';
 import { createCategoryRepository } from '../repositories/categories';
 import { createDebtRepository } from '../repositories/debts';
+import { createRecurringRepository } from '../repositories/recurring';
 import { createTargetRepository } from '../repositories/targets';
 import { createTransactionRepository } from '../repositories/transactions';
 import { DomainError } from './errors';
 
 export const BACKUP_FORMAT = 'money-tracker-backup';
-export const BACKUP_VERSION = 5;
+export const BACKUP_VERSION = 6;
+/** Backup versions this build can still restore. */
+export const SUPPORTED_BACKUP_VERSIONS = [5, 6];
 
 export interface RestoreCounts {
   accounts: number;
@@ -30,6 +36,8 @@ export interface RestoreCounts {
   ledgerEntries: number;
   debtPayments: number;
   savingsTargets: number;
+  budgets: number;
+  recurringRules: number;
 }
 
 export function createBackupService(db: SQLiteDatabase) {
@@ -38,17 +46,29 @@ export function createBackupService(db: SQLiteDatabase) {
   const debts = createDebtRepository(db);
   const transactions = createTransactionRepository(db);
   const targets = createTargetRepository(db);
+  const budgets = createBudgetRepository(db);
+  const recurring = createRecurringRepository(db);
 
   const collect = async (): Promise<BackupData> => {
-    const [accountList, categoryList, debtList, transactionList, paymentList, targetList] =
-      await Promise.all([
-        accounts.listRaw(),
-        categories.list(),
-        debts.list(),
-        transactions.listAll(),
-        debts.listAllPayments(),
-        targets.list(),
-      ]);
+    const [
+      accountList,
+      categoryList,
+      debtList,
+      transactionList,
+      paymentList,
+      targetList,
+      budgetList,
+      recurringList,
+    ] = await Promise.all([
+      accounts.listRaw(),
+      categories.list(),
+      debts.list(),
+      transactions.listAll(),
+      debts.listAllPayments(),
+      targets.list(),
+      budgets.listAll(),
+      recurring.list(),
+    ]);
 
     return {
       accounts: accountList,
@@ -58,6 +78,8 @@ export function createBackupService(db: SQLiteDatabase) {
       ledgerEntries: transactionList.flatMap((transaction) => transaction.entries),
       debtPayments: paymentList,
       savingsTargets: targetList,
+      budgets: budgetList,
+      recurringRules: recurringList,
     };
   };
 
@@ -175,7 +197,7 @@ export function createBackupService(db: SQLiteDatabase) {
     if (payload?.format !== BACKUP_FORMAT) {
       throw new DomainError('Format backup tidak dikenali.');
     }
-    if (payload.version !== BACKUP_VERSION) {
+    if (!SUPPORTED_BACKUP_VERSIONS.includes(payload.version)) {
       throw new DomainError(
         `Versi backup ${payload.version ?? '?'} tidak didukung. Gunakan backup versi ${BACKUP_VERSION}.`
       );
@@ -195,8 +217,15 @@ export function createBackupService(db: SQLiteDatabase) {
       throw new DomainError('Struktur backup tidak lengkap.');
     }
 
+    const budgetList: Budget[] = Array.isArray(data.budgets) ? data.budgets : [];
+    const recurringList: RecurringRule[] = Array.isArray(data.recurringRules)
+      ? data.recurringRules
+      : [];
+
     await db.withTransactionAsync(async () => {
       await db.execAsync(`
+        DELETE FROM budgets;
+        DELETE FROM recurring_rules;
         DELETE FROM debt_payments;
         DELETE FROM ledger_entries;
         DELETE FROM transactions;
@@ -305,6 +334,45 @@ export function createBackupService(db: SQLiteDatabase) {
           ]
         );
       }
+
+      for (const budget of budgetList) {
+        await db.runAsync(
+          `INSERT INTO budgets (id, period_year, period_month, category_id, bucket, limit_amount, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [
+            budget.id,
+            budget.periodYear,
+            budget.periodMonth,
+            budget.categoryId ?? null,
+            budget.bucket ?? null,
+            budget.limitAmount,
+            budget.createdAt,
+          ]
+        );
+      }
+
+      for (const rule of recurringList) {
+        await db.runAsync(
+          `INSERT INTO recurring_rules
+            (id, name, kind, amount, category_id, account_id, bucket, frequency, next_due_on, due_day, is_active, note, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            rule.id,
+            rule.name,
+            rule.kind,
+            rule.amount,
+            rule.categoryId ?? null,
+            rule.accountId ?? null,
+            rule.bucket ?? null,
+            rule.frequency,
+            rule.nextDueOn,
+            rule.dueDay ?? null,
+            rule.isActive ? 1 : 0,
+            rule.note ?? '',
+            rule.createdAt,
+          ]
+        );
+      }
     });
 
     return {
@@ -315,6 +383,8 @@ export function createBackupService(db: SQLiteDatabase) {
       ledgerEntries: data.ledgerEntries.length,
       debtPayments: data.debtPayments.length,
       savingsTargets: data.savingsTargets.length,
+      budgets: budgetList.length,
+      recurringRules: recurringList.length,
     };
   };
 

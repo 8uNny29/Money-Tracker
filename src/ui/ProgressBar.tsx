@@ -19,7 +19,7 @@ export function ProgressBar({ progress, tone = 'accent', className = '' }: Progr
 
   return (
     <View
-      className={`h-2.5 rounded-full overflow-hidden bg-surfaceAlt-light dark:bg-surfaceAlt-dark ${className}`}
+      className={`h-1.5 rounded-full overflow-hidden bg-surfaceAlt-light dark:bg-surfaceAlt-dark ${className}`}
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped) }}
     >

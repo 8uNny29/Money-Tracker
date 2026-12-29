@@ -12,6 +12,7 @@ import {
   AppText,
   Badge,
   Button,
+  Card,
   DataState,
   Input,
   ListGroup,
@@ -66,7 +67,7 @@ function badgeFor(transaction: Transaction, title: string) {
       tone: transaction.kind === 'expense' ? ('danger' as const) : ('success' as const),
     };
   }
-  if (transaction.systemKey) return { label: 'Non-halal', tone: 'neutral' as const };
+  if (transaction.systemKey) return { label: 'Non-halal', tone: 'warning' as const };
   if (transaction.kind === 'adjustment') return { label: 'Penyesuaian', tone: 'neutral' as const };
   return null;
 }
@@ -176,17 +177,17 @@ export default function TransactionsScreen() {
         accessibilityRole="button"
         accessibilityLabel={`Detail transaksi ${title}`}
         onPress={() => setSelected(transaction)}
-        className={`flex-row items-center px-4 py-3 active:opacity-70 ${
+        className={`flex-row items-center px-4 py-2.5 active:opacity-70 ${
           isLast ? '' : 'border-b border-hairline-light dark:border-hairline-dark'
         }`}
       >
         <View
-          className="w-1.5 h-10 rounded-full mr-3"
+          className="w-1 h-9 rounded-full mr-3"
           style={{ backgroundColor: rowAccent(transaction, colors) }}
         />
         <View className="flex-1 pr-2">
-          <View className="flex-row items-center gap-2 flex-wrap">
-            <AppText variant="body" className="font-medium">
+          <View className="flex-row items-center gap-1.5 flex-wrap">
+            <AppText variant="body" className="font-medium" numberOfLines={1}>
               {title}
             </AppText>
             {badge && <Badge label={badge.label} tone={badge.tone} />}
@@ -208,27 +209,27 @@ export default function TransactionsScreen() {
 
   const header = (
     <View className="mb-2">
-      <PageHeader title="Transaksi" />
+      <PageHeader title="Ledger" overline="Buku besar transaksi" />
 
       <MonthSwitcher offset={monthOffset} onChange={setMonthOffset} />
 
       <View className="flex-row gap-2 mb-4">
-        <View className="flex-1 rounded-card bg-surface-light dark:bg-surface-dark px-4 py-3">
+        <Card className="flex-1 py-3">
           <AppText variant="caption" tone="muted">
             Masuk
           </AppText>
           <AppText variant="subtitle" tone="success" money className="mt-0.5">
             {formatMoney(data.income)}
           </AppText>
-        </View>
-        <View className="flex-1 rounded-card bg-surface-light dark:bg-surface-dark px-4 py-3">
+        </Card>
+        <Card className="flex-1 py-3">
           <AppText variant="caption" tone="muted">
             Keluar
           </AppText>
           <AppText variant="subtitle" tone="danger" money className="mt-0.5">
             {formatMoney(data.expense)}
           </AppText>
-        </View>
+        </Card>
       </View>
 
       <Input
@@ -283,8 +284,8 @@ export default function TransactionsScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         renderItem={({ item: [date, items] }) => (
-          <View className="mb-4">
-            <AppText variant="caption" tone="muted" className="mb-1.5 px-1 font-medium">
+          <View className="mb-3">
+            <AppText variant="label" tone="muted" className="mb-1.5 px-1 uppercase">
               {formatDayHeading(date)}
             </AppText>
             <ListGroup>

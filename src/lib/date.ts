@@ -64,3 +64,19 @@ export function monthOffsetFor(year: number, month: number): number {
   const now = new Date();
   return (year - now.getFullYear()) * 12 + (month - now.getMonth());
 }
+
+export function daysInMonth(year: number, monthIndex: number): number {
+  return new Date(year, monthIndex + 1, 0).getDate();
+}
+
+/** Day of month (1-based) for an ISO date. */
+export function dayOfMonth(iso: string): number {
+  return Number(iso.slice(8, 10));
+}
+
+/** First and last day of a specific calendar month (monthIndex 0-based). */
+export function monthRangeFor(year: number, monthIndex: number): { start: string; end: string } {
+  const start = toISODate(new Date(year, monthIndex, 1));
+  const end = toISODate(new Date(year, monthIndex + 1, 0));
+  return { start, end };
+}

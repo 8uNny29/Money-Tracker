@@ -85,7 +85,23 @@ export function createDashboardRepository(db: SQLiteDatabase) {
     );
   };
 
-  return { getSnapshot, expenseByCategory };
+  /** Expense total for a date range, excluding system (non-halal) categories. */
+  const expenseBetween = async (start: string, end: string): Promise<number> => {
+    const row = await db.getFirstAsync<{ total: number }>(
+      `SELECT COALESCE(SUM(ABS(le.delta)), 0) AS total
+       FROM transactions t
+       JOIN ledger_entries le ON le.transaction_id = t.id
+       LEFT JOIN categories c ON c.id = t.category_id
+       WHERE t.kind = 'expense'
+         AND t.occurred_on >= ? AND t.occurred_on <= ?
+         AND c.system_key IS NULL
+         AND le.delta < 0`,
+      [start, end]
+    );
+    return row?.total ?? 0;
+  };
+
+  return { getSnapshot, expenseByCategory, expenseBetween };
 }
 
 export type DashboardRepository = ReturnType<typeof createDashboardRepository>;

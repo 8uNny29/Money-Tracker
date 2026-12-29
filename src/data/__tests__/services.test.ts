@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createTestDatabase } from '../../../test/sqlite-adapter';
 import { initializeDatabase } from '../../db/client';
+import { DB_VERSION, SQL_CREATE_TABLES, SEED_CATEGORIES } from '../../db/schema';
 import { createServices } from '../../data/provider';
 
 async function setup() {
@@ -325,4 +326,319 @@ test('adjustment writes the difference to reach a target balance', async () => {
   const transactions = await services.transactions.listAll();
   assert.equal(transactions.length, 1);
   assert.equal(transactions[0].kind, 'adjustment');
+});
+
+test('v7 database migrates to v8 without losing user data', async () => {
+  const db = createTestDatabase();
+  await db.execAsync(SQL_CREATE_TABLES);
+  // Simulate a v7 database: drop the v8 tables and set the old version.
+  await db.execAsync(`
+    DROP TABLE budgets;
+    DROP TABLE recurring_rules;
+    PRAGMA user_version = 7;
+  `);
+  for (const category of SEED_CATEGORIES) {
+    await db.runAsync(
+      'INSERT OR IGNORE INTO categories (id, name, kind, bucket, system_key, sort_order) VALUES (?, ?, ?, ?, ?, ?)',
+      [category.id, category.name, category.kind, category.bucket, category.systemKey, category.sortOrder]
+    );
+  }
+  await db.runAsync(
+    "INSERT INTO accounts (id, name, type, opening_balance, color, include_in_net_worth) VALUES ('acc-old', 'Dompet Lama', 'cash', 750, '#0F766E', 1)"
+  );
+
+  await initializeDatabase(db);
+
+  const version = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+  assert.equal(version?.user_version, DB_VERSION);
+
+  const services = createServices(db);
+  const accounts = await services.accounts.list();
+  assert.equal(accounts.length, 1);
+  assert.equal(accounts[0].name, 'Dompet Lama');
+  assert.equal(accounts[0].balance, 750);
+
+  // New tables exist and are usable.
+  const budgetId = await services.budgetService.create({
+    periodYear: 2026,
+    periodMonth: 1,
+    categoryId: 'cat-needs-makan',
+    bucket: null,
+    limitAmount: 1000,
+  });
+  assert.ok(budgetId);
+  const rules = await services.recurringService.list();
+  assert.equal(rules.length, 0);
+});
+
+test('budget service computes real-time variance and blocks duplicates', async () => {
+  const { services } = await setup();
+  const accountId = await services.accounts.insert({
+    name: 'Dompet',
+    type: 'cash',
+    openingBalance: 5000,
+    color: '#0F766E',
+    includeInNetWorth: true,
+  });
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1;
+  const occurredOn = `${year}-${String(month).padStart(2, '0')}-10`;
+
+  await services.transactionService.record({
+    kind: 'expense',
+    accountId,
+    amount: 900,
+    categoryId: 'cat-needs-makan',
+    bucket: 'needs',
+    occurredOn,
+  });
+
+  await services.budgetService.create({
+    periodYear: year,
+    periodMonth: month,
+    categoryId: 'cat-needs-makan',
+    bucket: null,
+    limitAmount: 1000,
+  });
+  await services.budgetService.create({
+    periodYear: year,
+    periodMonth: month,
+    categoryId: null,
+    bucket: 'wants',
+    limitAmount: 500,
+  });
+
+  await assert.rejects(
+    services.budgetService.create({
+      periodYear: year,
+      periodMonth: month,
+      categoryId: 'cat-needs-makan',
+      bucket: null,
+      limitAmount: 200,
+    }),
+    /sudah ada/
+  );
+
+  const status = await services.budgetService.getStatus(year, month);
+  assert.equal(status.budgets.length, 2);
+  const food = status.budgets.find((item) => item.categoryId === 'cat-needs-makan');
+  assert.equal(food?.actualAmount, 900);
+  assert.equal(food?.variance.status, 'warning');
+  assert.equal(food?.variance.remaining, 100);
+});
+
+test('recurring rule records a transaction and advances next due date', async () => {
+  const { services } = await setup();
+  const accountId = await services.accounts.insert({
+    name: 'Bank',
+    type: 'bank',
+    openingBalance: 1000,
+    color: '#1D4ED8',
+    includeInNetWorth: true,
+  });
+
+  const ruleId = await services.recurringService.create({
+    name: 'Internet',
+    kind: 'expense',
+    amount: 300,
+    categoryId: 'cat-needs-tagihan',
+    accountId,
+    bucket: 'needs',
+    frequency: 'monthly',
+    nextDueOn: '2026-01-31',
+    dueDay: 31,
+    isActive: true,
+    note: '',
+  });
+
+  const txId = await services.recurringService.recordNow(ruleId, '2026-01-31');
+  assert.ok(txId);
+  assert.equal((await services.accounts.getById(accountId))?.balance, 700);
+
+  const [rule] = await services.recurringService.list();
+  assert.equal(rule.nextDueOn, '2026-02-28');
+  assert.equal(rule.dueDay, 31);
+});
+
+test('balance sheet separates assets, liabilities and equity', async () => {
+  const { services } = await setup();
+  const cashId = await services.accounts.insert({
+    name: 'Dompet',
+    type: 'cash',
+    openingBalance: 1000,
+    color: '#0F766E',
+    includeInNetWorth: true,
+  });
+  await services.accounts.insert({
+    name: 'Reksa Dana',
+    type: 'investment',
+    openingBalance: 2500,
+    color: '#7C3AED',
+    includeInNetWorth: true,
+  });
+  await services.accounts.insert({
+    name: 'Di luar neraca',
+    type: 'bank',
+    openingBalance: 9999,
+    color: '#1D4ED8',
+    includeInNetWorth: false,
+  });
+  await services.debtService.create({
+    personName: 'Budi',
+    direction: 'owed_by_me',
+    principal: 700,
+    bucket: 'needs',
+    dueOn: null,
+    note: '',
+  });
+  await services.debtService.create({
+    personName: 'Sari',
+    direction: 'owed_to_me',
+    principal: 400,
+    bucket: null,
+    dueOn: null,
+    note: '',
+  });
+
+  // Paying a debt reduces cash and liabilities by the same amount.
+  await services.debtService.pay({
+    debtId: (await services.debtService.list('owed_by_me'))[0].id,
+    accountId: cashId,
+    amount: 200,
+    paidOn: '2026-01-15',
+  });
+
+  const sheet = await services.reportService.balanceSheet('2026-12-31');
+  assert.equal(sheet.assets.liquid, 800);
+  assert.equal(sheet.assets.investment, 2500);
+  assert.equal(sheet.assets.receivables, 400);
+  assert.equal(sheet.assets.total, 3700);
+  assert.equal(sheet.liabilities.total, 500);
+  assert.equal(sheet.equity, 3200);
+});
+
+test('restore accepts a v5 backup without the new ERP fields', async () => {
+  const { services } = await setup();
+  const accountId = await services.accounts.insert({
+    name: 'Dompet',
+    type: 'cash',
+    openingBalance: 500,
+    color: '#0F766E',
+    includeInNetWorth: true,
+  });
+  await services.transactionService.record({
+    kind: 'expense',
+    accountId,
+    amount: 150,
+    categoryId: 'cat-needs-makan',
+    bucket: 'needs',
+    occurredOn: '2026-01-12',
+  });
+
+  const payload = await services.backupService.exportPayload();
+  const legacy = {
+    ...payload,
+    version: 5,
+    data: {
+      accounts: payload.data.accounts,
+      categories: payload.data.categories,
+      debts: payload.data.debts,
+      transactions: payload.data.transactions,
+      ledgerEntries: payload.data.ledgerEntries,
+      debtPayments: payload.data.debtPayments,
+      savingsTargets: payload.data.savingsTargets,
+    },
+  };
+
+  const counts = await services.backupService.restore(JSON.stringify(legacy));
+  assert.equal(counts.accounts, 1);
+  assert.equal(counts.budgets, 0);
+  assert.equal(counts.recurringRules, 0);
+  assert.equal((await services.accounts.getById(accountId))?.balance, 350);
+});
+
+test('backup v6 round-trips budgets and recurring rules', async () => {
+  const { services } = await setup();
+  await services.accounts.insert({
+    name: 'Dompet',
+    type: 'cash',
+    openingBalance: 500,
+    color: '#0F766E',
+    includeInNetWorth: true,
+  });
+  await services.budgetService.create({
+    periodYear: 2026,
+    periodMonth: 2,
+    categoryId: null,
+    bucket: 'needs',
+    limitAmount: 1500,
+  });
+  await services.recurringService.create({
+    name: 'Listrik',
+    kind: 'expense',
+    amount: 250,
+    categoryId: 'cat-needs-tagihan',
+    accountId: (await services.accounts.list())[0].id,
+    bucket: 'needs',
+    frequency: 'monthly',
+    nextDueOn: '2026-02-05',
+    dueDay: 5,
+    isActive: true,
+    note: '',
+  });
+
+  const json = JSON.stringify(await services.backupService.exportPayload());
+  const counts = await services.backupService.restore(json);
+  assert.equal(counts.budgets, 1);
+  assert.equal(counts.recurringRules, 1);
+  assert.equal((await services.budgetService.listByPeriod(2026, 2)).length, 1);
+  assert.equal((await services.recurringService.list())[0].name, 'Listrik');
+});
+
+test('monthly series and needs-vs-wants analysis aggregate by period', async () => {
+  const { services } = await setup();
+  const accountId = await services.accounts.insert({
+    name: 'Dompet',
+    type: 'cash',
+    openingBalance: 10000,
+    color: '#0F766E',
+    includeInNetWorth: true,
+  });
+  const range = await import('../../lib/date').then((mod) => mod.monthRange(0));
+  await services.transactionService.record({
+    kind: 'income',
+    accountId,
+    amount: 3000,
+    categoryId: 'cat-income-gaji',
+    occurredOn: range.start,
+  });
+  await services.transactionService.record({
+    kind: 'expense',
+    accountId,
+    amount: 400,
+    categoryId: 'cat-needs-makan',
+    bucket: 'needs',
+    occurredOn: range.start,
+  });
+  await services.transactionService.record({
+    kind: 'expense',
+    accountId,
+    amount: 200,
+    categoryId: 'cat-wants-kuliner',
+    bucket: 'wants',
+    occurredOn: range.start,
+  });
+
+  const series = await services.reportService.monthlySeries(6);
+  assert.equal(series.length, 6);
+  const current = series[series.length - 1];
+  assert.equal(current.income, 3000);
+  assert.equal(current.expense, 600);
+  assert.equal(current.net, 2400);
+
+  const breakdown = await services.reportService.needsVsWants(range.start, range.end);
+  assert.equal(breakdown.needs, 400);
+  assert.equal(breakdown.wants, 200);
+  assert.equal(breakdown.total, 600);
 });
