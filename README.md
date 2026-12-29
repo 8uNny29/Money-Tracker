@@ -8,7 +8,7 @@ Aplikasi **personal financial ERP** berbasis mobile, **100% offline / local-firs
 
 ## Status Proyek
 
-- **Versi:** 2.3.0
+- **Versi:** 2.3.1
 - **Package / App ID:** `com.bunny.moneytracker`
 - **Build:** EAS Build, distribusi internal arm64-v8a APK
 - **Database:** `moneytracker-v2.db` (skema v8). Migrasi non-destruktif via `PRAGMA user_version`; data pengguna lama dipertahankan.
@@ -193,6 +193,13 @@ eas update --branch preview --message "Pesan"
 ---
 
 ## Changelog
+
+### 2.3.1
+
+- Keyboard: integrasi `react-native-keyboard-controller` (`KeyboardProvider` + `KeyboardAwareScrollView`/`KeyboardAvoidingView`) agar input terdorong di atas keyboard pada iOS dan Android edge-to-edge; fallback RN di web. Modul native, perlu rebuild dev/EAS build.
+- Perbaikan layout layar Akun: header dobel dihapus, `HeroCard` dirapikan, nama akun dan saldo tidak turun baris.
+- Tombol `ghost` (Batal, Hapus akun, dll.) kini punya latar `surfaceAlt` dan label `accent`/`danger` yang terlihat.
+- Baris switch "Hitung dalam net worth" diberi border hairline.
 
 ### 2.3.0
 
