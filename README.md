@@ -8,7 +8,7 @@ Aplikasi **personal financial ERP** berbasis mobile, **100% offline / local-firs
 
 ## Status Proyek
 
-- **Versi:** 2.1.0
+- **Versi:** 2.2.0
 - **Package / App ID:** `com.bunny.moneytracker`
 - **Build:** EAS Build, distribusi internal arm64-v8a APK
 - **Database:** `moneytracker-v2.db` (skema v8). Migrasi non-destruktif via `PRAGMA user_version`; data pengguna lama dipertahankan.
@@ -185,14 +185,29 @@ eas update --branch preview --message "Pesan"
 
 ## Batasan yang Diketahui
 
-1. Belum ada notifikasi tagihan; fitur tagihan belum punya UI.
+1. Pengingat jatuh tempo hanya in-app (alert Beranda/Planning); belum ada notifikasi lokal OS.
 2. Kalkulator budget 50/30/20 belum diimplementasikan.
 3. Foto struk belum dipakai UI.
-4. Metrik dihitung dari bulan berjalan, bukan rata-rata tiga bulan.
+4. Metrik kesehatan memakai bulan berjalan; tren MoM tersedia untuk 6 bulan, belum rata-rata bergerak.
 
 ---
 
 ## Changelog
+
+### 2.2.0
+
+- Upgrade ke Personal Financial ERP: skema v8 dengan tabel `budgets` dan `recurring_rules`, migrasi non-destruktif via `PRAGMA user_version` (tanpa `DROP TABLE`).
+- Modul Anggaran: pagu per kelompok/kategori per bulan, realisasi real-time, persen pemakaian, sisa/defisit, status Aman/Waspada/Over-budget.
+- Modul Jadwal Rutin: aturan bulanan/mingguan, deteksi jatuh tempo <=7 hari, tombol Catat 1-tap yang mencatat transaksi dan memajukan tanggal jatuh tempo.
+- Neraca keuangan pribadi: Aset (Likuid, Investasi, Piutang), Liabilitas, Ekuitas, filter per bulan.
+- Analitik multi-bulan: tren 6 bulan (MoM), proyeksi saldo likuid akhir bulan, analisis kebutuhan vs keinginan.
+- Backup JSON v6 menyertakan anggaran dan jadwal rutin; restore tetap menerima backup v5.
+- Redesign Executive Minimalist: token netral hangat/slate, emerald/amber/rose, progress bar tipis, micro-badge, `StatTile`, `BudgetBar`, `TrendChart`; `DESIGN.md` diperbarui.
+- Navigasi baru: Beranda, Ledger, Catat, Planning, Laporan; Akun pindah ke `/accounts`; rute baru `/budgets`, `/recurring`, `/recurring/create`.
+- Beranda ringkasan eksekutif: kekayaan bersih, arus kas + proyeksi, skor kesehatan MoM, alert jatuh tempo, status anggaran.
+- Ledger: tampilan buku besar per tanggal dengan pencarian cepat dan filter.
+- `/record` mendukung prefill parameter (`mode`, `categoryId`, `accountId`, `amount`, `note`); sakelar non-halal dipertahankan.
+- Test baru: migrasi v7->v8, budgeting, recurring, analitik/forecast, balance sheet, backup v5/v6.
 
 ### 2.1.0
 
