@@ -2,7 +2,7 @@
   "expo": {
     "name": "Money Tracker",
     "slug": "Money-Tracker",
-    "version": "2.2.0",
+    "version": "2.3.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "moneytracker",
@@ -13,6 +13,7 @@
     },
     "android": {
       "edgeToEdgeEnabled": true,
+      "softwareKeyboardLayoutMode": "resize",
       "predictiveBackGestureEnabled": false,
       "package": "com.bunny.moneytracker"
     },
@@ -38,9 +39,9 @@
         {
           "image": "./assets/images/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
+          "backgroundColor": "#F4F6FB",
           "dark": {
-            "backgroundColor": "#ffffff"
+            "backgroundColor": "#080B12"
           }
         }
       ],

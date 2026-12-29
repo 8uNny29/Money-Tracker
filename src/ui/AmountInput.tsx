@@ -80,8 +80,8 @@ export function AmountInput({
               setFocused(false);
               onBlur?.(event);
             }}
-            style={[HERO_TEXT_STYLE, { minWidth: 0 }]}
-            className="flex-1 min-w-0 py-1 text-hero-ink-light dark:text-hero-ink-dark"
+            style={[HERO_TEXT_STYLE, { minWidth: 0, color: colors.heroInk }]}
+            className="flex-1 min-w-0 py-1"
             {...props}
           />
         </View>
@@ -133,7 +133,7 @@ export function AmountInput({
             setFocused(false);
             onBlur?.(event);
           }}
-          className="flex-1 min-w-0 min-h-[44px] py-3 text-ink-light dark:text-ink-dark text-base"
+          className="flex-1 min-w-0 min-h-[44px] py-3 text-ink-light dark:text-ink-dark text-[15px]"
           style={{ fontVariant: ['tabular-nums'], minWidth: 0 }}
           {...props}
         />

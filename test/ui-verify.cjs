@@ -243,7 +243,7 @@ async function main() {
   })()`);
   check(
     'custom tab bar with center record button',
-    tabBar?.tabs?.join(',') === 'Ringkasan,Transaksi,Akun,Lainnya' && tabBar?.catatHref === '/record',
+    tabBar?.tabs?.join(',') === 'Beranda,Ledger,Planning,Laporan' && tabBar?.catatHref === '/record',
     JSON.stringify(tabBar)
   );
   await shot('01-first-run');
@@ -369,19 +369,46 @@ async function main() {
   check('dashboard left onboarding', !body.includes('Mulai dari satu akun'));
   await shot('10-dashboard-filled');
 
-  // ---------- More hub ----------
-  await clickHref('/more');
+  // ---------- Planning hub ----------
+  await clickHref('/planning');
   await sleep(1200);
   body = await bodyText();
   check(
-    'more hub renders entries',
-    body.includes('Utang & Piutang') && body.includes('Target tabungan') && body.includes('Kategori') && body.includes('Ekspor'),
-    body.slice(0, 120)
+    'planning hub renders entries',
+    body.includes('Anggaran') &&
+      body.includes('Jadwal rutin') &&
+      body.includes('Target tabungan') &&
+      body.includes('Utang & piutang') &&
+      body.includes('Akun') &&
+      body.includes('Kategori'),
+    body.slice(0, 160)
   );
-  await shot('11-more');
+  await shot('11-planning');
+
+  // ---------- Reports ----------
+  await clickHref('/reports');
+  await sleep(1500);
+  body = await bodyText();
+  check(
+    'reports renders balance sheet and trend',
+    body.includes('Neraca') && body.includes('Ekuitas') && body.includes('Tren 6 bulan'),
+    body.slice(0, 160)
+  );
+  await shot('11b-reports');
+
+  // ---------- Budgets ----------
+  await clickHref('/planning');
+  await sleep(1000);
+  await clickText('Anggaran', { exact: true });
+  await sleep(1500);
+  body = await bodyText();
+  check('budget screen renders', body.includes('Total pemakaian'), body.slice(0, 100));
+  await shot('11c-budgets');
 
   // ---------- Debt ----------
-  await clickText('Utang & Piutang');
+  await ev('window.history.back()');
+  await sleep(1200);
+  await clickText('Utang & piutang');
   await sleep(1800);
   await clickText('Tambah catatan');
   await sleep(2200);
@@ -408,8 +435,8 @@ async function main() {
   await shot('14-debt-paid');
 
   // ---------- Targets ----------
-  await ev('window.history.back()');
-  await sleep(1500);
+  await clickHref('/planning');
+  await sleep(1200);
   await clickText('Target tabungan', { exact: true });
   await sleep(1800);
   await clickText('Buat target', { exact: true });
@@ -425,8 +452,8 @@ async function main() {
   await shot('15-targets');
 
   // ---------- Categories ----------
-  await ev('window.history.back()');
-  await sleep(1500);
+  await clickHref('/planning');
+  await sleep(1200);
   await clickText('Kategori', { exact: true });
   await sleep(1800);
   body = await bodyText();
@@ -438,10 +465,10 @@ async function main() {
   check('category sheet opens', body.includes('Sub-kategori baru'), body.slice(0, 80));
   await shot('16-category-sheet');
 
-  // ---------- Export ----------
-  await ev('window.history.back()');
+  // ---------- Export (via Reports) ----------
+  await clickHref('/reports');
   await sleep(1500);
-  await clickText('Ekspor & cadangan', { exact: true });
+  await clickText('Ekspor & backup');
   await sleep(1800);
   body = await bodyText();
   check(
@@ -467,9 +494,12 @@ async function main() {
   await clickHref('/accounts');
   await sleep(1200);
   await shot('20-light-accounts');
-  await clickHref('/more');
+  await clickHref('/planning');
   await sleep(1200);
-  await shot('21-light-more');
+  await shot('21-light-planning');
+  await clickHref('/reports');
+  await sleep(1200);
+  await shot('21b-light-reports');
 
   // ---------- Record screen light ----------
   await clickLabel('Catat transaksi');

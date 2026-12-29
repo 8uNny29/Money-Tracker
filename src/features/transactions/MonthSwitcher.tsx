@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { monthOffsetFor, monthRange, formatMonthName, formatMonthYear } from '@/src/lib/date';
@@ -11,10 +11,14 @@ type MonthSwitcherProps = {
 
 export function MonthSwitcher({ offset, onChange }: MonthSwitcherProps) {
   const [open, setOpen] = useState(false);
-  const [year, setYear] = useState(() => monthRange(offset).year);
-  const colors = useThemeColors();
   const current = monthRange(offset);
+  const [year, setYear] = useState(current.year);
+  const colors = useThemeColors();
   const months = useMemo(() => Array.from({ length: 12 }, (_, month) => month), []);
+
+  useEffect(() => {
+    setYear(current.year);
+  }, [current.year]);
 
   const openPicker = () => {
     setYear(current.year);
@@ -23,7 +27,7 @@ export function MonthSwitcher({ offset, onChange }: MonthSwitcherProps) {
 
   return (
     <View className="mb-4">
-      <View className="flex-row items-center justify-between rounded-chip bg-surface-light dark:bg-surface-dark p-1">
+      <View className="flex-row items-center justify-between rounded-chip bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark p-1">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Bulan sebelumnya"

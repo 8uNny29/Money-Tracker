@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import type { AccountType, Bucket } from '../../db/types';
-import { monthRange, toISODate } from '../../lib/date';
+import { monthRange, monthRangeFor, toISODate } from '../../lib/date';
 import { buildMonthlyTrend, type MonthlyTrendPoint } from '../../lib/analytics';
 import { createReportRepository } from '../repositories/reports';
 
@@ -69,22 +69,42 @@ export function createReportService(db: SQLiteDatabase) {
     };
   };
 
-  /** Last `count` months including the current one, oldest first. */
-  const monthlySeries = async (count = 6): Promise<MonthlyTrendPoint[]> => {
+  /**
+   * `count` consecutive months ending at the current month, or at the given
+   * anchor (1-based month) when the report screen is filtered to another month.
+   * Oldest first.
+   */
+  const monthlySeries = async (
+    count = 6,
+    anchor?: { year: number; month: number }
+  ): Promise<MonthlyTrendPoint[]> => {
+    const now = new Date();
+    const anchorYear = anchor?.year ?? now.getFullYear();
+    const anchorMonthIndex = anchor ? anchor.month - 1 : now.getMonth();
+    const anchorDate = new Date(anchorYear, anchorMonthIndex, 1);
+
     const points = [];
     for (let offset = -(count - 1); offset <= 0; offset += 1) {
-      const range = monthRange(offset);
+      const date = new Date(anchorDate.getFullYear(), anchorDate.getMonth() + offset, 1);
+      const year = date.getFullYear();
+      const monthIndex = date.getMonth();
+      const range = monthRangeFor(year, monthIndex);
       points.push({
         start: range.start,
-        year: range.year,
-        month: range.month,
+        year,
+        month: monthIndex,
         income: 0,
         expense: 0,
         debtPayment: 0,
       });
     }
     const start = points[0]?.start ?? monthRange(0).start;
-    const end = monthRange(0).end;
+    const end = points[points.length - 1]?.start
+      ? monthRangeFor(
+          points[points.length - 1].year,
+          points[points.length - 1].month
+        ).end
+      : monthRange(0).end;
 
     const [totals, payments] = await Promise.all([
       reports.monthlyTotals(start, end),

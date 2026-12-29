@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 
 export interface AsyncState<T> {
@@ -8,6 +8,10 @@ export interface AsyncState<T> {
   reload: () => void;
 }
 
+/**
+ * Loads async data with a stable "initial load only" flag so focus reloads
+ * update the screen in place instead of flashing a full-screen spinner.
+ */
 export function useAsyncData<T>(
   loader: () => Promise<T>,
   initial: T,
@@ -17,15 +21,18 @@ export function useAsyncData<T>(
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  const hasLoaded = useRef(false);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    if (!hasLoaded.current) setLoading(true);
     setError(null);
 
     loader()
       .then((result) => {
-        if (active) setData(result);
+        if (!active) return;
+        hasLoaded.current = true;
+        setData(result);
       })
       .catch((cause: unknown) => {
         if (active) setError(cause instanceof Error ? cause.message : 'Gagal memuat data.');
@@ -44,9 +51,25 @@ export function useAsyncData<T>(
   return { data, loading, error, reload };
 }
 
+const FOCUS_RELOAD_THROTTLE_MS = 1500;
+
+/**
+ * Reloads when the screen regains focus, skipping the initial mount and
+ * throttling rapid back-and-forth navigation to avoid redundant queries.
+ */
 export function useReloadOnFocus(reload: () => void): void {
+  const firstFocus = useRef(true);
+  const lastReload = useRef(0);
+
   useFocusEffect(
     useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      const now = Date.now();
+      if (now - lastReload.current < FOCUS_RELOAD_THROTTLE_MS) return;
+      lastReload.current = now;
       reload();
     }, [reload])
   );

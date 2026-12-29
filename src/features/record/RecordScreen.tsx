@@ -24,6 +24,7 @@ import {
   Button,
   CategoryPicker,
   DataState,
+  GlassSurface,
   HeroCard,
   Input,
   SegmentedControl,
@@ -271,6 +272,7 @@ export default function RecordScreen() {
             <ScrollView
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
+              automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
               contentContainerStyle={{ padding: 20, paddingBottom: 24 }}
             >
               <SegmentedControl
@@ -437,14 +439,14 @@ export default function RecordScreen() {
         </DataState>
 
         {data.accounts.length > 0 && (
-          <View className="px-5 pt-3 pb-2 bg-surface-light dark:bg-surface-dark border-t border-hairline-light dark:border-hairline-dark">
+          <GlassSurface radiusClass="rounded-t-sheet" className="px-5 pt-3 pb-2">
             <Button
               title={SAVE_LABEL[kind]}
               size="lg"
               onPress={handleSave}
               loading={saving}
             />
-          </View>
+          </GlassSurface>
         )}
       </KeyboardAvoidingView>
     </SafeAreaView>

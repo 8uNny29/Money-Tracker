@@ -106,12 +106,13 @@ export default function PlanningScreen() {
   const services = useServices();
   const router = useRouter();
   const colors = useThemeColors();
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth() + 1;
 
   const { data, loading, error, reload } = useAsyncData<PlanningData>(
     async () => {
+      // Resolve "now" inside the loader so a month rollover refreshes on focus.
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth() + 1;
       const [status, dueItems, recurring, targets, totals] = await Promise.all([
         services.budgetService.getStatus(year, month),
         services.recurringService.dueSoon(),
@@ -134,7 +135,7 @@ export default function PlanningScreen() {
       };
     },
     EMPTY,
-    [services, year, month]
+    [services]
   );
 
   useReloadOnFocus(reload);
@@ -142,17 +143,17 @@ export default function PlanningScreen() {
   const targetPercent = data.targetGoal > 0 ? (data.targetSaved / data.targetGoal) * 100 : 0;
 
   return (
-    <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 32 } }}>
+    <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 112 } }}>
       <PageHeader title="Planning" overline="Perencanaan & pengendalian" />
 
       <DataState loading={loading} error={error} empty={false} onRetry={reload} emptyTitle="">
-        <View className="flex-row gap-2 mb-2">
+        <View className="flex-row gap-2 mb-4">
           <StatTile label="Utang" value={formatMoney(data.owedByMe)} money />
           <StatTile label="Piutang" value={formatMoney(data.owedToMe)} money />
         </View>
 
-        <Card className="mb-2">
-          <View className="flex-row items-center justify-between mb-1.5">
+        <Card className="mb-4">
+          <View className="flex-row items-center justify-between mb-2">
             <AppText variant="caption" tone="muted">
               Pemakaian anggaran bulan ini
             </AppText>
@@ -162,29 +163,29 @@ export default function PlanningScreen() {
           </View>
           <ProgressBar
             progress={Math.min(data.totalPercent, 100)}
-            tone={data.totalPercent > 100 ? 'danger' : data.totalPercent >= 80 ? 'warning' : 'success'}
+            tone={data.totalPercent > 100 ? 'danger' : data.totalPercent >= 80 ? 'warning' : 'accent'}
           />
-          <AppText variant="caption" tone="muted" money className="mt-1.5">
+          <AppText variant="caption" tone="muted" money className="mt-2">
             {formatMoney(data.totalActual)} dari {formatMoney(data.totalLimit)}
           </AppText>
+          {data.budgets.length > 0 && (
+            <View className="mt-4 pt-4 border-t border-hairline-light dark:border-hairline-dark gap-4">
+              {data.budgets.slice(0, 3).map((budget) => (
+                <BudgetBar
+                  key={budget.id}
+                  label={budget.label}
+                  actual={budget.actualAmount}
+                  limit={budget.limitAmount}
+                  percent={budget.variance.percent}
+                  status={budget.variance.status}
+                  compact
+                />
+              ))}
+            </View>
+          )}
         </Card>
 
-        {data.budgets.length > 0 && (
-          <Card className="mb-5 gap-4">
-            {data.budgets.slice(0, 3).map((budget) => (
-              <BudgetBar
-                key={budget.id}
-                label={budget.label}
-                actual={budget.actualAmount}
-                limit={budget.limitAmount}
-                percent={budget.variance.percent}
-                status={budget.variance.status}
-              />
-            ))}
-          </Card>
-        )}
-
-        <SectionHeader title="Ringkasan perencanaan" />
+        <SectionHeader title="Ringkasan" />
         <ListGroup className="mb-5">
           <ListRow
             title="Jatuh tempo 7 hari"

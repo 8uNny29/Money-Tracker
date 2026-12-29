@@ -89,6 +89,28 @@ test('occurrencesBetween lists scheduled dates in a range', () => {
   assert.deepEqual(dates, ['2026-01-12', '2026-01-19']);
 });
 
+test('occurrencesBetween includes a due date on the range start', () => {
+  const dates = occurrencesBetween(
+    { nextDueOn: '2026-01-10', frequency: 'monthly', isActive: true },
+    '2026-01-10',
+    '2026-01-31'
+  );
+  assert.deepEqual(dates, ['2026-01-10']);
+});
+
+test('sumRecurringBetween counts a rule due today', () => {
+  const result = sumRecurringBetween(
+    [
+      { nextDueOn: '2026-01-10', frequency: 'monthly', isActive: true, kind: 'income', amount: 1000 },
+      { nextDueOn: '2026-01-10', frequency: 'monthly', isActive: true, kind: 'expense', amount: 250 },
+    ],
+    '2026-01-10',
+    '2026-01-31'
+  );
+  assert.equal(result.income, 1000);
+  assert.equal(result.expense, 250);
+});
+
 test('sumRecurringBetween totals income and expense occurrences', () => {
   const result = sumRecurringBetween(
     [

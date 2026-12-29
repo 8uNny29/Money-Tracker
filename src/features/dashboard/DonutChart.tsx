@@ -29,18 +29,18 @@ export function DonutChart({ data, centerLabel, centerValue, innerCircleColor }:
       <PieChart
         data={data}
         donut
-        radius={90}
-        innerRadius={60}
+        radius={84}
+        innerRadius={56}
         innerCircleColor={innerCircleColor}
         centerLabelComponent={() => (
-          <View className="items-center">
+          <View style={{ alignItems: 'center' }}>
             {centerLabel && (
               <AppText variant="caption" tone="muted">
                 {centerLabel}
               </AppText>
             )}
             {centerValue && (
-              <AppText variant="body" className="font-bold" money>
+              <AppText variant="caption" className="font-bold" money>
                 {centerValue}
               </AppText>
             )}

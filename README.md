@@ -8,7 +8,7 @@ Aplikasi **personal financial ERP** berbasis mobile, **100% offline / local-firs
 
 ## Status Proyek
 
-- **Versi:** 2.2.0
+- **Versi:** 2.3.0
 - **Package / App ID:** `com.bunny.moneytracker`
 - **Build:** EAS Build, distribusi internal arm64-v8a APK
 - **Database:** `moneytracker-v2.db` (skema v8). Migrasi non-destruktif via `PRAGMA user_version`; data pengguna lama dipertahankan.
@@ -22,7 +22,7 @@ Aplikasi **personal financial ERP** berbasis mobile, **100% offline / local-firs
 | Framework | Expo SDK 54, React Native 0.81, React 19 |
 | Bahasa | TypeScript strict |
 | Navigation | Expo Router 6 (file-based) |
-| Styling | NativeWind v4 (Tailwind) dengan token Executive Minimalist |
+| Styling | NativeWind v4 (Tailwind, `inlineRem: 16`) dengan token Minimalist Glass · Cobalt |
 | Database | `expo-sqlite` (WAL, foreign keys) |
 | Charts | `react-native-gifted-charts`, `react-native-svg` |
 | Icons | `@expo/vector-icons` (Feather) |
@@ -104,7 +104,7 @@ Transfer tidak dihitung sebagai pemasukan/pengeluaran. Breakdown memakai `catego
 
 ## UI/UX
 
-Arah visual **Executive Minimalist**: kanvas netral hangat/slate, kartu bersih ber-hairline, aksen emerald (masuk/sehat), amber (waspada), rose (defisit/over-budget), kartu "vault" terbalik untuk angka utama, progress bar tipis, dan micro-badge. Detail token dan pola layar ada di `DESIGN.md`.
+Arah visual **Minimalist Glass · Cobalt**: kanvas porselen dingin, kartu bersih ber-hairline, aksen utama kobalt, dan glass halus (blur) hanya pada hero, tab bar mengambang, action bar, dan sheet. Emerald/amber/rose dipakai untuk makna status. Detail token dan pola layar ada di `DESIGN.md`.
 
 - Bottom nav kustom 4 tab (Beranda, Ledger, Planning, Laporan) dengan tombol **Catat** di tengah menuju layar penuh `/record`.
 - Nominal auto-format saat diketik (`10000` -> `10.000`) lewat `AmountInput`.
@@ -193,6 +193,15 @@ eas update --branch preview --message "Pesan"
 ---
 
 ## Changelog
+
+### 2.3.0
+
+- Perbaikan konsistensi NativeWind native vs web: `inlineRem: 16` di Metro, hapus kelas arbitrary, warna lewat `useThemeColors()`.
+- Perbaikan keyboard: `Screen`/`Sheet`/`RecordScreen` memakai `KeyboardAvoidingView` dengan offset header; Android `softwareKeyboardLayoutMode: "resize"`.
+- Perbaikan performa: reload fokus tidak lagi menampilkan spinner penuh atau memicu query ganda.
+- Perbaikan bug: deep link `?pay=` utang tidak membuka ulang sheet; Catat jatuh tempo dari Beranda memakai tanggal hari ini; jadwal rutin yang jatuh tempo hari ini ikut proyeksi; tren Laporan mengikuti bulan terpilih; total anggaran tidak dobel hitung; edit jadwal yang tidak ada menampilkan pesan.
+- Redesign **Minimalist Glass · Cobalt**: palet kobalt + glass `GlassSurface`, `HeroCard` gradien kobalt, tab bar mengambang glass, `TrendChart` dengan label bulan sejajar, `DonutChart` konsisten.
+- Tambah dependency `expo-blur` (modul native; perlu rebuild dev/EAS build).
 
 ### 2.2.0
 

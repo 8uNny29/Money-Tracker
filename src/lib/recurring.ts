@@ -136,12 +136,12 @@ export function collectDueItems(
 }
 
 /**
- * Lists every occurrence of a rule strictly after `afterISO` and up to
- * `untilISO` (inclusive), stepping by the rule's frequency.
+ * Lists every occurrence of a rule from `fromISO` through `untilISO`
+ * (both inclusive), stepping by the rule's frequency.
  */
 export function occurrencesBetween(
   rule: { nextDueOn: string; frequency: RecurringFrequency; isActive: boolean; dueDay?: number | null },
-  afterISO: string,
+  fromISO: string,
   untilISO: string
 ): string[] {
   if (!rule.isActive) return [];
@@ -151,7 +151,7 @@ export function occurrencesBetween(
   let guard = 0;
   while (cursor <= untilISO && guard < 500) {
     guard += 1;
-    if (cursor > afterISO) dates.push(cursor);
+    if (cursor >= fromISO) dates.push(cursor);
     const next = nextDueDate(cursor, rule.frequency, rule.dueDay);
     if (next <= cursor) break;
     cursor = next;
@@ -159,7 +159,7 @@ export function occurrencesBetween(
   return dates;
 }
 
-/** Sums scheduled recurring income/expense after `afterISO` through `untilISO`. */
+/** Sums scheduled recurring income/expense from `fromISO` through `untilISO`. */
 export function sumRecurringBetween(
   rules: {
     nextDueOn: string;
@@ -169,13 +169,13 @@ export function sumRecurringBetween(
     kind: 'income' | 'expense';
     amount: number;
   }[],
-  afterISO: string,
+  fromISO: string,
   untilISO: string
 ): { income: number; expense: number } {
   let income = 0;
   let expense = 0;
   for (const rule of rules) {
-    const count = occurrencesBetween(rule, afterISO, untilISO).length;
+    const count = occurrencesBetween(rule, fromISO, untilISO).length;
     if (count === 0) continue;
     if (rule.kind === 'income') income += rule.amount * count;
     else expense += rule.amount * count;

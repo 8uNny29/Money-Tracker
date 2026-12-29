@@ -1,4 +1,4 @@
-import type { PropsWithChildren, ReactNode } from 'react';
+import { useContext, type PropsWithChildren, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -8,6 +8,7 @@ import {
   type ViewProps,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
+import { HeaderHeightContext } from '@react-navigation/elements';
 
 type ScreenProps = PropsWithChildren<ViewProps> & {
   scroll?: boolean;
@@ -17,6 +18,24 @@ type ScreenProps = PropsWithChildren<ViewProps> & {
   fab?: ReactNode;
   className?: string;
 };
+
+function KeyboardWrapper({ children }: PropsWithChildren) {
+  // Header height only exists inside a stack screen with a visible header;
+  // on tab screens it is undefined so the offset falls back to 0.
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
+
+  // With Android edge-to-edge enabled the window does not always resize for
+  // the keyboard, so KeyboardAvoidingView is required on both platforms.
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={headerHeight}
+      className="flex-1"
+    >
+      {children}
+    </KeyboardAvoidingView>
+  );
+}
 
 export function Screen({
   children,
@@ -34,6 +53,7 @@ export function Screen({
     <ScrollView
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
+      automaticallyAdjustKeyboardInsets={keyboardAvoiding && Platform.OS === 'ios'}
       {...scrollProps}
       contentContainerStyle={[
         { flexGrow: 1, padding: 20 },
@@ -54,14 +74,7 @@ export function Screen({
   );
 
   if (keyboardAvoiding) {
-    return (
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        className="flex-1"
-      >
-        {body}
-      </KeyboardAvoidingView>
-    );
+    return <KeyboardWrapper>{body}</KeyboardWrapper>;
   }
 
   return body;

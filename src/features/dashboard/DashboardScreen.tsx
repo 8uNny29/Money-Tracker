@@ -29,6 +29,7 @@ import {
   Card,
   DataState,
   EmptyState,
+  GlassSurface,
   HeroCard,
   ListGroup,
   ListRow,
@@ -43,6 +44,8 @@ import {
 import { DonutChart } from './DonutChart';
 
 type DashboardData = {
+  year: number;
+  monthIndex: number;
   accountCount: number;
   hasActivity: boolean;
   netWorth: number;
@@ -80,6 +83,8 @@ const EMPTY_FORECAST = calculateForecast({
 });
 
 const EMPTY_DATA: DashboardData = {
+  year: new Date().getFullYear(),
+  monthIndex: new Date().getMonth(),
   accountCount: 0,
   hasActivity: false,
   netWorth: 0,
@@ -138,14 +143,16 @@ function QuickAction({ label, icon, tileClass, iconColor, accessibilityLabel, on
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      className="flex-1 items-center justify-center rounded-card bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark py-3 active:opacity-70"
+      className="flex-1 active:opacity-70"
     >
-      <View className={`w-9 h-9 rounded-full items-center justify-center ${tileClass}`}>
-        <Feather name={icon} size={17} color={iconColor} />
-      </View>
-      <AppText variant="caption" className="font-medium mt-2">
-        {label}
-      </AppText>
+      <GlassSurface className="items-center justify-center py-3">
+        <View className={`w-9 h-9 rounded-full items-center justify-center ${tileClass}`}>
+          <Feather name={icon} size={17} color={iconColor} />
+        </View>
+        <AppText variant="caption" className="font-medium mt-2">
+          {label}
+        </AppText>
+      </GlassSurface>
     </Pressable>
   );
 }
@@ -155,20 +162,18 @@ export default function DashboardScreen() {
   const router = useRouter();
   const colors = useThemeColors();
   const [busyKey, setBusyKey] = useState<string | null>(null);
-  const now = useMemo(() => new Date(), []);
-  const year = now.getFullYear();
-  const monthIndex = now.getMonth();
-  const month = monthIndex + 1;
-  const range = useMemo(
-    () => ({
-      start: `${year}-${String(month).padStart(2, '0')}-01`,
-      end: `${year}-${String(month).padStart(2, '0')}-${String(daysInMonth(year, monthIndex)).padStart(2, '0')}`,
-    }),
-    [year, month, monthIndex]
-  );
 
   const { data, loading, error, reload } = useAsyncData<DashboardData>(
     async () => {
+      // Resolve "now" inside the loader so a day/month rollover refreshes on focus.
+      const now = new Date();
+      const year = now.getFullYear();
+      const monthIndex = now.getMonth();
+      const month = monthIndex + 1;
+      const range = {
+        start: `${year}-${String(month).padStart(2, '0')}-01`,
+        end: `${year}-${String(month).padStart(2, '0')}-${String(daysInMonth(year, monthIndex)).padStart(2, '0')}`,
+      };
       const today = todayISO();
       const [snapshot, expenses, categories, budgetStatus, dueItems, series, activeRules, expenseToDate] =
         await Promise.all([
@@ -193,6 +198,8 @@ export default function DashboardScreen() {
       const recurringRest = sumRecurringBetween(activeRules, today, range.end);
 
       return {
+        year,
+        monthIndex,
         accountCount: snapshot.accountCount,
         hasActivity: snapshot.totalIncome > 0 || snapshot.totalExpense > 0,
         netWorth: snapshot.netWorth,
@@ -237,10 +244,13 @@ export default function DashboardScreen() {
       };
     },
     EMPTY_DATA,
-    [services, range.start, range.end, year, month]
+    [services]
   );
 
   useReloadOnFocus(reload);
+
+  const year = data.year;
+  const monthIndex = data.monthIndex;
 
   const donut = useMemo(() => {
     const { needsTotal, wantsTotal, uncategorized } = data.breakdown;
@@ -276,7 +286,7 @@ export default function DashboardScreen() {
     }
     setBusyKey(item.key);
     try {
-      await services.recurringService.recordNow(item.id);
+      await services.recurringService.recordNow(item.id, todayISO());
       notify('Tercatat', `${item.title} sudah dicatat.`);
       reload();
     } catch (cause) {
@@ -342,7 +352,7 @@ export default function DashboardScreen() {
 
   if (!loading && !error && data.accountCount === 0) {
     return (
-      <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 32 } }}>
+      <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 112 } }}>
         <PageHeader title="Beranda" overline={formatMonthYear(year, monthIndex)} />
         <EmptyState
           icon="credit-card"
@@ -358,7 +368,7 @@ export default function DashboardScreen() {
   const forecastPositive = data.forecast.projectedBalance >= data.forecast.currentLiquid;
 
   return (
-    <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 32 } }}>
+    <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 112 } }}>
       <PageHeader title="Beranda" overline={formatMonthYear(year, monthIndex)} />
 
       <DataState loading={loading} error={error} empty={false} onRetry={reload} emptyTitle="">

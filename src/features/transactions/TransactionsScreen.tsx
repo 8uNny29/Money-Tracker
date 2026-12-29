@@ -280,12 +280,12 @@ export default function TransactionsScreen() {
         keyExtractor={([date]) => date}
         ListHeaderComponent={header}
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: 20, paddingBottom: 32, flexGrow: 1 }}
+        contentContainerStyle={{ padding: 20, paddingBottom: 112, flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         renderItem={({ item: [date, items] }) => (
           <View className="mb-3">
-            <AppText variant="label" tone="muted" className="mb-1.5 px-1 uppercase">
+            <AppText variant="label" tone="muted" className="mb-1.5 px-1">
               {formatDayHeading(date)}
             </AppText>
             <ListGroup>

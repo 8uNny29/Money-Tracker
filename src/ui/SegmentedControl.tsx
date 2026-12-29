@@ -32,7 +32,7 @@ export function SegmentedControl<T extends string>({
             accessibilityLabel={option.label}
             accessibilityState={{ selected: active }}
             onPress={() => onChange(option.value)}
-            className={`flex-1 min-h-[44px] items-center justify-center rounded-chip ${
+            className={`flex-1 min-h-[40px] items-center justify-center rounded-chip ${
               active ? 'bg-accent-light dark:bg-accent-dark' : ''
             }`}
           >
@@ -40,6 +40,7 @@ export function SegmentedControl<T extends string>({
               variant="caption"
               tone={active ? 'inverse' : 'muted'}
               className={active ? 'font-semibold' : ''}
+              numberOfLines={1}
             >
               {option.label}
             </AppText>

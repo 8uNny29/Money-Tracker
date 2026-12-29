@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useServices } from '@/src/data/services-context';
@@ -56,13 +56,18 @@ export default function DebtsScreen() {
 
   useReloadOnFocus(reload);
 
-  // Deep link from the dashboard's due alert: open the pay sheet directly.
+  // Deep link from the dashboard's due alert: open the pay sheet once, then
+  // clear the param so closing the sheet does not reopen it.
+  const handledPayParam = useRef<string | null>(null);
   useEffect(() => {
     const payId = typeof params.pay === 'string' ? params.pay : null;
-    if (!payId || payTarget) return;
+    if (!payId || handledPayParam.current === payId) return;
     const target = data.debts.find((debt) => debt.id === payId && !debt.settledAt);
-    if (target) setPayTarget(target);
-  }, [params.pay, data.debts, payTarget]);
+    if (!target) return;
+    handledPayParam.current = payId;
+    setPayTarget(target);
+    router.setParams({ pay: undefined });
+  }, [params.pay, data.debts, router]);
 
   const visible = useMemo(
     () =>

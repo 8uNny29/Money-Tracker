@@ -1,6 +1,6 @@
-import { ActivityIndicator, Pressable, useColorScheme, type PressableProps } from 'react-native';
+import { ActivityIndicator, Pressable, type PressableProps } from 'react-native';
 import { AppText } from './AppText';
-import { darkPalette, palette } from './tokens';
+import { useThemeColors } from './useThemeColors';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg';
@@ -31,7 +31,7 @@ const labelTone: Record<Variant, 'inverse' | 'default' | 'danger'> = {
 };
 
 const sizeClass: Record<Size, string> = {
-  sm: 'px-4',
+  sm: 'px-4 min-h-[40px]',
   md: 'px-5',
   lg: 'px-6 min-h-[52px]',
 };
@@ -46,14 +46,10 @@ export function Button({
   textTone,
   ...props
 }: ButtonProps) {
-  const colorScheme = useColorScheme();
+  const colors = useThemeColors();
   const isDisabled = disabled || loading;
   const solid = variant === 'primary' || variant === 'danger';
-  const spinnerColor = solid
-    ? colorScheme === 'dark'
-      ? darkPalette.inverse
-      : palette.inverse
-    : undefined;
+  const spinnerColor = solid ? colors.inverse : colors.muted;
 
   return (
     <Pressable
@@ -67,7 +63,7 @@ export function Button({
       {...props}
     >
       {loading && (
-        <ActivityIndicator size="small" color={spinnerColor} className="mr-2" />
+        <ActivityIndicator size="small" color={spinnerColor} style={{ marginRight: 8 }} />
       )}
       <AppText
         variant="body"

@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useServices } from '@/src/data/services-context';
 import { useAsyncData, useReloadOnFocus } from '@/src/data/hooks';
-import { formatMonthName, formatMonthYear, monthRange, todayISO } from '@/src/lib/date';
+import { formatDate, formatMonthName, monthRange, todayISO } from '@/src/lib/date';
 import { formatMoney } from '@/src/lib/money';
 import type { MonthlyTrendPoint } from '@/src/lib/analytics';
 import type { BalanceSheet } from '@/src/data/services/reports';
@@ -92,7 +92,10 @@ export default function ReportsScreen() {
     async () => {
       const [sheet, series, bucket] = await Promise.all([
         services.reportService.balanceSheet(asOf),
-        services.reportService.monthlySeries(6),
+        services.reportService.monthlySeries(6, {
+          year: range.year,
+          month: range.month + 1,
+        }),
         services.reportService.needsVsWants(range.start, range.end),
       ]);
       return {
@@ -105,16 +108,20 @@ export default function ReportsScreen() {
       };
     },
     EMPTY,
-    [services, asOf, range.start, range.end]
+    [services, asOf, range.start, range.end, range.year, range.month]
   );
 
   useReloadOnFocus(reload);
 
-  const trendData = data.series.map((point) => ({
-    label: formatMonthName(point.month),
-    income: point.income,
-    expense: point.expense,
-  }));
+  const trendData = useMemo(
+    () =>
+      data.series.map((point) => ({
+        label: formatMonthName(point.month),
+        income: point.income,
+        expense: point.expense,
+      })),
+    [data.series]
+  );
 
   const latest = data.series[data.series.length - 1];
   const previous = data.series[data.series.length - 2];
@@ -124,7 +131,7 @@ export default function ReportsScreen() {
   const wantsPercent = data.expenseTotal > 0 ? (data.wants / data.expenseTotal) * 100 : 0;
 
   return (
-    <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 32 } }}>
+    <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 112 } }}>
       <PageHeader title="Laporan" overline="Neraca & analisis" />
 
       <MonthSwitcher offset={monthOffset} onChange={setMonthOffset} />
@@ -141,7 +148,7 @@ export default function ReportsScreen() {
             {formatMoney(data.sheet.equity)}
           </AppText>
           <AppText variant="caption" tone="heroMuted" className="mt-2">
-            Per {formatMonthYear(range.year, range.month)} · Total aset dikurangi liabilitas
+            Per {formatDate(asOf)} · Total aset dikurangi liabilitas
           </AppText>
           <View className="h-px bg-hero-line-light dark:bg-hero-line-dark my-4" />
           <View className="flex-row gap-3">
@@ -164,9 +171,9 @@ export default function ReportsScreen() {
           </View>
         </HeroCard>
 
-        <SectionHeader title="Neraca" hint={`Posisi per ${formatMonthYear(range.year, range.month)}`} />
+        <SectionHeader title="Neraca" hint={`Posisi per ${formatDate(asOf)}`} />
         <Card className="mb-5">
-          <AppText variant="label" tone="muted" className="uppercase mb-1">
+          <AppText variant="label" tone="muted" className="mb-1">
             Aset
           </AppText>
           <MoneyRow label="Likuid (tunai, bank, e-wallet)" value={data.sheet.assets.liquid} />
@@ -174,7 +181,7 @@ export default function ReportsScreen() {
           <MoneyRow label="Piutang" value={data.sheet.assets.receivables} />
           <MoneyRow label="Total aset" value={data.sheet.assets.total} bold />
 
-          <AppText variant="label" tone="muted" className="uppercase mt-4 mb-1">
+          <AppText variant="label" tone="muted" className="mt-4 mb-1">
             Liabilitas
           </AppText>
           <MoneyRow label="Sisa utang" value={data.sheet.liabilities.total} bold />

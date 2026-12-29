@@ -96,7 +96,23 @@ export function createBudgetService(db: SQLiteDatabase) {
     const categoryNames = new Map(categoryList.map((category) => [category.id, category.name]));
     const joined = buildBudgetVariance(list, actualByCategory, actualByBucket, categoryNames);
     const totalLimit = joined.reduce((sum, item) => sum + item.limitAmount, 0);
-    const totalActual = joined.reduce((sum, item) => sum + item.actualAmount, 0);
+
+    // Total actual counts each expense once: a category with its own budget is
+    // not counted again inside its group budget.
+    const budgetedCategories = new Set(
+      list.filter((budget) => budget.categoryId).map((budget) => budget.categoryId as string)
+    );
+    const budgetedBuckets = new Set(
+      list.filter((budget) => budget.bucket).map((budget) => budget.bucket as Bucket)
+    );
+    let totalActual = 0;
+    for (const row of actualRows) {
+      if (row.categoryId && budgetedCategories.has(row.categoryId)) {
+        totalActual += row.amount;
+      } else if (row.bucket && budgetedBuckets.has(row.bucket)) {
+        totalActual += row.amount;
+      }
+    }
 
     return {
       budgets: joined,

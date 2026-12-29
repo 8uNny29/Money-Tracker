@@ -3,6 +3,7 @@ export { Button } from './Button';
 export { Input } from './Input';
 export { AmountInput } from './AmountInput';
 export { Card, HeroCard } from './Card';
+export { GlassSurface } from './GlassSurface';
 export { Screen } from './Screen';
 export { PageHeader } from './PageHeader';
 export { SectionHeader } from './SectionHeader';

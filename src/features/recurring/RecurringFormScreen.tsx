@@ -62,7 +62,11 @@ export default function RecurringFormScreen() {
     [services]
   );
 
-  const { data: existing } = useAsyncData(
+  const {
+    data: existing,
+    loading: loadingExisting,
+    error: existingError,
+  } = useAsyncData(
     () => (ruleId ? services.recurringService.getById(ruleId) : Promise.resolve(null)),
     null,
     [services, ruleId]
@@ -238,14 +242,31 @@ export default function RecurringFormScreen() {
         />
         <Input label="Catatan" value={note} onChangeText={setNote} placeholder="Opsional" />
 
-        {!loaded && ruleId && (
+        {!loaded && ruleId && !loadingExisting && !existing && (
+          <View className="mb-4 rounded-card border border-hairline-light dark:border-hairline-dark bg-surfaceAlt-light dark:bg-surfaceAlt-dark px-4 py-3">
+            <AppText variant="body" className="font-medium">
+              Jadwal tidak ditemukan
+            </AppText>
+            <AppText variant="caption" tone="muted" className="mt-1">
+              {existingError ?? 'Jadwal ini mungkin sudah dihapus.'}
+            </AppText>
+          </View>
+        )}
+
+        {!loaded && ruleId && loadingExisting && (
           <AppText variant="caption" tone="muted" className="mb-4">
             Memuat jadwal...
           </AppText>
         )}
 
         <View className="mt-2">
-          <Button title={ruleId ? 'Simpan perubahan' : 'Buat jadwal'} onPress={handleSave} loading={saving} />
+          {(!ruleId || loaded) && (
+            <Button
+              title={ruleId ? 'Simpan perubahan' : 'Buat jadwal'}
+              onPress={handleSave}
+              loading={saving}
+            />
+          )}
           <Button title="Batal" variant="ghost" onPress={() => router.back()} className="mt-3" />
         </View>
       </DataState>

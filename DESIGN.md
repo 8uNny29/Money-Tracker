@@ -4,305 +4,211 @@ Dokumen ini adalah acuan visual dan interaksi untuk seluruh UI Money Tracker.
 Sumber kebenaran token ada di kode: `src/ui/tokens.ts` dan `tailwind.config.js`.
 Jika dokumen dan kode berbeda, kode menang dan dokumen harus diperbarui.
 
-Arah visual: **Executive Minimalist** — kanvas netral hangat, tinta slate,
-kartu bersih dengan hairline tipis, aksen emerald untuk arus masuk/sehat, amber
-untuk waspada, rose untuk defisit/over-budget. Kartu "vault" gelap terbalik
-tetap dipakai untuk angka utama (kekayaan bersih/ekuitas). UX-nya berpusat pada
-aksi: bottom nav 4 tab dengan tombol **Catat** di tengah, layar catat transaksi
-penuh dengan nominal auto-format, dan beranda ringkasan eksekutif.
+Arah visual: **Minimalist Glass · Cobalt** — kanvas porselen dingin, kartu
+bersih ber-hairline tipis, aksen utama kobalt, dan glass halus hanya pada
+permukaan mengambang (hero, tab bar, action bar). Fitur ERP tetap lengkap:
+Beranda, Ledger, Planning, Laporan, Anggaran, Jadwal rutin, Utang, Target.
 
 ---
 
 ## 1. Prinsip
 
-1. **Mobile-first, satu kolom.** Semua layar dirancang untuk lebar ponsel
-   portrait 360–430dp. Ringkasan boleh berdampingan dua kolom; isi utama selalu
-   satu kolom.
-2. **Angka adalah bintang.** Nominal utama duduk di `HeroCard` dengan tipografi
-   besar; sisanya tenang dan padat.
-3. **Warna semantik.** `accent` (slate) untuk aksi utama; `success` (emerald)
-   untuk pemasukan/sehat/lunas; `warning` (amber) untuk waspada/keinginan;
-   `danger` (rose) untuk pengeluaran/defisit/over-budget/destruktif; `muted`
-   untuk netral/non-halal.
-4. **Kontrol pill, kontainer bersudut lembut.** Tombol, chip, segmented
-   control, badge berbentuk kapsul; kartu 18px; sheet 24px; input 12px.
-5. **Grup, bukan tumpukan kartu.** Baris sejenis digabung dalam `ListGroup`
-   dengan hairline internal.
+1. **Mobile-first, satu kolom.** Dirancang untuk lebar ponsel portrait 360–430dp.
+2. **Angka adalah bintang.** Nominal utama duduk di `HeroCard` gradien kobalt
+   dengan tipografi besar; sisanya tenang dan padat.
+3. **Satu aksen utama: kobalt.** Emerald/amber/rose hanya untuk makna status
+   (pemasukan/sehat, waspada, defisit/over-budget).
+4. **Glass secukupnya.** Blur hanya di hero, tab bar, action bar, dan sheet
+   header. Daftar dan form tetap solid agar terbaca dan ringan.
+5. **Grup, bukan tumpukan kartu.** Baris sejenis digabung dalam `ListGroup`.
 6. **Angka selalu tabular.** Semua nominal memakai `AppText money`
    (`fontVariant: ['tabular-nums']`).
-7. **Bahasa Indonesia, ringkas.** Label benda, tombol kata kerja, pesan galat
-   menyebut sebab dan akibat. Tanpa tanda seru, tanpa jargon.
-8. **Aksesibel secara default.** Tap target >= 44px, label terbaca screen
-   reader, kontras teks >= AA, mode gelap setara mode terang.
-9. **Catat dalam satu tarikan.** Tombol Catat selalu di tengah bottom nav;
-   layar catat memuat nominal, kategori, dan akun dalam satu gulir.
-10. **Ringkas sebelum detail.** Daftar menampilkan inti; detail dan aksi
-    destruktif muncul saat baris diketuk.
+7. **Konsisten native & web.** `inlineRem: 16` di Metro, semua warna lewat
+   `useThemeColors()` / kelas `-light dark:-dark`, tanpa `className` pada
+   komponen yang tidak di-map NativeWind (Modal, BlurView, LinearGradient, Svg, chart).
+8. **Bahasa Indonesia, ringkas.** Tanpa tanda seru, tanpa jargon.
+9. **Aksesibel.** Tap target >= 44px, kontras >= AA, mode gelap setara.
 
 ---
 
 ## 2. Token Warna
 
-Didefinisikan dua kali dan **wajib sinkron**: `palette`/`darkPalette` di
-`src/ui/tokens.ts` dan `theme.extend.colors` di `tailwind.config.js`.
+Sinkron di `src/ui/tokens.ts` dan `tailwind.config.js`.
 
 ### Palet terang dan gelap
 
 | Token | Light | Dark | Pakai untuk |
 | --- | --- | --- | --- |
-| `canvas` | `#F6F5F2` | `#0D0F12` | Latar layar (netral hangat/slate) |
-| `surface` | `#FFFFFF` | `#15181D` | Kartu, list group, sheet, header, tab bar |
-| `surfaceAlt` | `#F0EFEB` | `#1D2128` | Input, track segmented, badge netral |
-| `ink` | `#171A1F` | `#F2F3F5` | Teks utama, judul |
-| `muted` | `#5B6472` | `#9AA3AF` | Teks sekunder, hint, ikon non-aktif |
-| `hairline` | `#E2E0DA` | `#2A2F37` | Border 1px kartu/kontrol, pemisah |
-| `accent` | `#1F2937` | `#E5E7EB` | Aksi utama, pilihan aktif |
-| `accentSoft` | `#E8EAED` | `#262B33` | Latar pilihan/ikon lembut |
-| `inverse` | `#FFFFFF` | `#0D0F12` | Teks/ikon di atas bidang solid |
-| `success` | `#036A4F` | `#34D399` | Pemasukan, sehat, lunas, piutang |
-| `successSoft` | `#DDF3E9` | `#0C2B21` | Latar badge sukses |
-| `danger` | `#BE123C` | `#FB7185` | Pengeluaran, defisit, over-budget |
-| `dangerSoft` | `#FCE8ED` | `#3A1420` | Latar badge bahaya |
+| `canvas` | `#F4F6FB` | `#080B12` | Latar layar |
+| `surface` | `#FFFFFF` | `#10151F` | Kartu, list group, sheet, header |
+| `surfaceAlt` | `#EEF2F8` | `#171E2B` | Input, track, badge netral |
+| `ink` | `#0F172A` | `#F1F5F9` | Teks utama |
+| `muted` | `#5B6472` | `#94A3B8` | Teks sekunder, hint |
+| `hairline` | `#E2E8F0` | `#243044` | Border 1px, pemisah |
+| `accent` | `#1D4ED8` | `#60A5FA` | Kobalt: aksi utama, tab aktif, progres |
+| `accentSoft` | `#DBEAFE` | `#172554` | Latar pilihan lembut |
+| `inverse` | `#FFFFFF` | `#080B12` | Teks di atas bidang solid |
+| `success` | `#036A4F` | `#34D399` | Pemasukan, sehat, lunas |
+| `successSoft` | `#DDF3E9` | `#0C2B21` | Badge sukses |
+| `danger` | `#BE123C` | `#FB7185` | Defisit, over-budget, hapus |
+| `dangerSoft` | `#FCE8ED` | `#3A1420` | Badge bahaya |
 | `warning` | `#9A4A06` | `#FBBF24` | Waspada, keinginan, non-halal |
-| `warningSoft` | `#FDF1D8` | `#3A2A0B` | Latar badge peringatan |
+| `warningSoft` | `#FDF1D8` | `#3A2A0B` | Badge peringatan |
+| `glass` | `rgba(255,255,255,0.72)` | `rgba(15,23,42,0.66)` | Permukaan kaca |
+| `glassBorder` | `rgba(255,255,255,0.65)` | `rgba(148,163,184,0.22)` | Hairline kaca |
 
-### Token kartu vault (hero)
+### Hero (gradien kobalt)
 
-Kartu angka utama memakai palet **terbalik** terhadap tema.
-
-| Token | Light (kartu gelap) | Dark (kartu terang) | Pakai untuk |
-| --- | --- | --- | --- |
-| `hero` | `#11151B` | `#F3F4F6` | Latar kartu vault |
-| `heroInk` | `#F5F6F7` | `#11151B` | Nominal utama |
-| `heroMuted` | `#9AA3AF` | `#5B6472` | Label di vault |
-| `heroAccent` | `#E5E7EB` | `#1F2937` | Status netral di vault |
-| `heroSuccess` | `#34D399` | `#047857` | Status sehat/surplus |
-| `heroDanger` | `#FB7185` | `#BE123C` | Status kritis/defisit |
-| `heroLine` | `#2A2F37` | `#D9DBDF` | Hairline pemisah di vault |
+| Token | Light | Dark |
+| --- | --- | --- |
+| `heroStart` | `#1E3A8A` | `#1E3A8A` |
+| `heroEnd` | `#1D4ED8` | `#2563EB` |
+| `heroInk` | `#FFFFFF` | `#FFFFFF` |
+| `heroMuted` | `#D7E2FF` | `#D7E2FF` |
+| `heroAccent` | `#BFDBFE` | `#BFDBFE` |
+| `heroSuccess` | `#A7F3D0` | `#A7F3D0` |
+| `heroDanger` | `#FECDD3` | `#FECDD3` |
+| `heroLine` | `rgba(255,255,255,0.22)` | `rgba(255,255,255,0.22)` |
 
 ### Kontras terukur (WCAG 2.1)
 
 | Pasangan | Light | Dark | Status |
 | --- | --- | --- | --- |
-| `ink` di `canvas` | 16.00 | 17.29 | AAA |
-| `muted` di `surface` | 5.98 | 6.97 | AA |
-| `muted` di `surfaceAlt` | 5.20 | 6.33 | AA |
-| `accent` di `surface` | 14.68 | 14.37 | AAA |
-| `inverse` di `accent` | 14.68 | 15.50 | AAA |
-| `success` di `surface` | 6.61 | 9.26 | AA |
+| `ink` di `canvas` | 16.51 | 17.97 | AAA |
+| `ink` di `surface` | 17.85 | 16.68 | AAA |
+| `muted` di `surface` | 5.98 | 7.13 | AA |
+| `muted` di `canvas` | 5.53 | 7.68 | AA |
+| `muted` di `surfaceAlt` | 5.32 | 6.52 | AA |
+| `accent` di `surface` | 6.70 | 7.19 | AA |
+| `inverse` di `accent` | 6.70 | 7.74 | AA |
+| `accent` di `accentSoft` | 5.49 | 5.78 | AA |
+| `success` di `surface` | 6.61 | 9.51 | AA |
 | `success` di `successSoft` | 5.69 | 7.90 | AA |
-| `danger` di `surface` | 6.29 | 6.61 | AA |
+| `danger` di `surface` | 6.29 | 6.79 | AA |
 | `danger` di `dangerSoft` | 5.36 | 6.00 | AA |
-| `warning` di `surface` | 6.26 | 10.66 | AA |
+| `warning` di `surface` | 6.26 | 10.95 | AA |
 | `warning` di `warningSoft` | 5.59 | 8.30 | AA |
-| `accent` di `accentSoft` | 12.18 | 11.49 | AAA |
-| `heroInk` di `hero` | 16.92 | 16.64 | AAA |
-| `heroMuted` di `hero` | 7.18 | 5.44 | AA |
-| `heroSuccess` di `hero` | 9.52 | 4.98 | AA |
-| `heroDanger` di `hero` | 6.80 | 5.71 | AA |
-
-Aturan kontras:
-
-- Placeholder input wajib memakai `muted` dari `useThemeColors()`, bukan hex tetap.
-- Di atas latar lembut berwarna pakai tone warna yang sama.
-- Jangan menambah warna baru tanpa mengukur kontras pasangan light dan dark.
-
-### Warna semantik di layar
-
-| Makna | Tone | Contoh |
-| --- | --- | --- |
-| Aksi utama, pilihan aktif, transfer | `accent` | tombol Simpan, tab aktif |
-| Pemasukan, sehat, lunas, piutang | `success` | `+Rp 500.000`, badge "Aman", surplus |
-| Pengeluaran, defisit, over-budget | `danger` | `-Rp 25.000`, badge "Over-budget" |
-| Waspada, keinginan, non-halal | `warning` | badge "Waspada", "Jatuh Tempo" |
-| Netral, non-halal, penyesuaian | `muted` | catatan, tanggal, badge netral |
+| `heroInk` di `heroStart`/`heroEnd` | 10.36 / 6.70 | sama | AA–AAA |
+| `heroMuted` di `heroEnd` | 5.17 | 5.17 | AA |
+| `heroSuccess` di `heroEnd` | 5.23 | 5.23 | AA |
+| `heroDanger` di `heroEnd` | 4.75 | 4.75 | AA |
 
 ---
 
 ## 3. Tipografi
 
-Font sistem perangkat (tanpa font kustom). Semua teks lewat `AppText`.
+Font sistem. Semua teks lewat `AppText`.
 
 | Variant | Kelas | Ukuran | Berat | Pakai untuk |
 | --- | --- | --- | --- | --- |
-| `display` | `text-4xl font-extrabold` | 36 | 800 | Nominal utama di `HeroCard` |
-| `title` | `text-2xl font-bold` | 24 | 700 | Judul layar (`PageHeader`), judul sheet |
-| `subtitle` | `text-lg font-semibold` | 18 | 600 | Nama entitas, angka ringkasan |
-| `body` | `text-base` | 16 | 400 | Isi baris, label tombol |
-| `caption` | `text-sm` | 14 | 400 | Label metrik, hint, tanggal |
-| `label` | `text-xs font-semibold` | 12 | 600 | Badge, overline |
+| `display` | `text-[34px] leading-[40px] font-extrabold` | 34 | 800 | Nominal utama di `HeroCard` |
+| `title` | `text-2xl leading-8 font-bold` | 24 | 700 | Judul layar, judul sheet |
+| `subtitle` | `text-[17px] leading-6 font-semibold` | 17 | 600 | Nama entitas, angka ringkasan |
+| `body` | `text-[15px] leading-[22px]` | 15 | 400 | Isi baris, label tombol |
+| `caption` | `text-[13px] leading-[18px]` | 13 | 400 | Label, hint, tanggal |
+| `label` | `text-xs leading-4 font-semibold` | 12 | 600 | Badge, overline |
 
-Aturan:
-
-- `money` (`fontVariant: ['tabular-nums']`) **wajib** untuk semua nominal uang
-  dan persentase.
-- Overline di `PageHeader` boleh memakai `uppercase tracking-wide` dengan
-  `label muted`; di luar itu hindari uppercase.
-- Label section memakai `caption font-semibold`, diikuti hint `caption muted`.
+- `money` wajib untuk semua nominal uang dan persentase.
+- Hindari uppercase/letter-spacing di luar `SectionHeader`/overline minimal.
 - Tone: `default`, `muted`, `accent`, `success`, `danger`, `warning`,
-  `inverse`, `hero`, `heroMuted`, `heroAccent`, `heroSuccess`, `heroDanger`.
+  `inverse`, `hero*`.
 
 ---
 
-## 4. Spacing dan Layout
+## 4. Spacing, Bentuk, Elevasi
 
-Skala (`spacing` di `tokens.ts`): `xs 4`, `sm 8`, `md 16`, `lg 24`, `xl 32`.
-
-- **Padding layar**: 20 di semua sisi. Layar dengan FAB menambah
-  `paddingBottom: 104`; layar scroll tanpa FAB `paddingBottom: 32`.
-- **Kartu**: padding 16 (`p-4`), radius `card` (18), border 1px `hairline`,
-  jarak antar kartu `gap-3`.
-- **ListGroup**: kontainer `surface` radius `card` dengan border 1px
-  `hairline`; baris `px-4 py-3`, tinggi minimum 56, dipisah `border-t`.
-- **Header layar tab**: `PageHeader` — overline opsional + `title`, margin
-  bawah 16.
-- **Header layar stack**: judul tampil di header native; body tidak mengulang
-  judul. Layar stack memakai `edges={['bottom']}`.
-- **Form**: field `mb-4`; label `caption font-medium mb-2`; kelompok memakai
-  `SectionHeader`; tombol aksi akhir `mt-2`; Batal `ghost` `mt-3`.
-- **Ringkasan dua kolom**: dua `flex-1` berdampingan `gap-2`/`gap-3` (maks. dua
-  untuk kartu `StatTile`).
-- **Tab bar kustom** (`src/ui/AppTabBar.tsx`): 4 tab (Beranda, Ledger,
-  Planning, Laporan) + tombol **Catat** bulat 56px `accent` di tengah yang
-  terangkat 18px menuju `/record`. Item aktif: ikon `accent` dalam pill
-  `accentSoft` + label `accent font-semibold`; non-aktif `muted`. Tinggi bar
-  56 + safe-area bawah, latar `surface`, border atas 1px `hairline`.
-- **FAB**: 64x64, `absolute bottom-6 right-5`, latar `accent`, ikon Feather 26
-  `inverse`. Dipakai di layar stack daftar (Anggaran, Jadwal rutin, Utang,
-  Target, Kategori).
-- **Sheet**: menempel bawah, `rounded-t-sheet` (24), `maxHeight: 90%`, padding
-  horizontal 20, atas 12, bawah `max(safeArea.bottom, 24)`; handle pill 40x4,
-  judul `title` kiri, tombol tutup 44x44 bulat `surfaceAlt` kanan.
-- **Layar catat (`/record`)**: full-screen modal tanpa header native; top bar
-  tutup + judul; `SegmentedControl` jenis; `HeroCard` + `AmountInput hero`;
-  field sesuai jenis; footer sticky `Button size="lg"`.
+- **Padding layar**: 20; layar tab dengan tab bar mengambang `paddingBottom: 112`;
+  layar stack dengan FAB `paddingBottom: 104`.
+- **Kartu**: `p-4`, radius `card` (20), border 1px `hairline`.
+- **ListGroup**: surface + border hairline; baris `px-4 py-3`, min 58px.
+- **Radius**: `card 20`, `control 12`, `chip 999`, `sheet 24`.
+- **Elevasi**: kartu datar; shadow hanya tab bar mengambang, FAB, dan tombol Catat.
+- **Glass**: `GlassSurface` = `BlurView` (native, intensity 24–28) + overlay
+  `glass` + border `glassBorder`; di web fallback ke overlay translucent.
 
 ---
 
-## 5. Bentuk, Border, Elevasi
-
-| Token | Nilai | Tailwind | Pakai untuk |
-| --- | --- | --- | --- |
-| `radius.sm` | 8 | `rounded-[8px]` | Ikon kecil |
-| `radius.md` | 12 | `rounded-control` | Input, tombol ikon, tile ikon |
-| `radius.lg` | 18 | `rounded-card` | Kartu, list group, ringkasan |
-| `radius.full` | 999 | `rounded-chip` | Tombol, segmented, badge, chip |
-| — | 24 | `rounded-sheet` | Sheet (hanya sudut atas) |
-
-- **Border**: kartu dan list group memakai border 1px `hairline`. Kontrol
-  memakai border 1px `hairline`; input border 2px (transparan saat diam,
-  `accent` fokus, `danger` galat).
-- **Elevasi**: kartu datar tanpa shadow; shadow hanya untuk tombol Catat
-  (`elevation: 6`), FAB, dan backdrop sheet.
-- **Pemisah**: hairline 1px di dalam `ListGroup`, di dalam `HeroCard`
-  (`heroLine`), dan antar baris.
-
----
-
-## 6. Komponen
-
-Semua komponen bersama ada di `src/ui/` dan diekspor dari `src/ui/index.ts`.
+## 5. Komponen (`src/ui/`)
 
 - **AppText** — variant/tone/money.
-- **Button** — `primary` (solid `accent`), `secondary` (surface + hairline),
-  `ghost`, `danger`; ukuran `sm`/`md`/`lg`; `loading`.
+- **Button** — `primary` kobalt, `secondary` surface+hairline, `ghost`,
+  `danger`; ukuran `sm`/`md`/`lg`; `loading`.
 - **Input / AmountInput** — field `surfaceAlt` border 2px; `AmountInput`
-  auto-format ribuan, varian `hero` untuk `/record`.
-- **Card / HeroCard** — `Card` surface + hairline; `HeroCard` palet terbalik.
-- **PageHeader** — overline + title + aksi kanan opsional.
-- **SectionHeader** — title + hint + aksi opsional.
-- **ListGroup / ListRow** — baris bergrup dengan ikon kotak `accentSoft`,
-  trailing opsional, `divider`.
-- **StatTile** — kartu ringkasan kecil: label, nilai (`money`), delta/hint.
-- **BudgetBar** — label + persen + micro-badge status (Aman/Waspada/
-  Over-budget) + `ProgressBar` tipis + sisa/defisit.
-- **TrendChart** — grafik batang berpasangan emerald (masuk) vs rose (keluar)
-  memakai `react-native-gifted-charts`.
-- **ProgressBar** — track 6px (`h-1.5`), varian tone `accent/success/warning/danger`.
-- **Badge** — micro-badge `px-2 py-0.5`, teks 11px, tone
-  `neutral/accent/success/danger/warning`.
-- **SegmentedControl**, **Sheet**, **AccountPicker**, **CategoryPicker**,
-  **Fab**, **AppTabBar**, **Screen**, **DataState**, **states.tsx**,
-  **confirm.ts**, **useThemeColors**, **tokens**.
-- **DonutChart** (`src/features/dashboard/DonutChart.tsx`) — donut pengeluaran.
+  auto-format ribuan; varian `hero` untuk `/record`.
+- **Card / HeroCard** — `Card` solid ber-hairline; `HeroCard` gradien kobalt
+  + highlight glass, teks putih.
+- **GlassSurface** — permukaan kaca untuk elemen mengambang.
+- **Screen** — `SafeAreaView` + `KeyboardAvoidingView` (iOS `padding` + offset
+  header, Android `height`; `automaticallyAdjustKeyboardInsets` di iOS).
+- **Sheet** — modal bottom sheet dengan `KeyboardAvoidingView` dan ScrollView
+  yang tetap bisa digulir saat keyboard terbuka.
+- **PageHeader / SectionHeader / ListGroup / ListRow** — header & daftar.
+- **SegmentedControl** — pill, thumb kobalt.
+- **Badge** — micro-badge tint lembut.
+- **ProgressBar** — 6px, tone accent/success/warning/danger.
+- **StatTile** — kartu ringkasan kecil.
+- **BudgetBar** — label + persen + badge status + progress tipis.
+- **TrendChart** — BarChart gifted-charts, kobalt (masuk) vs rose (keluar),
+  label bulan sejajar di bawah grup, `parentWidth` dari lebar layar.
+- **AppTabBar** — floating glass pill 4 tab (Beranda, Ledger, Planning,
+  Laporan) + tombol Catat kobalt di tengah; konten di atas blur agar tombol
+  tidak terpotong.
+- **Fab**, **AccountPicker**, **CategoryPicker**, **DataState**, **states**,
+  **confirm**, **useThemeColors**, **tokens**.
 
 ---
 
-## 7. Pola Layar
-
-### Navigasi
+## 6. Navigasi & Pola Layar
 
 - **Tab** (`app/(tabs)`): Beranda (`/`), Ledger (`/transactions`), Planning
-  (`/planning`), Laporan (`/reports`) + tombol Catat (`/record`).
-- **Stack** (header native): `/accounts`, `/budgets`, `/recurring`,
-  `/debts`, `/targets`, `/categories`, `/export`, form create/edit terkait.
-- **Layar penuh**: `/record` (menerima `?mode=expense|income|transfer` dan
-  prefill `categoryId`, `accountId`, `amount`, `note`).
+  (`/planning`), Laporan (`/reports`) + Catat (`/record`).
+- **Stack**: `/accounts`, `/budgets`, `/recurring`, `/recurring/create`,
+  `/debts`, `/debts/create`, `/targets`, `/targets/create`, `/categories`,
+  `/export`, `/accounts/create`, `/accounts/edit`.
 
-### Susunan tiap layar
-
-| Layar | Susunan wajib (atas ke bawah) |
+| Layar | Susunan |
 | --- | --- |
-| Beranda | `PageHeader` (overline bulan + "Beranda") -> `HeroCard` kekayaan bersih + status kesehatan + aset likuid + proyeksi akhir bulan -> 3 tile aksi cepat (Pengeluaran, Pemasukan, Transfer) -> alert "Jatuh tempo" (<= 7 hari) dengan tombol Catat 1-tap -> `SectionHeader` "Arus kas" + 2 `StatTile` Masuk/Keluar + kartu proyeksi saldo likuid -> notice bunga belum dibersihkan (bila ada) -> "Anggaran bulan ini" (maks. 3 `BudgetBar`) -> "Skor kesehatan" (rasio tabungan + delta MoM, dana darurat, rasio cicilan) -> "Pengeluaran" donut + rincian Kebutuhan/Keinginan/Sisa |
-| Ledger | `PageHeader` "Ledger" -> `MonthSwitcher` -> 2 kartu Masuk/Keluar -> Input cari -> SegmentedControl Semua/Masuk/Keluar + tombol filter -> daftar per tanggal: heading + `ListGroup` baris padat (batang warna, judul + micro-badge, akun · catatan, nominal rata kanan) -> `TransactionDetailSheet` |
-| Planning | `PageHeader` "Planning" -> 2 `StatTile` Utang/Piutang -> kartu pemakaian anggaran bulan ini + top 3 `BudgetBar` -> `ListGroup` ringkasan (jatuh tempo, jadwal rutin aktif, progres target) -> `ListGroup` menu: Anggaran, Jadwal rutin, Target tabungan, Utang & piutang, Akun, Kategori |
-| Laporan | `PageHeader` "Laporan" -> `MonthSwitcher` -> `HeroCard` ekuitas + total aset/liabilitas -> `SectionHeader` "Neraca": Aset (Likuid, Investasi, Piutang, Total) + Liabilitas + Ekuitas -> rincian akun -> `TrendChart` 6 bulan + arus kas bersih + delta MoM -> Kebutuhan vs keinginan (progress) -> menu Ekspor & backup |
-| Anggaran (stack) | `MonthSwitcher` -> kartu total pemakaian -> daftar kartu `BudgetBar` (tekan = ubah) -> FAB; tambah/ubah lewat Sheet (Kelompok/Kategori + pagu) |
-| Jadwal rutin (stack) | daftar kartu jadwal (nama, badge frekuensi, kategori · akun, jatuh tempo berikutnya, nominal, tombol "Catat sekarang", ubah, hapus, Switch aktif) -> FAB -> form modal `/recurring/create` |
-| Catat transaksi | top bar (tutup + judul) -> SegmentedControl jenis -> `HeroCard` + `AmountInput hero` -> (pengeluaran) Kelompok -> Switch "Bunga / dana non-halal" -> `CategoryPicker` / kategori otomatis -> `AccountPicker chips` -> Catatan -> footer sticky `Button size="lg"` |
-| Akun | `PageHeader` "Akun" -> `HeroCard` total saldo -> 2 tombol (Transfer, Tambah akun) -> `ListGroup` baris akun |
-| Utang & Piutang | 2 kartu ringkasan -> filter -> kartu utang expandable -> FAB |
-| Target tabungan | kartu target + progress -> FAB; tambah dana lewat Sheet |
-| Kategori | SegmentedControl Kebutuhan/Keinginan -> `ListGroup` -> FAB |
-| Ekspor & cadangan | `SectionHeader` Ekspor / Backup / Google Drive + `ListGroup` aksi -> `Card` border `danger` untuk Restore |
+| Beranda | `PageHeader` -> `HeroCard` kobalt (kekayaan bersih, status, likuid, proyeksi) -> 3 aksi cepat glass -> alert jatuh tempo 7 hari (Catat 1-tap) -> arus kas + proyeksi -> notice non-halal -> anggaran (maks 3) -> skor kesehatan + delta MoM -> donut pengeluaran |
+| Ledger | `PageHeader` -> `MonthSwitcher` -> ringkasan masuk/keluar -> cari -> segmented + filter -> daftar per tanggal (`ListGroup`) -> detail sheet |
+| Planning | `PageHeader` -> `StatTile` utang/piutang -> kartu pemakaian anggaran + top 3 `BudgetBar` -> ringkasan (jatuh tempo, jadwal aktif, progres target) -> menu: Anggaran, Jadwal rutin, Target, Utang & piutang, Akun, Kategori |
+| Laporan | `PageHeader` -> `MonthSwitcher` -> `HeroCard` ekuitas -> neraca (Aset/Liabilitas/Ekuitas) -> rincian akun -> `TrendChart` 6 bulan -> kebutuhan vs keinginan -> Ekspor & backup |
+| Anggaran | `MonthSwitcher` -> total pemakaian -> kartu `BudgetBar` (tekan = ubah) -> FAB -> sheet tambah/ubah |
+| Jadwal rutin | kartu aturan + tombol "Catat sekarang" + ubah/hapus + Switch aktif -> FAB -> form modal |
+| Record | top bar -> jenis -> `HeroCard` + `AmountInput hero` -> kelompok -> Switch non-halal -> kategori -> akun -> catatan -> footer sticky glass |
+| Akun / Utang / Target / Kategori / Ekspor | pola standar: header, ringkasan, `ListGroup`, FAB/sheet, form modal |
 
 ---
 
-## 8. State dan Feedback
+## 7. State & Feedback
 
-- Loading awal: `DataState`; aksi simpan/hapus/ekspor: tombol `loading`.
-- Kosong: `EmptyState` dengan satu aksi langkah berikutnya.
+- Loading awal: `DataState`; reload fokus memakai data lama (tanpa spinner
+  penuh) agar tidak berkedip.
+- Kosong: `EmptyState` + aksi langkah berikutnya.
 - Galat: `ErrorState` + "Coba lagi"; galat aksi lewat `notify`.
-- Setelah mutasi: `reload()` lalu tutup sheet; tanpa update optimistis.
-- Konfirmasi destruktif: `confirmAction` dengan `destructive: true`.
+- Konfirmasi destruktif: `confirmAction` (`destructive: true`).
 - Validasi: `isPositiveMoney`/`parseAmount`; `/record` memakai galat inline.
-- Non-halal: Switch "Bunga / dana non-halal" menampilkan kategori otomatis di
-  kotak `warningSoft` dan menyembunyikan picker kategori.
+- Non-halal: Switch menampilkan kategori otomatis di kotak `warningSoft`.
 
 ---
 
-## 9. Format Angka, Tanggal, dan Teks
+## 8. Format & Bahasa
 
-- **Uang**: `formatMoney` (Intl `id-ID`, IDR, tanpa desimal) -> `Rp 1.250.000`.
-- **Input nominal**: `AmountInput` menampilkan ribuan otomatis saat diketik.
-- **Tanggal**: ISO `YYYY-MM-DD` untuk data; tampilan `formatDate`,
-  `formatDayHeading`, `formatMonthYear`, `formatMonthName`.
-- **Persentase**: satu desimal untuk metrik, bulat untuk progress anggaran/target.
-- **Gaya kalimat**: judul layar kata benda; tombol kata kerja; tanpa emoji,
-  tanpa tanda seru; sapaan "Anda" konsisten bila perlu.
-- **Istilah baku**: akun, saldo, pemasukan, pengeluaran, transfer, utang,
-  piutang, target tabungan, anggaran, jadwal rutin, neraca, ekuitas, kekayaan
-  bersih, kebutuhan, keinginan, non-halal.
+- Uang: `formatMoney` (IDR, tanpa desimal) -> `Rp 1.250.000`; prefix `+`/`-`
+  manual dengan `Math.abs`.
+- Input nominal: `AmountInput` ribuan otomatis (`10000` -> `10.000`).
+- Tanggal: ISO untuk data; tampilan `formatDate`, `formatDayHeading`,
+  `formatMonthYear`, `formatMonthName`.
+- Istilah baku: akun, saldo, pemasukan, pengeluaran, transfer, utang, piutang,
+  target tabungan, anggaran, jadwal rutin, neraca, ekuitas, kekayaan bersih,
+  kebutuhan, keinginan, non-halal.
 
 ---
 
-## 10. Aksesibilitas dan Interaksi
+## 9. Aksesibilitas & Batasan Teknis
 
-- Tap target minimal 44x44; baris yang dapat ditekan `min-h` >= 56 dan
-  `active:opacity-70`.
-- `accessibilityRole` dan `accessibilityState` wajib di komponen interaktif.
-- Semua nominal memakai `money`; warna dinamis dari `useThemeColors()`.
-- Mode gelap otomatis; setiap warna punya pasangan `-light` dan `-dark`.
-- Keyboard: form memakai `keyboardAvoiding` dan
-  `keyboardShouldPersistTaps="handled"`.
-
----
-
-## 11. Batasan Teknis
-
-- Styling NativeWind v4; kelas warna berpasangan light/dark.
-- Tidak menambah font kustom, library ikon lain, atau gradient dekoratif.
-- Token baru ditambahkan di `src/ui/tokens.ts`, `tailwind.config.js`, dan
-  dokumen ini.
-- Komponen bersama di `src/ui/`, komponen fitur di `src/features/<fitur>/`.
-- Logika murni (anggaran, analitik, recurring, format) di `src/lib/`.
+- Tap target >= 44px; baris yang dapat ditekan >= 56px dan `active:opacity`.
+- `accessibilityRole`/`accessibilityState` wajib di komponen interaktif.
+- Mode gelap otomatis; setiap warna punya pasangan `-light`/`-dark`.
+- Token baru ditambahkan di `tokens.ts`, `tailwind.config.js`, dan dokumen ini.
+- Logika murni di `src/lib/`; komponen bersama di `src/ui/`.
+- `metro.config.js` memakai `inlineRem: 16` agar ukuran native = web.

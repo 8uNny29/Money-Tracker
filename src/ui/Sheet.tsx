@@ -1,5 +1,12 @@
 import type { PropsWithChildren } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { AppText } from './AppText';
@@ -30,8 +37,8 @@ export function Sheet({ visible, onClose, title, children, className = '' }: She
             onPress={onClose}
           />
           <View
-            className={`bg-surface-light dark:bg-surface-dark rounded-t-sheet px-5 pt-3 ${className}`}
-            style={{ paddingBottom: Math.max(insets.bottom, 24), maxHeight: '90%' }}
+            className={`bg-surface-light dark:bg-surface-dark rounded-t-sheet px-5 pt-3 border-t border-hairline-light dark:border-hairline-dark ${className}`}
+            style={{ paddingBottom: Math.max(insets.bottom, 24), maxHeight: '92%' }}
           >
             <View className="items-center mb-3">
               <View className="w-10 h-1 rounded-full bg-hairline-light dark:bg-hairline-dark" />
@@ -50,6 +57,8 @@ export function Sheet({ visible, onClose, title, children, className = '' }: She
             <ScrollView
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
+              automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+              contentContainerStyle={{ paddingBottom: 8 }}
             >
               {children}
             </ScrollView>

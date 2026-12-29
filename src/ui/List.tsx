@@ -43,7 +43,7 @@ export function ListRow({
   const colors = useThemeColors();
   const content = (
     <View
-      className={`flex-row items-center px-4 py-3 min-h-[56px] ${
+      className={`flex-row items-center px-4 py-3 min-h-[58px] ${
         divider
           ? 'border-b border-hairline-light dark:border-hairline-dark'
           : ''

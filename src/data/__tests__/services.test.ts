@@ -641,4 +641,67 @@ test('monthly series and needs-vs-wants analysis aggregate by period', async () 
   assert.equal(breakdown.needs, 400);
   assert.equal(breakdown.wants, 200);
   assert.equal(breakdown.total, 600);
+
+  // Anchoring the series to a past month ends the series on that month.
+  const anchored = await services.reportService.monthlySeries(6, {
+    year: range.year - 1,
+    month: range.month + 1,
+  });
+  assert.equal(anchored.length, 6);
+  const last = anchored[anchored.length - 1];
+  assert.equal(last.year, range.year - 1);
+  assert.equal(last.month, range.month);
+  assert.equal(last.income, 0);
+});
+
+test('budget totals count each expense once when group and category budgets overlap', async () => {
+  const { services } = await setup();
+  const accountId = await services.accounts.insert({
+    name: 'Dompet',
+    type: 'cash',
+    openingBalance: 5000,
+    color: '#0F766E',
+    includeInNetWorth: true,
+  });
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1;
+  const occurredOn = `${year}-${String(month).padStart(2, '0')}-10`;
+
+  await services.transactionService.record({
+    kind: 'expense',
+    accountId,
+    amount: 300,
+    categoryId: 'cat-needs-makan',
+    bucket: 'needs',
+    occurredOn,
+  });
+  await services.transactionService.record({
+    kind: 'expense',
+    accountId,
+    amount: 200,
+    categoryId: 'cat-needs-transport',
+    bucket: 'needs',
+    occurredOn,
+  });
+
+  await services.budgetService.create({
+    periodYear: year,
+    periodMonth: month,
+    categoryId: 'cat-needs-makan',
+    bucket: null,
+    limitAmount: 500,
+  });
+  await services.budgetService.create({
+    periodYear: year,
+    periodMonth: month,
+    categoryId: null,
+    bucket: 'needs',
+    limitAmount: 1000,
+  });
+
+  const status = await services.budgetService.getStatus(year, month);
+  assert.equal(status.totalLimit, 1500);
+  // 300 (makan, own budget) + 200 (transport, inside group budget) = 500, not 800.
+  assert.equal(status.totalActual, 500);
 });

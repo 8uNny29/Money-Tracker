@@ -15,4 +15,6 @@ config.server.enhanceMiddleware = (middleware) => {
   };
 };
 
-module.exports = withNativeWind(config, { input: './global.css' });
+// inlineRem 16 keeps NativeWind's rem-based utilities identical on native and
+// web (the default 14 shrinks every size/spacing by ~12.5% on device).
+module.exports = withNativeWind(config, { input: './global.css', inlineRem: 16 });

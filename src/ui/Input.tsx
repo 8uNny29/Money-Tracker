@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { TextInput, useColorScheme, View, type TextInputProps } from 'react-native';
+import { TextInput, View, type TextInputProps } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { AppText } from './AppText';
-import { darkPalette, palette } from './tokens';
+import { useThemeColors } from './useThemeColors';
 
 type InputProps = TextInputProps & {
   label?: string;
@@ -23,8 +23,7 @@ export function Input({
   ...props
 }: InputProps) {
   const [focused, setFocused] = useState(false);
-  const colorScheme = useColorScheme();
-  const colors = colorScheme === 'dark' ? darkPalette : palette;
+  const colors = useThemeColors();
 
   return (
     <View className={`mb-4 ${className}`}>
@@ -56,7 +55,7 @@ export function Input({
             setFocused(false);
             onBlur?.(event);
           }}
-          className="flex-1 min-h-[44px] py-3 text-ink-light dark:text-ink-dark text-base"
+          className="flex-1 min-h-[44px] py-3 text-ink-light dark:text-ink-dark text-[15px]"
           {...props}
         />
       </View>

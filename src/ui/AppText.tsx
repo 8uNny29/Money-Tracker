@@ -24,12 +24,12 @@ type AppTextProps = TextProps & {
 };
 
 const variantClass: Record<Variant, string> = {
-  display: 'text-4xl font-extrabold',
-  title: 'text-2xl font-bold',
-  subtitle: 'text-lg font-semibold',
-  body: 'text-base',
-  caption: 'text-sm',
-  label: 'text-xs font-semibold',
+  display: 'text-[34px] leading-[40px] font-extrabold',
+  title: 'text-2xl leading-8 font-bold',
+  subtitle: 'text-[17px] leading-6 font-semibold',
+  body: 'text-[15px] leading-[22px]',
+  caption: 'text-[13px] leading-[18px]',
+  label: 'text-xs leading-4 font-semibold',
 };
 
 const toneClass: Record<Tone, string> = {
