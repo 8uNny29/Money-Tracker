@@ -56,11 +56,20 @@ export function TransactionDetailSheet({
         : 'Tanpa kategori');
 
   return (
-    <Sheet visible={transaction !== null} onClose={onClose} title="Detail transaksi">
+    <Sheet
+      visible={transaction !== null}
+      onClose={onClose}
+      title="Detail transaksi"
+      footer={
+        transaction ? (
+          <Button title="Hapus transaksi" variant="danger" onPress={() => onDelete(transaction)} />
+        ) : undefined
+      }
+    >
       {transaction && (
         <>
           <View className="items-center pb-4">
-            <AppText variant="display" tone={tone} money>
+            <AppText variant="headline" tone={tone} money>
               {prefix}
               {formatMoney(Math.abs(amount))}
             </AppText>
@@ -114,14 +123,6 @@ export function TransactionDetailSheet({
               </View>
             ) : null}
           </View>
-
-          <Button
-            title="Hapus transaksi"
-            variant="danger"
-            onPress={() => onDelete(transaction)}
-            className="mt-5"
-          />
-          <Button title="Tutup" variant="ghost" onPress={onClose} className="mt-2" />
         </>
       )}
     </Sheet>

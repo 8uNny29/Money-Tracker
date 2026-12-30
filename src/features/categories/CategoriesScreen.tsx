@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useServices } from '@/src/data/services-context';
 import { useAsyncData, useReloadOnFocus } from '@/src/data/hooks';
+import { hapticSuccess, hapticWarning } from '@/src/lib/haptics';
 import { errorMessage } from '@/src/data/services/errors';
 import type { Category } from '@/src/db/types';
 import { isAutoCategory } from '@/src/db/schema';
@@ -13,10 +14,12 @@ import {
   Fab,
   Input,
   ListGroup,
+  PressableScale,
   Screen,
   SegmentedControl,
   Sheet,
   confirmAction,
+  layout,
   notify,
   useThemeColors,
 } from '@/src/ui';
@@ -58,6 +61,7 @@ export default function CategoriesScreen() {
 
   const handleSave = async () => {
     if (!name.trim()) {
+      hapticWarning();
       notify('Nama belum diisi', 'Isi nama sub-kategori.');
       return;
     }
@@ -78,6 +82,7 @@ export default function CategoriesScreen() {
           sortOrder: visible.length + 1,
         });
       }
+      hapticSuccess();
       setSheetVisible(false);
       reload();
     } catch (cause) {
@@ -89,6 +94,7 @@ export default function CategoriesScreen() {
 
   const handleDelete = async (category: Category) => {
     if (await services.categories.isUsed(category.id)) {
+      hapticWarning();
       notify('Tidak bisa dihapus', 'Kategori ini dipakai transaksi lama.');
       return;
     }
@@ -113,7 +119,7 @@ export default function CategoriesScreen() {
     <Screen
       edges={['bottom']}
       scroll
-      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 104 } }}
+      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: layout.bottomInset.fab } }}
       fab={<Fab onPress={openCreate} label="Tambah sub-kategori" />}
     >
       <SegmentedControl
@@ -140,29 +146,33 @@ export default function CategoriesScreen() {
           {visible.map((category, index) => (
             <View
               key={category.id}
-              className={`flex-row items-center pl-4 ${
+              className={`flex-row items-center pl-card ${
                 index > 0 ? 'border-t border-hairline-light dark:border-hairline-dark' : ''
               }`}
             >
-              <Pressable
+              <PressableScale
                 accessibilityRole="button"
                 accessibilityLabel={`Ubah ${category.name}`}
+                haptic="light"
+                scaleTo={0.985}
                 onPress={() => openEdit(category)}
-                className="flex-1 flex-row items-center min-h-[56px] pr-2 active:opacity-70"
+                className="flex-1 flex-row items-center min-h-row pr-2"
               >
                 <AppText variant="body" className="flex-1 font-medium">
                   {category.name}
                 </AppText>
                 <Feather name="edit-2" size={16} color={colors.muted} />
-              </Pressable>
-              <Pressable
+              </PressableScale>
+              <PressableScale
                 accessibilityRole="button"
                 accessibilityLabel={`Hapus ${category.name}`}
+                haptic="light"
+                scaleTo={0.9}
                 onPress={() => handleDelete(category)}
-                className="min-h-[44px] min-w-[44px] items-center justify-center active:opacity-60"
+                className="min-h-[44px] min-w-[44px] items-center justify-center"
               >
                 <Feather name="trash-2" size={16} color={colors.danger} />
-              </Pressable>
+              </PressableScale>
             </View>
           ))}
         </ListGroup>
@@ -172,6 +182,7 @@ export default function CategoriesScreen() {
         visible={sheetVisible}
         onClose={() => setSheetVisible(false)}
         title={editing ? 'Ubah sub-kategori' : 'Sub-kategori baru'}
+        footer={<Button title="Simpan" onPress={handleSave} loading={saving} />}
       >
         <SegmentedControl
           options={[
@@ -189,7 +200,6 @@ export default function CategoriesScreen() {
           placeholder="Contoh: Makan siang"
           autoFocus
         />
-        <Button title="Simpan" onPress={handleSave} loading={saving} />
       </Sheet>
     </Screen>
   );

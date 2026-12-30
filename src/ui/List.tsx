@@ -1,7 +1,8 @@
 import type { PropsWithChildren, ReactNode } from 'react';
-import { Pressable, View, type PressableProps } from 'react-native';
+import { View, type PressableProps } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { AppText } from './AppText';
+import { PressableScale } from './PressableScale';
 import { useThemeColors } from './useThemeColors';
 
 type ListGroupProps = PropsWithChildren<{
@@ -18,7 +19,7 @@ export function ListGroup({ children, className = '' }: ListGroupProps) {
   );
 }
 
-type ListRowProps = Omit<PressableProps, 'children'> & {
+type ListRowProps = Omit<PressableProps, 'children' | 'style'> & {
   title: string;
   subtitle?: string;
   icon?: React.ComponentProps<typeof Feather>['name'];
@@ -41,9 +42,10 @@ export function ListRow({
   ...props
 }: ListRowProps) {
   const colors = useThemeColors();
+  const pressable = Boolean(props.onPress);
   const content = (
     <View
-      className={`flex-row items-center px-4 py-3 min-h-[58px] ${
+      className={`flex-row items-center px-card py-3 min-h-row ${
         divider
           ? 'border-b border-hairline-light dark:border-hairline-dark'
           : ''
@@ -75,18 +77,23 @@ export function ListRow({
         ) : null}
       </View>
       {trailing}
+      {pressable && !trailing ? (
+        <Feather name="chevron-right" size={18} color={colors.muted} />
+      ) : null}
     </View>
   );
 
-  if (!props.onPress) return content;
+  if (!pressable) return content;
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={title}
+      haptic="light"
+      scaleTo={0.985}
       {...props}
     >
       {content}
-    </Pressable>
+    </PressableScale>
   );
 }

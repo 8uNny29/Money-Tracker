@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useServices } from '@/src/data/services-context';
 import { useAsyncData, useReloadOnFocus } from '@/src/data/hooks';
@@ -13,10 +13,12 @@ import {
   Button,
   DataState,
   Fab,
+  PressableScale,
   ProgressBar,
   Screen,
   SegmentedControl,
   confirmAction,
+  layout,
   notify,
 } from '@/src/ui';
 import { PayDebtSheet } from './PayDebtSheet';
@@ -133,23 +135,23 @@ export default function DebtsScreen() {
     <Screen
       edges={['bottom']}
       scroll
-      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 104 } }}
+      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: layout.bottomInset.fab } }}
       fab={<Fab onPress={() => router.push('/debts/create')} label="Tambah utang atau piutang" />}
     >
       <View className="flex-row gap-3 mb-4">
-        <View className="flex-1 rounded-card bg-danger-soft-light dark:bg-danger-soft-dark px-4 py-3">
+        <View className="flex-1 rounded-card bg-danger-soft-light dark:bg-danger-soft-dark px-card py-3">
           <AppText variant="caption" tone="muted">
             Saya berutang
           </AppText>
-          <AppText variant="subtitle" tone="danger" money className="mt-0.5">
+          <AppText variant="headline" tone="danger" money className="mt-0.5" numberOfLines={1} adjustsFontSizeToFit>
             {formatMoney(data.owedByMe)}
           </AppText>
         </View>
-        <View className="flex-1 rounded-card bg-success-soft-light dark:bg-success-soft-dark px-4 py-3">
+        <View className="flex-1 rounded-card bg-success-soft-light dark:bg-success-soft-dark px-card py-3">
           <AppText variant="caption" tone="muted">
             Piutang saya
           </AppText>
-          <AppText variant="subtitle" tone="success" money className="mt-0.5">
+          <AppText variant="headline" tone="success" money className="mt-0.5" numberOfLines={1} adjustsFontSizeToFit>
             {formatMoney(data.owedToMe)}
           </AppText>
         </View>
@@ -186,11 +188,13 @@ export default function DebtsScreen() {
                 key={debt.id}
                 className="bg-surface-light dark:bg-surface-dark rounded-card overflow-hidden border border-hairline-light dark:border-hairline-dark"
               >
-                <Pressable
+                <PressableScale
                   accessibilityRole="button"
                   accessibilityLabel={`Lihat detail ${debt.personName}`}
+                  haptic="light"
+                  scaleTo={0.99}
                   onPress={() => toggleExpand(debt)}
-                  className="px-4 pt-4 pb-3 active:opacity-80"
+                  className="px-card pt-card pb-3"
                 >
                   <View className="flex-row items-start justify-between">
                     <View className="flex-1 pr-3">
@@ -231,10 +235,10 @@ export default function DebtsScreen() {
                       </AppText>
                     </View>
                   )}
-                </Pressable>
+                </PressableScale>
 
                 {isExpanded && (
-                  <View className="px-4 pb-3 border-t border-hairline-light dark:border-hairline-dark">
+                  <View className="px-card pb-3 border-t border-hairline-light dark:border-hairline-dark">
                     <AppText variant="caption" className="font-semibold mt-3 mb-1">
                       Riwayat pembayaran
                     </AppText>
@@ -277,7 +281,7 @@ export default function DebtsScreen() {
                 )}
 
                 {!debt.settledAt && (
-                  <View className="px-4 pb-4">
+                  <View className="px-card pb-card">
                     <Button
                       title={isDebt ? 'Bayar' : 'Terima'}
                       onPress={() => setPayTarget(debt)}

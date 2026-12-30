@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useServices } from '@/src/data/services-context';
 import { useAsyncData, useReloadOnFocus } from '@/src/data/hooks';
 import { formatMonthYear, monthRange } from '@/src/lib/date';
 import { formatMoney, isPositiveMoney, parseAmount } from '@/src/lib/money';
+import { hapticSuccess, hapticWarning } from '@/src/lib/haptics';
 import { errorMessage } from '@/src/data/services/errors';
 import type { BudgetWithActual } from '@/src/lib/budgeting';
 import type { Bucket, Category } from '@/src/db/types';
@@ -17,10 +18,13 @@ import {
   Card,
   DataState,
   Fab,
+  FilterChip,
+  PressableScale,
   Screen,
   SegmentedControl,
   Sheet,
   confirmAction,
+  layout,
   notify,
 } from '@/src/ui';
 
@@ -103,10 +107,12 @@ export default function BudgetsScreen() {
   const handleSave = async () => {
     const parsed = parseAmount(limit);
     if (!isPositiveMoney(parsed)) {
+      hapticWarning();
       notify('Nominal belum valid', 'Masukkan pagu lebih dari nol.');
       return;
     }
     if (scope === 'category' && !categoryId) {
+      hapticWarning();
       notify('Kategori belum dipilih', 'Pilih kategori untuk anggaran ini.');
       return;
     }
@@ -125,6 +131,7 @@ export default function BudgetsScreen() {
       } else {
         await services.budgetService.create(input);
       }
+      hapticSuccess();
       setSheetVisible(false);
       reload();
     } catch (cause) {
@@ -155,7 +162,7 @@ export default function BudgetsScreen() {
     <Screen
       edges={['bottom']}
       scroll
-      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 104 } }}
+      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: layout.bottomInset.fab } }}
       fab={<Fab onPress={openCreate} label="Tambah anggaran" />}
     >
       <MonthSwitcher offset={monthOffset} onChange={setMonthOffset} />
@@ -169,7 +176,7 @@ export default function BudgetsScreen() {
             {Math.round(data.totalPercent)}%
           </AppText>
         </View>
-        <AppText variant="title" money className="mt-1">
+        <AppText variant="headline" money className="mt-1">
           {formatMoney(data.totalActual)}
         </AppText>
         <AppText variant="caption" tone="muted" money>
@@ -189,12 +196,14 @@ export default function BudgetsScreen() {
       >
         <View className="gap-3">
           {data.budgets.map((budget) => (
-            <Pressable
+            <PressableScale
               key={budget.id}
               accessibilityRole="button"
               accessibilityLabel={`Ubah anggaran ${budget.label}`}
+              haptic="light"
+              scaleTo={0.985}
               onPress={() => openEdit(budget)}
-              className="rounded-card bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark p-4 active:opacity-80"
+              className="rounded-card bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark p-card"
             >
               <BudgetBar
                 label={budget.label}
@@ -212,7 +221,7 @@ export default function BudgetsScreen() {
                   Ketuk untuk ubah
                 </AppText>
               </View>
-            </Pressable>
+            </PressableScale>
           ))}
         </View>
       </DataState>
@@ -221,6 +230,19 @@ export default function BudgetsScreen() {
         visible={sheetVisible}
         onClose={() => setSheetVisible(false)}
         title={editing ? 'Ubah anggaran' : 'Anggaran baru'}
+        footer={
+          <View className="gap-2">
+            <Button title="Simpan" onPress={handleSave} loading={saving} />
+            {editing && (
+              <Button
+                title="Hapus anggaran"
+                variant="ghost"
+                textTone="danger"
+                onPress={() => handleDelete(editing)}
+              />
+            )}
+          </View>
+        }
       >
         <SegmentedControl
           options={[
@@ -248,46 +270,19 @@ export default function BudgetsScreen() {
               Kategori
             </AppText>
             <View className="flex-row flex-wrap gap-2">
-              {expenseCategories.map((category) => {
-                const active = category.id === categoryId;
-                return (
-                  <Pressable
-                    key={category.id}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: active }}
-                    accessibilityLabel={category.name}
-                    onPress={() => setCategoryId(category.id)}
-                    className={`min-h-[44px] px-3 py-2 rounded-chip border ${
-                      active
-                        ? 'border-accent-light dark:border-accent-dark bg-accent-light dark:bg-accent-dark'
-                        : 'border-hairline-light dark:border-hairline-dark bg-surface-light dark:bg-surface-dark'
-                    }`}
-                  >
-                    <AppText
-                      variant="caption"
-                      tone={active ? 'inverse' : 'default'}
-                      className={active ? 'font-semibold' : ''}
-                    >
-                      {category.name}
-                    </AppText>
-                  </Pressable>
-                );
-              })}
+              {expenseCategories.map((category) => (
+                <FilterChip
+                  key={category.id}
+                  label={category.name}
+                  active={category.id === categoryId}
+                  onPress={() => setCategoryId(category.id)}
+                />
+              ))}
             </View>
           </View>
         )}
 
         <AmountInput label="Pagu anggaran" value={limit} onChange={setLimit} autoFocus />
-        <Button title="Simpan" onPress={handleSave} loading={saving} />
-        {editing && (
-          <Button
-            title="Hapus anggaran"
-            variant="ghost"
-            textTone="danger"
-            onPress={() => handleDelete(editing)}
-            className="mt-2"
-          />
-        )}
       </Sheet>
     </Screen>
   );

@@ -56,6 +56,13 @@ Sinkron di `src/ui/tokens.ts` dan `tailwind.config.js`.
 | `warningSoft` | `#FDF1D8` | `#3A2A0B` | Badge peringatan |
 | `glass` | `rgba(255,255,255,0.72)` | `rgba(15,23,42,0.66)` | Permukaan kaca |
 | `glassBorder` | `rgba(255,255,255,0.65)` | `rgba(148,163,184,0.22)` | Hairline kaca |
+| `scrim` | `rgba(15,23,42,0.45)` | `rgba(0,0,0,0.6)` | Backdrop sheet/modal (bukan untuk teks) |
+| `track` | `#EEF2F8` | `#171E2B` | Track `ProgressBar`, `Switch` |
+| `focus` | `#1D4ED8` | `#60A5FA` | Ring fokus input |
+
+Alias semantik (nilai sama dengan status, diberi nama makna): `income` = `success`,
+`expense` = `danger`, `transfer` = `accent`. Pakai alias ini di layar agar
+hijau selalu berarti pemasukan/sehat, rose pengeluaran/defisit, kobalt aksi/netral.
 
 ### Hero (gradien kobalt)
 
@@ -69,6 +76,8 @@ Sinkron di `src/ui/tokens.ts` dan `tailwind.config.js`.
 | `heroSuccess` | `#A7F3D0` | `#A7F3D0` |
 | `heroDanger` | `#FECDD3` | `#FECDD3` |
 | `heroLine` | `rgba(255,255,255,0.22)` | `rgba(255,255,255,0.22)` |
+| `heroHighlight` | `rgba(255,255,255,0.14)` | `rgba(255,255,255,0.14)` |
+| `heroHighlightSoft` | `rgba(255,255,255,0.08)` | `rgba(255,255,255,0.08)` |
 
 ### Kontras terukur (WCAG 2.1)
 
@@ -97,17 +106,26 @@ Sinkron di `src/ui/tokens.ts` dan `tailwind.config.js`.
 
 ## 3. Tipografi
 
-Font sistem. Semua teks lewat `AppText`.
+Font sistem. Semua teks lewat `AppText`. Skala bernama di `tailwind.config.js`
+(`fontSize`) dan `typeScale` di `tokens.ts` — jangan pakai `text-[15px]` mentah.
 
 | Variant | Kelas | Ukuran | Berat | Pakai untuk |
 | --- | --- | --- | --- | --- |
-| `display` | `text-[34px] leading-[40px] font-extrabold` | 34 | 800 | Nominal utama di `HeroCard` |
-| `title` | `text-2xl leading-8 font-bold` | 24 | 700 | Judul layar, judul sheet |
-| `subtitle` | `text-[17px] leading-6 font-semibold` | 17 | 600 | Nama entitas, angka ringkasan |
-| `body` | `text-[15px] leading-[22px]` | 15 | 400 | Isi baris, label tombol |
-| `caption` | `text-[13px] leading-[18px]` | 13 | 400 | Label, hint, tanggal |
-| `label` | `text-xs leading-4 font-semibold` | 12 | 600 | Badge, overline |
+| `display` | `text-display font-extrabold` | 34 / 40 | 800 | Nominal utama di `HeroCard` (maks 1 per layar) |
+| `title` | `text-title font-bold` | 24 / 32 | 700 | Judul layar, judul sheet |
+| `headline` | `text-headline font-bold` | 20 / 26 | 700 | Angka utama di dalam `Card` / `StatTile` |
+| `subtitle` | `text-subtitle font-semibold` | 17 / 24 | 600 | Nama entitas, angka ringkasan |
+| `body` | `text-body` | 15 / 22 | 400 | Isi baris, label tombol, input |
+| `caption` | `text-caption` | 13 / 18 | 400 | Label, hint, tanggal |
+| `label` | `text-label font-semibold` | 12 / 16 | 600 | Badge, tab bar |
+| `overline` | `text-overline font-semibold uppercase` | 11 / 16, tracking 0.6 | 600 | `PageHeader` overline, `SectionHeader` |
 
+- **Hierarki:** hanya satu `display` per layar dan hanya di `HeroCard`; angka di
+  dalam kartu memakai `headline`, bukan `title`. `SectionHeader` memakai
+  `overline` agar tidak bersaing dengan judul baris.
+- **Warna lewat `tone`**, bukan kelas `text-*` tambahan. `AppText` menerapkan
+  warna dari `useThemeColors()` (inline style), sehingga perubahan `tone` tidak
+  bergantung pada urutan kelas CSS NativeWind di web.
 - `money` wajib untuk semua nominal uang dan persentase.
 - Hindari uppercase/letter-spacing di luar `SectionHeader`/overline minimal.
 - Tone: `default`, `muted`, `accent`, `success`, `danger`, `warning`,
@@ -117,14 +135,39 @@ Font sistem. Semua teks lewat `AppText`.
 
 ## 4. Spacing, Bentuk, Elevasi
 
-- **Padding layar**: 20; layar tab dengan tab bar mengambang `paddingBottom: 112`;
-  layar stack dengan FAB `paddingBottom: 104`.
-- **Kartu**: `p-4`, radius `card` (20), border 1px `hairline`.
-- **ListGroup**: surface + border hairline; baris `px-4 py-3`, min 58px.
+Skala 4pt di `spacing` (`tokens.ts`) dan `spacing` (`tailwind.config.js`):
+`xxs 2`, `xs 4`, `sm 8`, `stack 12`, `md 16`, `lg 20`, `xl 24`, `xxl 32`, `xxxl 40`.
+
+| Token semantik (`layout`) | Nilai | Pakai untuk |
+| --- | --- | --- |
+| `gutter` | 20 | Padding layar (`px-gutter`, `Screen`) |
+| `cardPad` | 16 | Padding kartu (`p-card`) |
+| `sectionGap` | 24 | Jarak antar-section (`mb-section`) |
+| `stackGap` | 12 | Jarak di dalam kartu (`gap-stack`) |
+| `rowMinHeight` | 56 | Tinggi minimum baris (`min-h-row`) |
+| `tapMin` | 44 | Target sentuh minimum (`min-h-tap`) |
+| `bottomInset.tabBar` | 112 | Padding bawah layar tab (tab bar mengambang) |
+| `bottomInset.fab` | 104 | Padding bawah layar stack dengan FAB |
+| `bottomInset.form` | 32 | Padding bawah form / layar tanpa bar |
+
+- **Ritme:** antar-section `mb-section` (24), dalam kartu `gap-stack` (12),
+  antar-baris `0` + divider. Jangan mencampur `mb-4` dan `mb-5` untuk hal yang sama.
+- **Kartu**: `p-card`, radius `card` (20), border 1px `hairline`.
+- **ListGroup**: surface + border hairline; baris `px-card py-3`, min 56px.
 - **Radius**: `card 20`, `control 12`, `chip 999`, `sheet 24`.
 - **Elevasi**: kartu datar; shadow hanya tab bar mengambang, FAB, dan tombol Catat.
 - **Glass**: `GlassSurface` = `BlurView` (native, intensity 24–28) + overlay
   `glass` + border `glassBorder`; di web fallback ke overlay translucent.
+
+### Thumb zone
+
+- Aksi utama selalu di bawah layar di dalam **`BottomActionBar`** (glass sticky,
+  padding bawah mengikuti safe-area) — `Screen footer` untuk form dan
+  `Sheet footer` untuk bottom sheet.
+- FAB diletakkan `bottom: max(insets.bottom, 16) + 8` dan area scroll memakai
+  `bottomInset.fab` agar konten terakhir tidak tertutup.
+- Tab bar mengambang tetap di bawah; tombol Catat berada di tengah.
+- Target sentuh ≥ 44px; baris dapat ditekan ≥ 56px.
 
 ---
 
@@ -132,29 +175,45 @@ Font sistem. Semua teks lewat `AppText`.
 
 - **AppText** — variant/tone/money.
 - **Button** — `primary` kobalt, `secondary` surface+hairline, `ghost`,
-  `danger`; ukuran `sm`/`md`/`lg`; `loading`.
+  `danger`; ukuran `sm`/`md`/`lg`; `loading`; press-scale + haptic pada varian solid.
+- **PressableScale** — pressable dengan spring press-scale (`motion.pressScale`)
+  dan haptic opsional (`light`/`selection`); hormati reduced motion.
+- **BottomActionBar** — footer glass sticky untuk aksi utama, padding bawah
+  mengikuti safe-area; dipakai lewat `Screen footer` atau `Sheet footer`.
+- **QuickAction** — shortcut glass satu-tap di Beranda (press-scale + haptic).
 - **Input / AmountInput** — field `surfaceAlt` border 2px; `AmountInput`
   auto-format ribuan; varian `hero` untuk `/record`.
 - **Card / HeroCard** — `Card` solid ber-hairline; `HeroCard` gradien kobalt
   + highlight glass, teks putih.
 - **GlassSurface** — permukaan kaca untuk elemen mengambang.
 - **Screen** — `SafeAreaView` + `KeyboardAvoidingView` (iOS `padding` + offset
-  header, Android `height`; `automaticallyAdjustKeyboardInsets` di iOS).
-- **Sheet** — modal bottom sheet dengan `KeyboardAvoidingView` dan ScrollView
-  yang tetap bisa digulir saat keyboard terbuka.
+  header, Android `height`; `automaticallyAdjustKeyboardInsets` di iOS);
+  mendukung `footer` dan `fab`.
+- **Sheet** — modal bottom sheet dengan `KeyboardAvoidingView`, ScrollView yang
+  tetap bisa digulir saat keyboard terbuka, dan `footer` sticky opsional.
 - **PageHeader / SectionHeader / ListGroup / ListRow** — header & daftar.
-- **SegmentedControl** — pill, thumb kobalt.
-- **Badge** — micro-badge tint lembut.
-- **ProgressBar** — 6px, tone accent/success/warning/danger.
-- **StatTile** — kartu ringkasan kecil.
+- **SegmentedControl** — pill dengan indikator kobalt beranimasi + haptic selection.
+- **Badge / FilterChip** — micro-badge tint lembut; chip filter dapat ditekan.
+- **ProgressBar** — 6px, tone accent/success/warning/danger, lebar beranimasi.
+- **StatTile** — kartu ringkasan kecil, nilai `headline`, `tone` opsional.
 - **BudgetBar** — label + persen + badge status + progress tipis.
 - **TrendChart** — BarChart gifted-charts, kobalt (masuk) vs rose (keluar),
-  label bulan sejajar di bawah grup, `parentWidth` dari lebar layar.
+  label bulan sejajar di bawah grup, `parentWidth` dari lebar layar; animasi
+  batang aktif kecuali reduced motion.
 - **AppTabBar** — floating glass pill 4 tab (Beranda, Ledger, Planning,
-  Laporan) + tombol Catat kobalt di tengah; konten di atas blur agar tombol
-  tidak terpotong.
+  Laporan) + tombol Catat kobalt di tengah; pill aktif beranimasi; konten di
+  atas blur agar tombol tidak terpotong.
 - **Fab**, **AccountPicker**, **CategoryPicker**, **DataState**, **states**,
-  **confirm**, **useThemeColors**, **tokens**.
+  **confirm**, **useThemeColors**, **tokens**, **motion**, **animated**.
+- **Micro-interaction**: `motion.ts` = durasi `fast 120`/`base 180`/`slow 260`,
+  spring `damping 18, stiffness 220, mass 0.8`, `pressScale 0.97`. Haptics di
+  `src/lib/haptics.ts` (no-op di web): light untuk tombol/FAB/tab, selection
+  untuk segmented/chip/bulan, success setelah simpan berhasil, warning saat
+  validasi gagal. Semua animasi memakai `useMotionReduced()`.
+- **Animated + NativeWind**: `Animated.View`/`Animated.createAnimatedComponent`
+  tidak terdaftar otomatis oleh NativeWind — impor `AnimatedView` /
+  `AnimatedPressable` dari `src/ui/animated.ts` (sudah `cssInterop`) agar
+  `className` bekerja.
 
 ---
 
@@ -206,9 +265,12 @@ Font sistem. Semua teks lewat `AppText`.
 
 ## 9. Aksesibilitas & Batasan Teknis
 
-- Tap target >= 44px; baris yang dapat ditekan >= 56px dan `active:opacity`.
+- Tap target >= 44px; baris yang dapat ditekan >= 56px dan memakai `PressableScale`.
 - `accessibilityRole`/`accessibilityState` wajib di komponen interaktif.
 - Mode gelap otomatis; setiap warna punya pasangan `-light`/`-dark`.
 - Token baru ditambahkan di `tokens.ts`, `tailwind.config.js`, dan dokumen ini.
 - Logika murni di `src/lib/`; komponen bersama di `src/ui/`.
 - `metro.config.js` memakai `inlineRem: 16` agar ukuran native = web.
+- Animasi menghormati `useReducedMotion`; haptics aman di web (no-op).
+- Warna teks lewat `tone` (inline style) — jangan menambah kelas `text-*` pada
+  `AppText`, karena di web kelas dinamis dapat menumpuk dan mengalahkan tone.

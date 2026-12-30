@@ -3,6 +3,7 @@ import { useWindowDimensions, View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
 import { formatMoney } from '../lib/money';
 import { AppText } from './AppText';
+import { useMotionReduced } from './motion';
 import { useThemeColors } from './useThemeColors';
 
 export type TrendDatum = {
@@ -30,6 +31,7 @@ function compactMoney(value: number): string {
  */
 export function TrendChart({ data, className = '' }: TrendChartProps) {
   const colors = useThemeColors();
+  const reduced = useMotionReduced();
   const { width } = useWindowDimensions();
 
   const bars = useMemo(
@@ -98,7 +100,8 @@ export function TrendChart({ data, className = '' }: TrendChartProps) {
           hideRules={false}
           rulesColor={colors.hairline}
           rulesType="solid"
-          isAnimated={false}
+          isAnimated={!reduced}
+          animationDuration={450}
           disableScroll
         />
       </View>

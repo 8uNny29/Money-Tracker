@@ -8,7 +8,7 @@ Aplikasi **personal financial ERP** berbasis mobile, **100% offline / local-firs
 
 ## Status Proyek
 
-- **Versi:** 2.3.1
+- **Versi:** 2.4.0
 - **Package / App ID:** `com.bunny.moneytracker`
 - **Build:** EAS Build, distribusi internal arm64-v8a APK
 - **Database:** `moneytracker-v2.db` (skema v8). Migrasi non-destruktif via `PRAGMA user_version`; data pengguna lama dipertahankan.
@@ -26,6 +26,7 @@ Aplikasi **personal financial ERP** berbasis mobile, **100% offline / local-firs
 | Database | `expo-sqlite` (WAL, foreign keys) |
 | Charts | `react-native-gifted-charts`, `react-native-svg` |
 | Icons | `@expo/vector-icons` (Feather) |
+| Animasi & haptics | `react-native-reanimated` + `react-native-worklets`, `expo-haptics` |
 | Berkas | `expo-file-system` (File API baru), `expo-print`, `expo-sharing`, `expo-document-picker` |
 | Google Drive | `@react-native-google-signin/google-signin` + REST Drive API (`drive.file`) |
 | OTA | `expo-updates` |
@@ -108,10 +109,11 @@ Arah visual **Minimalist Glass · Cobalt**: kanvas porselen dingin, kartu bersih
 
 - Bottom nav kustom 4 tab (Beranda, Ledger, Planning, Laporan) dengan tombol **Catat** di tengah menuju layar penuh `/record`.
 - Nominal auto-format saat diketik (`10000` -> `10.000`) lewat `AmountInput`.
-- Safe area lewat `Screen` (`edges`), keyboard lewat `keyboardAvoiding`.
+- Safe area lewat `Screen` (`edges`), keyboard lewat `keyboardAvoiding`; aksi utama memakai `BottomActionBar` / `Screen footer` / `Sheet footer` di thumb zone.
 - Semua data menampilkan state loading, kosong, dan error lewat `DataState`.
 - Dark mode otomatis, keduanya diverifikasi.
 - Tap target minimal 44px, input punya label aksesibel, ikon punya label.
+- Micro-interaction: `PressableScale` + haptics (`expo-haptics`), transisi `SegmentedControl`/`ProgressBar`/tab bar, semua menghormati reduced motion.
 
 ---
 
@@ -193,6 +195,20 @@ eas update --branch preview --message "Pesan"
 ---
 
 ## Changelog
+
+### 2.4.0
+
+- **Refine UI — 6 prinsip desain** (cakupan semua layar):
+  - **Visual hierarchy**: satu `display` per layar hanya di `HeroCard`; angka di dalam kartu memakai `headline`; `SectionHeader` memakai `overline`; hierarki hero (eyebrow → angka → divider → baris pendukung) konsisten.
+  - **Spacing system 4pt**: token `spacing` (`xxs`–`xxxl`) + `layout` (`gutter`, `cardPad`, `sectionGap`, `stackGap`, `rowMinHeight`, `tapMin`, `bottomInset.tabBar/fab/form`); semua padding bawah hardcoded di layar diganti token; `Card`/`ListRow`/`Screen` memakai `p-card`, `min-h-row`, `gutter`.
+  - **Type scale bernama**: `display`, `title`, `headline`, `subtitle`, `body`, `caption`, `label`, `overline` di `tailwind.config.js` + `typeScale` di `tokens.ts`; hapus `text-[15px]`/`text-2xl` mentah. Warna teks `AppText` lewat `useThemeColors()` (tone tidak lagi bergantung urutan CSS di web).
+  - **Semantic color**: token `scrim`, `track`, `focus`, `heroHighlight`, `heroHighlightSoft` + alias `income`/`expense`/`transfer`; hapus `rgba()`/`bg-black/50` hardcoded.
+  - **Thumb zone**: `BottomActionBar` (glass sticky + safe-area) dan `Screen footer` / `Sheet footer` untuk aksi utama; FAB menghormati safe-area; form (akun, utang, jadwal rutin, target) dan sheet (anggaran, kategori, bayar utang, filter, bulan, tambah dana) memakai footer sticky.
+  - **Micro-interaction**: `PressableScale` (spring press-scale + haptic), `motion.ts` (durasi/spring/pressScale + `useMotionReduced`), `SegmentedControl` dengan indikator beranimasi, `ProgressBar`/`TrendChart`/`DataState`/tab bar beranimasi, haptic light/selection/success/warning lewat `src/lib/haptics.ts` (no-op di web).
+- Komponen baru: `PressableScale`, `BottomActionBar`, `QuickAction`, `FilterChip`, `src/ui/animated.ts` (cssInterop untuk `Animated.View`/`AnimatedPressable`), `src/ui/motion.ts`, `src/lib/haptics.ts`.
+- Tambah dependency `expo-haptics` (modul native; perlu rebuild dev/EAS build).
+- `test/ui-verify.cjs`: navigasi `clickHref` menunggu `location.pathname` berubah dan mendukung rute tanpa anchor (`/accounts`); pemeriksaan Laporan dibuat case-insensitive untuk `SectionHeader` uppercase.
+- `DESIGN.md`: token warna baru, type scale 8 langkah, spacing 4pt + `layout.bottomInset`, aturan thumb zone, motion/haptics, dan panduan `Animated` + NativeWind.
 
 ### 2.3.1
 

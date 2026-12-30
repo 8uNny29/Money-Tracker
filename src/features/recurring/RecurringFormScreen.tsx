@@ -5,6 +5,7 @@ import { useServices } from '@/src/data/services-context';
 import { useAsyncData } from '@/src/data/hooks';
 import { dayOfMonth, todayISO } from '@/src/lib/date';
 import { isPositiveMoney, parseAmount } from '@/src/lib/money';
+import { hapticSuccess, hapticWarning } from '@/src/lib/haptics';
 import { errorMessage } from '@/src/data/services/errors';
 import { isAutoCategory } from '@/src/db/schema';
 import type { Account, Bucket, Category, RecurringFrequency } from '@/src/db/types';
@@ -12,6 +13,7 @@ import {
   AccountPicker,
   AmountInput,
   AppText,
+  BottomActionBar,
   Button,
   CategoryPicker,
   DataState,
@@ -19,6 +21,7 @@ import {
   Screen,
   SectionHeader,
   SegmentedControl,
+  layout,
   notify,
 } from '@/src/ui';
 
@@ -109,23 +112,28 @@ export default function RecurringFormScreen() {
 
   const handleSave = async () => {
     if (!name.trim()) {
+      hapticWarning();
       notify('Nama belum diisi', 'Beri nama jadwal rutin ini.');
       return;
     }
     const parsed = parseAmount(amount);
     if (!isPositiveMoney(parsed)) {
+      hapticWarning();
       notify('Nominal belum valid', 'Masukkan nominal lebih dari nol.');
       return;
     }
     if (!categoryId) {
+      hapticWarning();
       notify('Kategori belum dipilih', 'Pilih kategori transaksi.');
       return;
     }
     if (!accountId) {
+      hapticWarning();
       notify('Akun belum dipilih', 'Pilih akun untuk jadwal ini.');
       return;
     }
     if (!ISO_DATE.test(nextDueOn.trim())) {
+      hapticWarning();
       notify('Tanggal belum valid', 'Gunakan format YYYY-MM-DD.');
       return;
     }
@@ -150,6 +158,7 @@ export default function RecurringFormScreen() {
       } else {
         await services.recurringService.create(input);
       }
+      hapticSuccess();
       router.back();
     } catch (cause) {
       notify('Gagal menyimpan', errorMessage(cause, 'Jadwal tidak tersimpan.'));
@@ -163,7 +172,20 @@ export default function RecurringFormScreen() {
       scroll
       keyboardAvoiding
       edges={['bottom']}
-      scrollProps={{ contentContainerStyle: { flexGrow: 1, padding: 20, paddingBottom: 32 } }}
+      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: layout.bottomInset.form } }}
+      footer={
+        !ruleId || loaded ? (
+          <BottomActionBar>
+            <Button title="Batal" variant="secondary" onPress={() => router.back()} className="flex-1" />
+            <Button
+              title={ruleId ? 'Simpan perubahan' : 'Buat jadwal'}
+              onPress={handleSave}
+              loading={saving}
+              className="flex-[2]"
+            />
+          </BottomActionBar>
+        ) : undefined
+      }
     >
       <DataState loading={loading} error={error} empty={false} onRetry={reload} emptyTitle="">
         <SegmentedControl
@@ -258,17 +280,6 @@ export default function RecurringFormScreen() {
             Memuat jadwal...
           </AppText>
         )}
-
-        <View className="mt-2">
-          {(!ruleId || loaded) && (
-            <Button
-              title={ruleId ? 'Simpan perubahan' : 'Buat jadwal'}
-              onPress={handleSave}
-              loading={saving}
-            />
-          )}
-          <Button title="Batal" variant="ghost" onPress={() => router.back()} className="mt-3" />
-        </View>
       </DataState>
     </Screen>
   );

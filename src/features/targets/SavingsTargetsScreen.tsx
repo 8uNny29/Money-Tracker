@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useServices } from '@/src/data/services-context';
 import { useAsyncData, useReloadOnFocus } from '@/src/data/hooks';
 import { formatDate } from '@/src/lib/date';
 import { formatMoney, isPositiveMoney, parseAmount } from '@/src/lib/money';
+import { hapticSuccess, hapticWarning } from '@/src/lib/haptics';
 import { errorMessage } from '@/src/data/services/errors';
 import type { SavingsTarget } from '@/src/db/types';
 import {
@@ -15,10 +16,12 @@ import {
   Button,
   DataState,
   Fab,
+  PressableScale,
   ProgressBar,
   Screen,
   Sheet,
   confirmAction,
+  layout,
   notify,
   useThemeColors,
 } from '@/src/ui';
@@ -49,6 +52,7 @@ export default function SavingsTargetsScreen() {
     if (!fundTarget) return;
     const parsed = parseAmount(fundAmount);
     if (!isPositiveMoney(parsed)) {
+      hapticWarning();
       notify('Nominal belum valid', 'Masukkan nominal lebih dari nol.');
       return;
     }
@@ -56,6 +60,7 @@ export default function SavingsTargetsScreen() {
     setSaving(true);
     try {
       await services.targets.addFunds(fundTarget.id, parsed);
+      hapticSuccess();
       setFundTarget(null);
       setFundAmount('');
       reload();
@@ -87,7 +92,7 @@ export default function SavingsTargetsScreen() {
     <Screen
       edges={['bottom']}
       scroll
-      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 104 } }}
+      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: layout.bottomInset.fab } }}
       fab={<Fab onPress={() => router.push('/targets/create')} label="Buat target tabungan" />}
     >
       <DataState
@@ -107,7 +112,7 @@ export default function SavingsTargetsScreen() {
             return (
               <View
                 key={target.id}
-                className="bg-surface-light dark:bg-surface-dark rounded-card p-4 border border-hairline-light dark:border-hairline-dark"
+                className="bg-surface-light dark:bg-surface-dark rounded-card p-card border border-hairline-light dark:border-hairline-dark"
               >
                 <View className="flex-row items-start justify-between">
                   <View className="flex-1 pr-3">
@@ -125,7 +130,7 @@ export default function SavingsTargetsScreen() {
                       </AppText>
                     )}
                   </View>
-                  <AppText variant="title" tone={done ? 'success' : 'accent'} money>
+                  <AppText variant="headline" tone={done ? 'success' : 'accent'} money>
                     {Math.round(progress)}%
                   </AppText>
                 </View>
@@ -153,11 +158,13 @@ export default function SavingsTargetsScreen() {
                       className="flex-1"
                     />
                   )}
-                  <Pressable
+                  <PressableScale
                     accessibilityRole="button"
                     accessibilityLabel={`Hapus target ${target.name}`}
+                    haptic="light"
+                    scaleTo={0.92}
                     onPress={() => handleDelete(target)}
-                    className={`min-h-[44px] min-w-[44px] items-center justify-center rounded-control active:opacity-60 ${
+                    className={`min-h-[44px] min-w-[44px] items-center justify-center rounded-control ${
                       done ? 'flex-1 flex-row gap-2 bg-surfaceAlt-light dark:bg-surfaceAlt-dark' : ''
                     }`}
                   >
@@ -167,7 +174,7 @@ export default function SavingsTargetsScreen() {
                         Hapus
                       </AppText>
                     )}
-                  </Pressable>
+                  </PressableScale>
                 </View>
               </View>
             );
@@ -175,7 +182,16 @@ export default function SavingsTargetsScreen() {
         </View>
       </DataState>
 
-      <Sheet visible={fundTarget !== null} onClose={() => setFundTarget(null)} title="Tambah dana">
+      <Sheet
+        visible={fundTarget !== null}
+        onClose={() => setFundTarget(null)}
+        title="Tambah dana"
+        footer={
+          fundTarget ? (
+            <Button title="Tambah" onPress={handleAddFunds} loading={saving} />
+          ) : undefined
+        }
+      >
         {fundTarget && (
           <>
             <AppText variant="caption" tone="muted" className="mb-3">
@@ -187,7 +203,6 @@ export default function SavingsTargetsScreen() {
               onChange={setFundAmount}
               autoFocus
             />
-            <Button title="Tambah" onPress={handleAddFunds} loading={saving} />
           </>
         )}
       </Sheet>

@@ -15,6 +15,7 @@ import {
   Screen,
   SectionHeader,
   confirmAction,
+  layout,
   notify,
 } from '@/src/ui';
 import { DriveBackupSheet } from './DriveBackupSheet';
@@ -186,7 +187,7 @@ export default function ExportScreen() {
     <Screen
       scroll
       edges={['bottom']}
-      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 32 } }}
+      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: layout.bottomInset.form } }}
     >
       <AppText variant="caption" tone="muted" className="mb-5">
         Data tersimpan di perangkat ini. Buat backup rutin agar aman.

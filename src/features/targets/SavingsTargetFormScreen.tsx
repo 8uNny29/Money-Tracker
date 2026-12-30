@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
 import { useServices } from '@/src/data/services-context';
 import { isPositiveMoney, parseAmount } from '@/src/lib/money';
+import { hapticSuccess, hapticWarning } from '@/src/lib/haptics';
 import { errorMessage } from '@/src/data/services/errors';
 import type { SavingsCategory } from '@/src/db/types';
 import {
   AmountInput,
   AppText,
+  BottomActionBar,
   Button,
   Input,
   Screen,
   SectionHeader,
   SegmentedControl,
+  layout,
   notify,
 } from '@/src/ui';
 
@@ -28,11 +30,13 @@ export function SavingsTargetFormScreen() {
 
   const handleSave = async () => {
     if (!name.trim()) {
+      hapticWarning();
       notify('Nama belum diisi', 'Beri nama target tabungan.');
       return;
     }
     const parsedTarget = parseAmount(targetAmount);
     if (!isPositiveMoney(parsedTarget)) {
+      hapticWarning();
       notify('Nominal belum valid', 'Masukkan target lebih dari nol.');
       return;
     }
@@ -46,6 +50,7 @@ export function SavingsTargetFormScreen() {
         targetOn: targetOn.trim() || null,
         category,
       });
+      hapticSuccess();
       router.back();
     } catch (cause) {
       notify('Gagal menyimpan', errorMessage(cause, 'Target tidak tersimpan.'));
@@ -59,7 +64,13 @@ export function SavingsTargetFormScreen() {
       scroll
       keyboardAvoiding
       edges={['bottom']}
-      scrollProps={{ contentContainerStyle: { flexGrow: 1, padding: 20, paddingBottom: 32 } }}
+      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: layout.bottomInset.form } }}
+      footer={
+        <BottomActionBar>
+          <Button title="Batal" variant="secondary" onPress={() => router.back()} className="flex-1" />
+          <Button title="Buat target" onPress={handleSave} loading={saving} className="flex-[2]" />
+        </BottomActionBar>
+      }
     >
       <SectionHeader title="Tujuan" />
       <Input label="Nama target" value={name} onChangeText={setName} placeholder="Contoh: Dana darurat" />
@@ -91,11 +102,6 @@ export function SavingsTargetFormScreen() {
         onChangeText={setTargetOn}
         placeholder="YYYY-MM-DD (opsional)"
       />
-
-      <View className="mt-2">
-        <Button title="Buat target" onPress={handleSave} loading={saving} />
-        <Button title="Batal" variant="ghost" onPress={() => router.back()} className="mt-3" />
-      </View>
     </Screen>
   );
 }

@@ -8,7 +8,7 @@ type CardProps = ViewProps & { className?: string };
 export function Card({ children, className = '', ...props }: CardProps) {
   return (
     <View
-      className={`bg-surface-light dark:bg-surface-dark rounded-card p-4 border border-hairline-light dark:border-hairline-dark ${className}`}
+      className={`bg-surface-light dark:bg-surface-dark rounded-card p-card border border-hairline-light dark:border-hairline-dark ${className}`}
       {...props}
     >
       {children}
@@ -23,7 +23,8 @@ type HeroCardProps = {
 
 /**
  * Primary headline card: cobalt gradient with a soft glass highlight overlay.
- * Use at most once per screen.
+ * Use at most once per screen. Children follow the hero hierarchy:
+ * eyebrow (`caption` heroMuted) -> figure (`display` hero) -> divider -> supporting rows.
  */
 export function HeroCard({ children, className = '' }: HeroCardProps) {
   const colors = useThemeColors();
@@ -48,7 +49,7 @@ export function HeroCard({ children, className = '' }: HeroCardProps) {
           width: 190,
           height: 190,
           borderRadius: 95,
-          backgroundColor: 'rgba(255, 255, 255, 0.14)',
+          backgroundColor: colors.heroHighlight,
         }}
       />
       <View
@@ -60,7 +61,7 @@ export function HeroCard({ children, className = '' }: HeroCardProps) {
           width: 180,
           height: 180,
           borderRadius: 90,
-          backgroundColor: 'rgba(255, 255, 255, 0.08)',
+          backgroundColor: colors.heroHighlightSoft,
         }}
       />
       <View className="px-5 py-5">{children}</View>

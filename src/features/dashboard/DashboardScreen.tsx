@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Feather } from '@expo/vector-icons';
 import { useServices } from '@/src/data/services-context';
 import { useAsyncData, useReloadOnFocus } from '@/src/data/hooks';
 import { formatMonthYear, dayOfMonth, daysInMonth, todayISO } from '@/src/lib/date';
@@ -29,15 +28,17 @@ import {
   Card,
   DataState,
   EmptyState,
-  GlassSurface,
   HeroCard,
   ListGroup,
   ListRow,
   PageHeader,
+  PressableScale,
   ProgressBar,
+  QuickAction,
   Screen,
   SectionHeader,
   StatTile,
+  layout,
   notify,
   useThemeColors,
 } from '@/src/ui';
@@ -126,35 +127,6 @@ function momText(delta: number, suffix = '%'): { text: string; tone: 'success' |
   const arrow = delta > 0 ? '▲' : '▼';
   const tone = delta > 0 ? 'success' : 'danger';
   return { text: `${arrow} ${Math.abs(delta).toFixed(1)}${suffix} vs bulan lalu`, tone };
-}
-
-type QuickActionProps = {
-  label: string;
-  icon: React.ComponentProps<typeof Feather>['name'];
-  tileClass: string;
-  iconColor: string;
-  accessibilityLabel: string;
-  onPress: () => void;
-};
-
-function QuickAction({ label, icon, tileClass, iconColor, accessibilityLabel, onPress }: QuickActionProps) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
-      className="flex-1 active:opacity-70"
-    >
-      <GlassSurface className="items-center justify-center py-3">
-        <View className={`w-9 h-9 rounded-full items-center justify-center ${tileClass}`}>
-          <Feather name={icon} size={17} color={iconColor} />
-        </View>
-        <AppText variant="caption" className="font-medium mt-2">
-          {label}
-        </AppText>
-      </GlassSurface>
-    </Pressable>
-  );
 }
 
 export default function DashboardScreen() {
@@ -352,7 +324,7 @@ export default function DashboardScreen() {
 
   if (!loading && !error && data.accountCount === 0) {
     return (
-      <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 112 } }}>
+      <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: layout.bottomInset.tabBar } }}>
         <PageHeader title="Beranda" overline={formatMonthYear(year, monthIndex)} />
         <EmptyState
           icon="credit-card"
@@ -368,7 +340,7 @@ export default function DashboardScreen() {
   const forecastPositive = data.forecast.projectedBalance >= data.forecast.currentLiquid;
 
   return (
-    <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 112 } }}>
+    <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: layout.bottomInset.tabBar } }}>
       <PageHeader title="Beranda" overline={formatMonthYear(year, monthIndex)} />
 
       <DataState loading={loading} error={error} empty={false} onRetry={reload} emptyTitle="">
@@ -511,7 +483,7 @@ export default function DashboardScreen() {
               tone={forecastPositive ? 'success' : 'danger'}
             />
           </View>
-          <AppText variant="title" money className="mt-1">
+          <AppText variant="headline" money className="mt-1">
             {formatMoney(data.forecast.projectedBalance)}
           </AppText>
           <View className="mt-3 gap-1.5">
@@ -550,7 +522,7 @@ export default function DashboardScreen() {
               </AppText>
               <Badge label="Non-halal" tone="warning" />
             </View>
-            <AppText variant="title" money className="mt-1">
+            <AppText variant="headline" money className="mt-1">
               {formatMoney(data.pendingPurification)}
             </AppText>
             <AppText variant="caption" tone="muted" className="mt-1">
@@ -565,11 +537,18 @@ export default function DashboardScreen() {
               title="Anggaran bulan ini"
               hint="Pemakaian terhadap pagu."
               action={
-                <Pressable onPress={() => router.push('/budgets')} accessibilityRole="button">
+                <PressableScale
+                  accessibilityRole="button"
+                  accessibilityLabel="Lihat semua anggaran"
+                  haptic="light"
+                  scaleTo={0.96}
+                  onPress={() => router.push('/budgets')}
+                  className="min-h-[44px] justify-center"
+                >
                   <AppText variant="caption" tone="accent" className="font-semibold">
                     Lihat semua
                   </AppText>
-                </Pressable>
+                </PressableScale>
               }
             />
             <Card className="mb-5 gap-4">

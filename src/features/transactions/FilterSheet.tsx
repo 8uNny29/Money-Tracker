@@ -50,6 +50,24 @@ export function FilterSheet({ visible, filter, categories, onApply, onClose }: F
       visible={visible}
       onClose={onClose}
       title="Filter transaksi"
+      footer={
+        <View className="flex-row gap-3">
+          <Button
+            title="Reset"
+            variant="secondary"
+            onPress={() => setDraft(EMPTY_FILTER)}
+            className="flex-1"
+          />
+          <Button
+            title="Terapkan"
+            onPress={() => {
+              onApply(draft);
+              onClose();
+            }}
+            className="flex-[2]"
+          />
+        </View>
+      }
     >
       <AppText variant="caption" className="mb-2 font-medium">
         Jenis
@@ -93,23 +111,6 @@ export function FilterSheet({ visible, filter, categories, onApply, onClose }: F
           label="Sub-kategori"
         />
       )}
-
-      <View className="flex-row gap-3 mt-2">
-        <Button
-          title="Reset"
-          variant="secondary"
-          onPress={() => setDraft(EMPTY_FILTER)}
-          className="flex-1"
-        />
-        <Button
-          title="Terapkan"
-          onPress={() => {
-            onApply(draft);
-            onClose();
-          }}
-          className="flex-[2]"
-        />
-      </View>
     </Sheet>
   );
 }

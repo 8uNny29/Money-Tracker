@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Pressable, Switch, View } from 'react-native';
+import { Switch, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useServices } from '@/src/data/services-context';
 import { useAsyncData, useReloadOnFocus } from '@/src/data/hooks';
 import { formatDate, todayISO } from '@/src/lib/date';
 import { formatMoney } from '@/src/lib/money';
+import { hapticSuccess } from '@/src/lib/haptics';
 import { errorMessage } from '@/src/data/services/errors';
 import type { Account, Category, RecurringRule } from '@/src/db/types';
 import {
@@ -15,8 +16,10 @@ import {
   Card,
   DataState,
   Fab,
+  PressableScale,
   Screen,
   confirmAction,
+  layout,
   notify,
   useThemeColors,
 } from '@/src/ui';
@@ -68,6 +71,7 @@ export default function RecurringScreen() {
     setBusyId(rule.id);
     try {
       await services.recurringService.recordNow(rule.id, todayISO());
+      hapticSuccess();
       notify('Tercatat', `${rule.name} sudah dicatat.`);
       reload();
     } catch (cause) {
@@ -97,7 +101,7 @@ export default function RecurringScreen() {
     <Screen
       edges={['bottom']}
       scroll
-      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 104 } }}
+      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: layout.bottomInset.fab } }}
       fab={<Fab onPress={() => router.push('/recurring/create')} label="Tambah jadwal rutin" />}
     >
       <DataState
@@ -151,24 +155,28 @@ export default function RecurringScreen() {
                     disabled={!rule.isActive}
                     className="flex-1"
                   />
-                  <Pressable
+                  <PressableScale
                     accessibilityRole="button"
                     accessibilityLabel={`Ubah jadwal ${rule.name}`}
+                    haptic="light"
+                    scaleTo={0.92}
                     onPress={() =>
                       router.push({ pathname: '/recurring/create', params: { id: rule.id } })
                     }
-                    className="min-h-[44px] min-w-[44px] items-center justify-center rounded-control bg-surfaceAlt-light dark:bg-surfaceAlt-dark active:opacity-60"
+                    className="min-h-[44px] min-w-[44px] items-center justify-center rounded-control bg-surfaceAlt-light dark:bg-surfaceAlt-dark"
                   >
                     <Feather name="edit-2" size={16} color={colors.muted} />
-                  </Pressable>
-                  <Pressable
+                  </PressableScale>
+                  <PressableScale
                     accessibilityRole="button"
                     accessibilityLabel={`Hapus jadwal ${rule.name}`}
+                    haptic="light"
+                    scaleTo={0.92}
                     onPress={() => void handleDelete(rule)}
-                    className="min-h-[44px] min-w-[44px] items-center justify-center rounded-control bg-surfaceAlt-light dark:bg-surfaceAlt-dark active:opacity-60"
+                    className="min-h-[44px] min-w-[44px] items-center justify-center rounded-control bg-surfaceAlt-light dark:bg-surfaceAlt-dark"
                   >
                     <Feather name="trash-2" size={16} color={colors.danger} />
-                  </Pressable>
+                  </PressableScale>
                   <Switch
                     accessibilityLabel={`Aktifkan jadwal ${rule.name}`}
                     value={rule.isActive}

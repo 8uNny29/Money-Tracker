@@ -12,7 +12,7 @@ export function SectionHeader({ title, hint, action, className = '' }: SectionHe
   return (
     <View className={`mb-2 mt-1 px-1 ${className}`}>
       <View className="flex-row items-center justify-between">
-        <AppText variant="caption" className="font-semibold">
+        <AppText variant="overline" tone="muted" className="flex-1">
           {title}
         </AppText>
         {action}

@@ -1,4 +1,4 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useServices } from '@/src/data/services-context';
@@ -8,12 +8,15 @@ import type { Account } from '@/src/db/types';
 import {
   AppText,
   Badge,
+  BottomActionBar,
   Button,
   DataState,
   HeroCard,
   ListGroup,
+  PressableScale,
   Screen,
   SectionHeader,
+  layout,
   onColor,
   useThemeColors,
 } from '@/src/ui';
@@ -37,8 +40,24 @@ export default function AccountsScreen() {
   return (
     <Screen
       scroll
-      edges={['bottom']}
-      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 32 } }}
+      edges={[]}
+      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: layout.bottomInset.form } }}
+      footer={
+        <BottomActionBar>
+          <Button
+            title="Transfer"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/record', params: { mode: 'transfer' } })}
+            disabled={data.length < 2}
+            className="flex-1"
+          />
+          <Button
+            title="Tambah akun"
+            onPress={() => router.push('/accounts/create')}
+            className="flex-1"
+          />
+        </BottomActionBar>
+      }
     >
       <View className="mb-4">
         <HeroCard>
@@ -61,21 +80,6 @@ export default function AccountsScreen() {
         </HeroCard>
       </View>
 
-      <View className="flex-row gap-3 mb-5">
-        <Button
-          title="Transfer"
-          variant="secondary"
-          onPress={() => router.push({ pathname: '/record', params: { mode: 'transfer' } })}
-          disabled={data.length < 2}
-          className="flex-1"
-        />
-        <Button
-          title="Tambah akun"
-          onPress={() => router.push('/accounts/create')}
-          className="flex-1"
-        />
-      </View>
-
       <DataState
         loading={loading}
         error={error}
@@ -89,14 +93,16 @@ export default function AccountsScreen() {
         <SectionHeader title="Daftar akun" hint="Ketuk akun untuk mengubah atau menghapus." />
         <ListGroup>
           {data.map((account, index) => (
-            <Pressable
+            <PressableScale
               key={account.id}
               accessibilityRole="button"
               accessibilityLabel={`Ubah akun ${account.name}`}
+              haptic="light"
+              scaleTo={0.985}
               onPress={() =>
                 router.push({ pathname: '/accounts/edit', params: { id: account.id } })
               }
-              className={`flex-row items-center px-4 py-3 min-h-[64px] active:opacity-70 ${
+              className={`flex-row items-center px-card py-3 min-h-[64px] ${
                 index > 0 ? 'border-t border-hairline-light dark:border-hairline-dark' : ''
               }`}
             >
@@ -133,7 +139,7 @@ export default function AccountsScreen() {
                 color={colors.muted}
                 style={{ marginLeft: 6 }}
               />
-            </Pressable>
+            </PressableScale>
           ))}
         </ListGroup>
       </DataState>

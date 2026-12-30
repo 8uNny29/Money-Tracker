@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView as RNKeyboardAvoidingView,
   Platform,
-  Pressable,
   Switch,
   View,
 } from 'react-native';
@@ -17,6 +16,7 @@ import { useServices } from '@/src/data/services-context';
 import { useAsyncData } from '@/src/data/hooks';
 import { todayISO } from '@/src/lib/date';
 import { formatMoney, isPositiveMoney, parseAmount, toAmountDigits } from '@/src/lib/money';
+import { hapticSuccess, hapticWarning } from '@/src/lib/haptics';
 import { errorMessage } from '@/src/data/services/errors';
 import { isAutoCategory } from '@/src/db/schema';
 import type { Account, Category } from '@/src/db/types';
@@ -24,13 +24,15 @@ import {
   AccountPicker,
   AmountInput,
   AppText,
+  BottomActionBar,
   Button,
   CategoryPicker,
   DataState,
-  GlassSurface,
   HeroCard,
   Input,
+  PressableScale,
   SegmentedControl,
+  layout,
   notify,
   useThemeColors,
 } from '@/src/ui';
@@ -205,6 +207,7 @@ export default function RecordScreen() {
     }
 
     if (Object.keys(nextErrors).length) {
+      hapticWarning();
       setErrors(nextErrors);
       return;
     }
@@ -232,6 +235,7 @@ export default function RecordScreen() {
           note,
         });
       }
+      hapticSuccess();
       goBack();
     } catch (cause) {
       notify('Gagal menyimpan', errorMessage(cause, 'Transaksi tidak tersimpan.'));
@@ -246,14 +250,16 @@ export default function RecordScreen() {
     <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-canvas-light dark:bg-canvas-dark">
       <KeyboardShell>
         <View className="flex-row items-center px-5 pt-2 pb-1">
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             accessibilityLabel="Tutup"
+            haptic="light"
+            scaleTo={0.92}
             onPress={goBack}
-            className="min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-surfaceAlt-light dark:bg-surfaceAlt-dark active:opacity-70"
+            className="min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-surfaceAlt-light dark:bg-surfaceAlt-dark"
           >
             <Feather name="x" size={20} color={colors.muted} />
-          </Pressable>
+          </PressableScale>
           <AppText variant="subtitle" className="ml-3">
             Catat transaksi
           </AppText>
@@ -288,7 +294,7 @@ export default function RecordScreen() {
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
               bottomOffset={24}
-              contentContainerStyle={{ padding: 20, paddingBottom: 24 }}
+              contentContainerStyle={{ padding: layout.gutter, paddingBottom: layout.bottomInset.form }}
             >
               <SegmentedControl
                 options={KIND_OPTIONS}
@@ -454,14 +460,15 @@ export default function RecordScreen() {
         </DataState>
 
         {data.accounts.length > 0 && (
-          <GlassSurface radiusClass="rounded-t-sheet" className="px-5 pt-3 pb-2">
+          <BottomActionBar>
             <Button
               title={SAVE_LABEL[kind]}
               size="lg"
               onPress={handleSave}
               loading={saving}
+              className="flex-1"
             />
-          </GlassSurface>
+          </BottomActionBar>
         )}
       </KeyboardShell>
     </SafeAreaView>

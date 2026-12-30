@@ -21,8 +21,8 @@ type AmountInputProps = Omit<TextInputProps, 'value' | 'onChangeText' | 'onChang
 };
 
 const HERO_TEXT_STYLE: StyleProp<TextStyle> = {
-  fontSize: 36,
-  lineHeight: 44,
+  fontSize: 32,
+  lineHeight: 38,
   fontWeight: '800',
   fontVariant: ['tabular-nums'],
 };
@@ -60,7 +60,7 @@ export function AmountInput({
           </AppText>
         )}
         <View className="flex-row items-center mt-1 min-w-0">
-          <AppText tone="heroMuted" className="text-2xl font-bold mr-2">
+          <AppText variant="headline" tone="heroMuted" className="mr-2">
             Rp
           </AppText>
           <TextInput
@@ -110,7 +110,7 @@ export function AmountInput({
           error
             ? 'border-danger-light dark:border-danger-dark'
             : focused
-              ? 'border-accent-light dark:border-accent-dark'
+              ? 'border-focus-light dark:border-focus-dark'
               : 'border-transparent'
         }`}
       >
@@ -133,7 +133,7 @@ export function AmountInput({
             setFocused(false);
             onBlur?.(event);
           }}
-          className="flex-1 min-w-0 min-h-[44px] py-3 text-ink-light dark:text-ink-dark text-[15px]"
+          className="flex-1 min-w-0 min-h-[44px] py-3 text-ink-light dark:text-ink-dark text-body"
           style={{ fontVariant: ['tabular-nums'], minWidth: 0 }}
           {...props}
         />

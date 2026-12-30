@@ -183,6 +183,25 @@ async function main() {
     return hit;
   };
 
+  const waitFor = async (predicate, timeout = 6000, interval = 150) => {
+    const started = Date.now();
+    while (Date.now() - started < timeout) {
+      if (await predicate()) return true;
+      await sleep(interval);
+    }
+    return false;
+  };
+
+  const currentPath = async () => (await ev('location.pathname')) || '';
+
+  const waitForPath = async (href) => {
+    await waitFor(async () => (await currentPath()) === href);
+    await sleep(500);
+  };
+
+  // Navigate like a tap on a link when one exists (tab bar), otherwise drive
+  // Expo Router's web history listener directly. Several routes (e.g. /accounts)
+  // have no anchor in the UI and are only reachable through router.push.
   const clickHref = async (href) => {
     const hit = await activate(`
       (() => {
@@ -191,7 +210,15 @@ async function main() {
         return anchors[0] || null;
       })()
     `);
-    await sleep(1500);
+    if (!hit) {
+      await ev(`
+        (() => {
+          history.pushState({}, '', ${JSON.stringify(href)});
+          dispatchEvent(new PopStateEvent('popstate'));
+        })()
+      `);
+    }
+    await waitForPath(href);
     return hit;
   };
 
@@ -389,9 +416,13 @@ async function main() {
   await clickHref('/reports');
   await sleep(1500);
   body = await bodyText();
+  // SectionHeader is rendered as an uppercase overline, so compare case-insensitively.
+  const reportText = body.toLowerCase();
   check(
     'reports renders balance sheet and trend',
-    body.includes('Neraca') && body.includes('Ekuitas') && body.includes('Tren 6 bulan'),
+    reportText.includes('neraca') &&
+      reportText.includes('ekuitas') &&
+      reportText.includes('tren 6 bulan'),
     body.slice(0, 160)
   );
   await shot('11b-reports');

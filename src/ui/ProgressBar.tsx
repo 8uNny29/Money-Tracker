@@ -1,4 +1,7 @@
-import { View } from 'react-native';
+import { useEffect } from 'react';
+import { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { motion, useMotionReduced } from './motion';
+import { AnimatedView } from './animated';
 
 type ProgressBarProps = {
   progress: number;
@@ -7,7 +10,19 @@ type ProgressBarProps = {
 };
 
 export function ProgressBar({ progress, tone = 'accent', className = '' }: ProgressBarProps) {
+  const reduced = useMotionReduced();
   const clamped = Math.max(0, Math.min(progress, 100));
+  const width = useSharedValue(clamped);
+  const animatedStyle = useAnimatedStyle(() => ({ width: `${width.value}%` }));
+
+  useEffect(() => {
+    if (reduced) {
+      width.value = clamped;
+      return;
+    }
+    width.value = withTiming(clamped, { duration: motion.duration.slow, easing: motion.easing });
+  }, [clamped, reduced, width]);
+
   const fillClass =
     tone === 'danger'
       ? 'bg-danger-light dark:bg-danger-dark'
@@ -18,12 +33,12 @@ export function ProgressBar({ progress, tone = 'accent', className = '' }: Progr
           : 'bg-accent-light dark:bg-accent-dark';
 
   return (
-    <View
-      className={`h-1.5 rounded-full overflow-hidden bg-surfaceAlt-light dark:bg-surfaceAlt-dark ${className}`}
+    <AnimatedView
+      className={`h-1.5 rounded-full overflow-hidden bg-track-light dark:bg-track-dark ${className}`}
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped) }}
     >
-      <View className={`h-full rounded-full ${fillClass}`} style={{ width: `${clamped}%` }} />
-    </View>
+      <AnimatedView className={`h-full rounded-full ${fillClass}`} style={animatedStyle} />
+    </AnimatedView>
   );
 }

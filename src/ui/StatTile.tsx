@@ -7,6 +7,7 @@ type StatTileProps = {
   hint?: string;
   delta?: string;
   deltaTone?: 'success' | 'danger' | 'muted';
+  tone?: 'default' | 'success' | 'danger';
   money?: boolean;
   className?: string;
 };
@@ -17,17 +18,25 @@ export function StatTile({
   hint,
   delta,
   deltaTone = 'muted',
+  tone = 'default',
   money = false,
   className = '',
 }: StatTileProps) {
   return (
     <View
-      className={`flex-1 rounded-card bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark px-4 py-3 ${className}`}
+      className={`flex-1 rounded-card bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark px-card py-3 ${className}`}
     >
       <AppText variant="caption" tone="muted">
         {label}
       </AppText>
-      <AppText variant="subtitle" money={money} className="mt-0.5 font-semibold" numberOfLines={1}>
+      <AppText
+        variant="headline"
+        tone={tone}
+        money={money}
+        className="mt-0.5"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
         {value}
       </AppText>
       {delta ? (

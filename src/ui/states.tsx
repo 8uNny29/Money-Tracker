@@ -1,7 +1,7 @@
 import { ActivityIndicator, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { AppText } from './AppText';
-import { Button } from './Button';
+import { PressableScale } from './PressableScale';
 import { useThemeColors } from './useThemeColors';
 
 type EmptyStateProps = {
@@ -35,7 +35,17 @@ export function EmptyState({
         </AppText>
       )}
       {actionLabel && onAction && (
-        <Button title={actionLabel} onPress={onAction} className="mt-6" />
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel={actionLabel}
+          haptic="light"
+          onPress={onAction}
+          className="mt-6 rounded-control bg-accent-light dark:bg-accent-dark px-5 min-h-[44px] items-center justify-center"
+        >
+          <AppText variant="body" tone="inverse" className="font-semibold">
+            {actionLabel}
+          </AppText>
+        </PressableScale>
       )}
     </View>
   );
@@ -63,7 +73,16 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry: () 
       <AppText variant="caption" tone="muted" className="text-center mt-2">
         {message}
       </AppText>
-      <Button title="Coba lagi" variant="secondary" onPress={onRetry} className="mt-6" />
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel="Coba lagi"
+        onPress={onRetry}
+        className="mt-6 rounded-control bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark px-5 min-h-[44px] items-center justify-center"
+      >
+        <AppText variant="body" className="font-semibold">
+          Coba lagi
+        </AppText>
+      </PressableScale>
     </View>
   );
 }

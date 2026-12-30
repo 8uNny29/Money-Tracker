@@ -1,9 +1,14 @@
+import { useEffect } from 'react';
 import { Link } from 'expo-router';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { AppText } from './AppText';
 import { GlassSurface } from './GlassSurface';
+import { PressableScale } from './PressableScale';
+import { AnimatedView } from './animated';
+import { motion, useMotionReduced } from './motion';
 import { useThemeColors } from './useThemeColors';
 
 type TabMeta = {
@@ -27,22 +32,40 @@ function TabItem({
   active: boolean;
 }) {
   const colors = useThemeColors();
+  const reduced = useMotionReduced();
+  const progress = useSharedValue(active ? 1 : 0);
+
+  useEffect(() => {
+    progress.value = reduced
+      ? active
+        ? 1
+        : 0
+      : withTiming(active ? 1 : 0, { duration: motion.duration.base, easing: motion.easing });
+  }, [active, progress, reduced]);
+
+  const pillStyle = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ scale: 0.85 + progress.value * 0.15 }],
+  }));
 
   return (
     <Link href={meta.href} asChild>
-      <Pressable
+      <PressableScale
         accessibilityRole="tab"
         role="tab"
         aria-selected={active}
         accessibilityLabel={meta.label}
         accessibilityState={{ selected: active }}
-        className="flex-1 items-center justify-center min-h-[56px] py-1.5 active:opacity-70"
+        haptic="selection"
+        scaleTo={0.94}
+        className="flex-1 items-center justify-center min-h-[56px] py-1.5"
       >
-        <View
-          className={`w-11 h-7 rounded-chip items-center justify-center ${
-            active ? 'bg-accent-soft-light dark:bg-accent-soft-dark' : ''
-          }`}
-        >
+        <View className="w-11 h-7 rounded-chip items-center justify-center">
+          <AnimatedView
+            pointerEvents="none"
+            className="absolute inset-0 rounded-chip bg-accent-soft-light dark:bg-accent-soft-dark"
+            style={pillStyle}
+          />
           <Feather name={meta.icon} size={19} color={active ? colors.accent : colors.muted} />
         </View>
         <AppText
@@ -52,7 +75,7 @@ function TabItem({
         >
           {meta.label}
         </AppText>
-      </Pressable>
+      </PressableScale>
     </Link>
   );
 }
@@ -85,11 +108,13 @@ export function AppTabBar({ state, insets }: BottomTabBarProps) {
           ))}
 
           <Link href="/record" asChild>
-            <Pressable
+            <PressableScale
               accessibilityRole="button"
               role="button"
               accessibilityLabel="Catat transaksi"
-              className="flex-1 items-center justify-center active:opacity-80"
+              haptic="light"
+              scaleTo={0.92}
+              className="flex-1 items-center justify-center"
             >
               <View
                 className="w-14 h-14 rounded-full bg-accent-light dark:bg-accent-dark items-center justify-center"
@@ -100,7 +125,7 @@ export function AppTabBar({ state, insets }: BottomTabBarProps) {
               <AppText variant="label" tone="accent" className="font-semibold mt-0.5 mb-1">
                 Catat
               </AppText>
-            </Pressable>
+            </PressableScale>
           </Link>
 
           {right.map((route) => (

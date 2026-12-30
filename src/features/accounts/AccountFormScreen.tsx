@@ -1,21 +1,25 @@
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Pressable, Switch, View } from 'react-native';
+import { Switch, View } from 'react-native';
 import { useServices } from '@/src/data/services-context';
 import { useAsyncData } from '@/src/data/hooks';
 import { todayISO } from '@/src/lib/date';
 import { parseAmount } from '@/src/lib/money';
+import { hapticSuccess, hapticWarning } from '@/src/lib/haptics';
 import { errorMessage } from '@/src/data/services/errors';
 import type { Account, AccountType } from '@/src/db/types';
 import {
   AmountInput,
   AppText,
+  BottomActionBar,
   Button,
   Input,
+  PressableScale,
   Screen,
   SegmentedControl,
   SectionHeader,
   confirmAction,
+  layout,
   notify,
   useThemeColors,
 } from '@/src/ui';
@@ -58,6 +62,7 @@ export function AccountFormScreen({ mode }: { mode: Mode }) {
 
   const handleSave = async () => {
     if (!name.trim()) {
+      hapticWarning();
       notify('Nama belum diisi', 'Beri nama akun agar mudah dikenali.');
       return;
     }
@@ -85,6 +90,7 @@ export function AccountFormScreen({ mode }: { mode: Mode }) {
           await services.transactionService.adjustBalance(accountId, parsedBalance, todayISO());
         }
       }
+      hapticSuccess();
       router.back();
     } catch (cause) {
       notify('Gagal menyimpan', errorMessage(cause, 'Perubahan tidak tersimpan.'));
@@ -96,6 +102,7 @@ export function AccountFormScreen({ mode }: { mode: Mode }) {
   const handleDelete = async () => {
     if (!accountId) return;
     if (await services.accounts.hasEntries(accountId)) {
+      hapticWarning();
       notify(
         'Akun tidak bisa dihapus',
         'Akun ini punya riwayat transaksi. Hapus transaksinya lebih dulu.'
@@ -124,7 +131,25 @@ export function AccountFormScreen({ mode }: { mode: Mode }) {
       scroll
       keyboardAvoiding
       edges={['bottom']}
-      scrollProps={{ contentContainerStyle: { flexGrow: 1, padding: 20, paddingBottom: 32 } }}
+      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: layout.bottomInset.form } }}
+      footer={
+        loaded ? (
+          <BottomActionBar>
+            <Button
+              title="Batal"
+              variant="secondary"
+              onPress={() => router.back()}
+              className="flex-1"
+            />
+            <Button
+              title="Simpan"
+              onPress={handleSave}
+              loading={saving}
+              className="flex-[2]"
+            />
+          </BottomActionBar>
+        ) : undefined
+      }
     >
       <SectionHeader title="Identitas" />
       <Input label="Nama akun" value={name} onChangeText={setName} placeholder="Contoh: Dompet" />
@@ -165,18 +190,20 @@ export function AccountFormScreen({ mode }: { mode: Mode }) {
         {ACCOUNT_COLORS.map((option) => {
           const active = color === option;
           return (
-            <Pressable
+            <PressableScale
               key={option}
               accessibilityRole="radio"
               accessibilityState={{ selected: active }}
               accessibilityLabel={`Pilih warna ${option}`}
+              haptic="selection"
+              scaleTo={0.92}
               onPress={() => setColor(option)}
               className={`w-11 h-11 rounded-full items-center justify-center border-2 ${
                 active ? 'border-ink-light dark:border-ink-dark' : 'border-transparent'
               }`}
             >
               <View className="w-8 h-8 rounded-full" style={{ backgroundColor: option }} />
-            </Pressable>
+            </PressableScale>
           );
         })}
       </View>
@@ -214,20 +241,14 @@ export function AccountFormScreen({ mode }: { mode: Mode }) {
         </AppText>
       )}
 
-      {loaded && (
-        <>
-          <Button title="Simpan" onPress={handleSave} loading={saving} />
-          <Button title="Batal" variant="ghost" onPress={() => router.back()} className="mt-3" />
-          {mode === 'edit' && account && (
-            <Button
-              title="Hapus akun"
-              variant="ghost"
-              onPress={handleDelete}
-              className="mt-2"
-              textTone="danger"
-            />
-          )}
-        </>
+      {loaded && mode === 'edit' && account && (
+        <Button
+          title="Hapus akun"
+          variant="ghost"
+          onPress={handleDelete}
+          className="mt-2"
+          textTone="danger"
+        />
       )}
     </Screen>
   );

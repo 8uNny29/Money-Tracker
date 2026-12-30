@@ -18,6 +18,7 @@ import {
   Screen,
   SectionHeader,
   StatTile,
+  layout,
   useThemeColors,
 } from '@/src/ui';
 
@@ -143,7 +144,7 @@ export default function PlanningScreen() {
   const targetPercent = data.targetGoal > 0 ? (data.targetSaved / data.targetGoal) * 100 : 0;
 
   return (
-    <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 112 } }}>
+    <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: layout.bottomInset.tabBar } }}>
       <PageHeader title="Planning" overline="Perencanaan & pengendalian" />
 
       <DataState loading={loading} error={error} empty={false} onRetry={reload} emptyTitle="">

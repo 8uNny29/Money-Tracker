@@ -1,5 +1,6 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { AppText } from './AppText';
+import { FilterChip } from './Badge';
 import type { Category } from '../db/types';
 
 type CategoryPickerProps = {
@@ -28,31 +29,14 @@ export function CategoryPicker({
         </AppText>
       ) : (
         <View className="flex-row flex-wrap gap-2">
-          {categories.map((category) => {
-            const active = category.id === value;
-            return (
-              <Pressable
-                key={category.id}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: active }}
-                accessibilityLabel={category.name}
-                onPress={() => onChange(category.id)}
-                className={`min-h-[44px] px-4 py-2 rounded-chip border ${
-                  active
-                    ? 'border-accent-light dark:border-accent-dark bg-accent-light dark:bg-accent-dark'
-                    : 'border-hairline-light dark:border-hairline-dark bg-surface-light dark:bg-surface-dark'
-                }`}
-              >
-                <AppText
-                  variant="caption"
-                  tone={active ? 'inverse' : 'default'}
-                  className={active ? 'font-semibold' : ''}
-                >
-                  {category.name}
-                </AppText>
-              </Pressable>
-            );
-          })}
+          {categories.map((category) => (
+            <FilterChip
+              key={category.id}
+              label={category.name}
+              active={category.id === value}
+              onPress={() => onChange(category.id)}
+            />
+          ))}
         </View>
       )}
     </View>

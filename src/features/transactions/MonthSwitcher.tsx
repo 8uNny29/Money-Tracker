@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { monthOffsetFor, monthRange, formatMonthName, formatMonthYear } from '@/src/lib/date';
-import { AppText, Button, Sheet, useThemeColors } from '@/src/ui';
+import { AppText, Button, PressableScale, Sheet, useThemeColors } from '@/src/ui';
 
 type MonthSwitcherProps = {
   offset: number;
@@ -28,59 +28,83 @@ export function MonthSwitcher({ offset, onChange }: MonthSwitcherProps) {
   return (
     <View className="mb-4">
       <View className="flex-row items-center justify-between rounded-chip bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark p-1">
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Bulan sebelumnya"
+          haptic="selection"
+          scaleTo={0.92}
           onPress={() => onChange(offset - 1)}
-          className="w-11 min-h-[44px] items-center justify-center rounded-full active:opacity-60"
+          className="w-11 min-h-[44px] items-center justify-center rounded-full"
         >
           <Feather name="chevron-left" size={20} color={colors.muted} />
-        </Pressable>
-        <Pressable
+        </PressableScale>
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Pilih bulan"
+          haptic="selection"
+          scaleTo={0.97}
           onPress={openPicker}
-          className="flex-1 min-h-[44px] flex-row items-center justify-center active:opacity-60"
+          className="flex-1 min-h-[44px] flex-row items-center justify-center"
         >
           <AppText variant="body" className="font-semibold">
             {formatMonthYear(current.year, current.month)}
           </AppText>
           <Feather name="chevron-down" size={16} color={colors.muted} style={{ marginLeft: 6 }} />
-        </Pressable>
-        <Pressable
+        </PressableScale>
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Bulan berikutnya"
           disabled={offset >= 0}
+          haptic="selection"
+          scaleTo={0.92}
           onPress={() => onChange(Math.min(0, offset + 1))}
-          className={`w-11 min-h-[44px] items-center justify-center rounded-full active:opacity-60 ${
+          className={`w-11 min-h-[44px] items-center justify-center rounded-full ${
             offset >= 0 ? 'opacity-30' : ''
           }`}
         >
           <Feather name="chevron-right" size={20} color={colors.muted} />
-        </Pressable>
+        </PressableScale>
       </View>
 
-      <Sheet visible={open} onClose={() => setOpen(false)} title="Pilih bulan">
+      <Sheet
+        visible={open}
+        onClose={() => setOpen(false)}
+        title="Pilih bulan"
+        footer={
+          <Button
+            title="Bulan ini"
+            variant="ghost"
+            onPress={() => {
+              onChange(0);
+              setOpen(false);
+            }}
+          />
+        }
+      >
         <View className="flex-row items-center justify-between mb-3">
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             accessibilityLabel="Tahun sebelumnya"
+            haptic="selection"
+            scaleTo={0.92}
             onPress={() => setYear(year - 1)}
-            className="w-11 min-h-[44px] items-center justify-center rounded-full bg-surfaceAlt-light dark:bg-surfaceAlt-dark active:opacity-60"
+            className="w-11 min-h-[44px] items-center justify-center rounded-full bg-surfaceAlt-light dark:bg-surfaceAlt-dark"
           >
             <Feather name="chevron-left" size={18} color={colors.muted} />
-          </Pressable>
+          </PressableScale>
           <AppText variant="subtitle" money>
             {year}
           </AppText>
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             accessibilityLabel="Tahun berikutnya"
+            haptic="selection"
+            scaleTo={0.92}
             onPress={() => setYear(year + 1)}
-            className="w-11 min-h-[44px] items-center justify-center rounded-full bg-surfaceAlt-light dark:bg-surfaceAlt-dark active:opacity-60"
+            className="w-11 min-h-[44px] items-center justify-center rounded-full bg-surfaceAlt-light dark:bg-surfaceAlt-dark"
           >
             <Feather name="chevron-right" size={18} color={colors.muted} />
-          </Pressable>
+          </PressableScale>
         </View>
 
         <View className="flex-row flex-wrap -mx-1 mb-2">
@@ -104,16 +128,6 @@ export function MonthSwitcher({ offset, onChange }: MonthSwitcherProps) {
             );
           })}
         </View>
-
-        <Button
-          title="Bulan ini"
-          variant="ghost"
-          size="sm"
-          onPress={() => {
-            onChange(0);
-            setOpen(false);
-          }}
-        />
       </Sheet>
     </View>
   );

@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
 import { useServices } from '@/src/data/services-context';
 import { isPositiveMoney, parseAmount } from '@/src/lib/money';
+import { hapticSuccess, hapticWarning } from '@/src/lib/haptics';
 import { errorMessage } from '@/src/data/services/errors';
 import type { DebtDirection } from '@/src/db/types';
 import {
   AmountInput,
   AppText,
+  BottomActionBar,
   Button,
   Input,
   Screen,
   SectionHeader,
   SegmentedControl,
+  layout,
   notify,
 } from '@/src/ui';
 
@@ -29,11 +31,13 @@ export function DebtFormScreen() {
 
   const handleSave = async () => {
     if (!personName.trim()) {
+      hapticWarning();
       notify('Nama belum diisi', 'Sebutkan dengan siapa utang ini.');
       return;
     }
     const parsed = parseAmount(principal);
     if (!isPositiveMoney(parsed)) {
+      hapticWarning();
       notify('Nominal belum valid', 'Masukkan nominal lebih dari nol.');
       return;
     }
@@ -48,6 +52,7 @@ export function DebtFormScreen() {
         dueOn: dueOn.trim() || null,
         note,
       });
+      hapticSuccess();
       router.back();
     } catch (cause) {
       notify('Gagal menyimpan', errorMessage(cause, 'Catatan tidak tersimpan.'));
@@ -61,7 +66,13 @@ export function DebtFormScreen() {
       scroll
       keyboardAvoiding
       edges={['bottom']}
-      scrollProps={{ contentContainerStyle: { flexGrow: 1, padding: 20, paddingBottom: 32 } }}
+      scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: layout.bottomInset.form } }}
+      footer={
+        <BottomActionBar>
+          <Button title="Batal" variant="secondary" onPress={() => router.back()} className="flex-1" />
+          <Button title="Simpan" onPress={handleSave} loading={saving} className="flex-[2]" />
+        </BottomActionBar>
+      }
     >
       <SegmentedControl
         options={[
@@ -107,11 +118,6 @@ export function DebtFormScreen() {
         placeholder="YYYY-MM-DD (opsional)"
       />
       <Input label="Catatan" value={note} onChangeText={setNote} placeholder="Opsional" />
-
-      <View className="mt-2">
-        <Button title="Simpan" onPress={handleSave} loading={saving} />
-        <Button title="Batal" variant="ghost" onPress={() => router.back()} className="mt-3" />
-      </View>
     </Screen>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useServices } from '@/src/data/services-context';
 import { formatMoney, isPositiveMoney, parseAmount } from '@/src/lib/money';
+import { hapticSuccess, hapticWarning } from '@/src/lib/haptics';
 import { errorMessage } from '@/src/data/services/errors';
 import type { Account, Debt } from '@/src/db/types';
 import {
@@ -51,10 +52,12 @@ export function PayDebtSheet({
     const parsed = parseAmount(amount);
 
     if (!isPositiveMoney(parsed)) {
+      hapticWarning();
       notify('Nominal belum valid', 'Masukkan nominal lebih dari nol.');
       return;
     }
     if (parsed > debt.remaining) {
+      hapticWarning();
       notify('Nominal terlalu besar', `Sisa yang belum dibayar ${formatMoney(debt.remaining)}.`);
       return;
     }
@@ -68,6 +71,7 @@ export function PayDebtSheet({
         paidOn,
         note,
       });
+      hapticSuccess();
       onSaved();
       onClose();
     } catch (cause) {
@@ -82,6 +86,15 @@ export function PayDebtSheet({
       visible={debt !== null}
       onClose={onClose}
       title={isDebt ? 'Bayar utang' : 'Terima piutang'}
+      footer={
+        debt ? (
+          <Button
+            title={isDebt ? 'Konfirmasi bayar' : 'Konfirmasi terima'}
+            onPress={handleSave}
+            loading={saving}
+          />
+        ) : undefined
+      }
     >
       {debt && (
         <>
@@ -107,13 +120,6 @@ export function PayDebtSheet({
             placeholder="YYYY-MM-DD"
           />
           <Input label="Catatan" value={note} onChangeText={setNote} placeholder="Opsional" />
-
-          <Button
-            title={isDebt ? 'Konfirmasi bayar' : 'Konfirmasi terima'}
-            onPress={handleSave}
-            loading={saving}
-            className="mt-2"
-          />
         </>
       )}
     </Sheet>

@@ -1,7 +1,8 @@
-import { Pressable, View } from 'react-native';
-import { AppText } from './AppText';
-import type { Account } from '../db/types';
+import { View } from 'react-native';
 import { formatMoney } from '../lib/money';
+import { AppText } from './AppText';
+import { PressableScale } from './PressableScale';
+import type { Account } from '../db/types';
 
 type AccountPickerProps = {
   accounts: Account[];
@@ -37,11 +38,13 @@ export function AccountPicker({
             {options.map((account) => {
               const active = account.id === value;
               return (
-                <Pressable
+                <PressableScale
                   key={account.id}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: active }}
                   accessibilityLabel={`${account.name}, saldo ${formatMoney(account.balance)}`}
+                  haptic="selection"
+                  scaleTo={0.96}
                   onPress={() => onChange(account.id)}
                   className={`min-h-[44px] flex-row items-center rounded-chip border px-3 py-2 ${
                     active
@@ -61,7 +64,7 @@ export function AccountPicker({
                   >
                     {account.name}
                   </AppText>
-                </Pressable>
+                </PressableScale>
               );
             })}
           </View>
@@ -84,11 +87,13 @@ export function AccountPicker({
           {options.map((account) => {
             const active = account.id === value;
             return (
-              <Pressable
+              <PressableScale
                 key={account.id}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: active }}
                 accessibilityLabel={`${account.name}, saldo ${formatMoney(account.balance)}`}
+                haptic="selection"
+                scaleTo={0.98}
                 onPress={() => onChange(account.id)}
                 className={`min-h-[52px] flex-row items-center justify-between rounded-control border-2 px-3 py-2 ${
                   active
@@ -108,7 +113,7 @@ export function AccountPicker({
                 <AppText variant="caption" tone="muted" money>
                   {formatMoney(account.balance)}
                 </AppText>
-              </Pressable>
+              </PressableScale>
             );
           })}
         </View>

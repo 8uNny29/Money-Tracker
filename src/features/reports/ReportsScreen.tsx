@@ -22,6 +22,7 @@ import {
   Screen,
   SectionHeader,
   TrendChart,
+  layout,
   useThemeColors,
 } from '@/src/ui';
 
@@ -131,7 +132,7 @@ export default function ReportsScreen() {
   const wantsPercent = data.expenseTotal > 0 ? (data.wants / data.expenseTotal) * 100 : 0;
 
   return (
-    <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: 112 } }}>
+    <Screen scroll scrollProps={{ contentContainerStyle: { flexGrow: 1, paddingBottom: layout.bottomInset.tabBar } }}>
       <PageHeader title="Laporan" overline="Neraca & analisis" />
 
       <MonthSwitcher offset={monthOffset} onChange={setMonthOffset} />
@@ -173,7 +174,7 @@ export default function ReportsScreen() {
 
         <SectionHeader title="Neraca" hint={`Posisi per ${formatDate(asOf)}`} />
         <Card className="mb-5">
-          <AppText variant="label" tone="muted" className="mb-1">
+          <AppText variant="overline" tone="muted" className="mb-1">
             Aset
           </AppText>
           <MoneyRow label="Likuid (tunai, bank, e-wallet)" value={data.sheet.assets.liquid} />
@@ -181,7 +182,7 @@ export default function ReportsScreen() {
           <MoneyRow label="Piutang" value={data.sheet.assets.receivables} />
           <MoneyRow label="Total aset" value={data.sheet.assets.total} bold />
 
-          <AppText variant="label" tone="muted" className="mt-4 mb-1">
+          <AppText variant="overline" tone="muted" className="mt-4 mb-1">
             Liabilitas
           </AppText>
           <MoneyRow label="Sisa utang" value={data.sheet.liabilities.total} bold />
@@ -190,12 +191,7 @@ export default function ReportsScreen() {
             <AppText variant="body" className="font-bold">
               Ekuitas
             </AppText>
-            <AppText
-              variant="subtitle"
-              tone={data.sheet.equity >= 0 ? 'success' : 'danger'}
-              money
-              className="font-bold"
-            >
+            <AppText variant="headline" tone={data.sheet.equity >= 0 ? 'success' : 'danger'} money>
               {formatMoney(data.sheet.equity)}
             </AppText>
           </View>

@@ -13,6 +13,7 @@ import {
 } from 'react-native-keyboard-controller';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { HeaderHeightContext } from '@react-navigation/elements';
+import { layout } from './tokens';
 
 type ScreenProps = PropsWithChildren<ViewProps> & {
   scroll?: boolean;
@@ -20,6 +21,8 @@ type ScreenProps = PropsWithChildren<ViewProps> & {
   edges?: Edge[];
   keyboardAvoiding?: boolean;
   fab?: ReactNode;
+  /** Sticky bottom bar (e.g. BottomActionBar) in the thumb zone. */
+  footer?: ReactNode;
   className?: string;
 };
 
@@ -57,17 +60,18 @@ export function Screen({
   edges = ['top'],
   keyboardAvoiding = false,
   fab,
+  footer,
   className = '',
   ...props
 }: ScreenProps) {
   const containerClass = `flex-1 bg-canvas-light dark:bg-canvas-dark ${className}`;
   const scrollContentStyle = [
-    { flexGrow: 1, padding: 20 },
+    { flexGrow: 1, padding: layout.gutter },
     scrollProps?.contentContainerStyle,
   ];
 
   const content = scroll ? (
-    keyboardAvoiding && Platform.OS !== 'web' ? (
+    keyboardAvoiding && Platform.OS !== 'web' && !footer ? (
       <KeyboardAwareScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -94,12 +98,15 @@ export function Screen({
   const body = (
     <SafeAreaView edges={edges} className={containerClass} {...props}>
       {content}
+      {footer}
       {fab}
     </SafeAreaView>
   );
 
-  // Scrollable screens already get keyboard avoidance from KeyboardAwareScrollView.
-  if (keyboardAvoiding && !scroll) {
+  // Scrollable screens without a footer get keyboard avoidance from
+  // KeyboardAwareScrollView. With a sticky footer the whole body (content +
+  // footer) is pushed above the keyboard so the primary action stays visible.
+  if (keyboardAvoiding && (!scroll || footer)) {
     return <KeyboardWrapper>{body}</KeyboardWrapper>;
   }
 

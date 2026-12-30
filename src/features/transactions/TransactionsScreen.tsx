@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useServices } from '@/src/data/services-context';
@@ -12,14 +12,16 @@ import {
   AppText,
   Badge,
   Button,
-  Card,
   DataState,
   Input,
   ListGroup,
   PageHeader,
+  PressableScale,
   Screen,
   SegmentedControl,
+  StatTile,
   confirmAction,
+  layout,
   notify,
   useThemeColors,
 } from '@/src/ui';
@@ -172,12 +174,14 @@ export default function TransactionsScreen() {
       transaction.kind === 'income' ? '+' : transaction.kind === 'expense' ? '-' : '';
 
     return (
-      <Pressable
+      <PressableScale
         key={transaction.id}
         accessibilityRole="button"
         accessibilityLabel={`Detail transaksi ${title}`}
+        haptic="light"
+        scaleTo={0.985}
         onPress={() => setSelected(transaction)}
-        className={`flex-row items-center px-4 py-2.5 active:opacity-70 ${
+        className={`flex-row items-center px-card py-2.5 min-h-row ${
           isLast ? '' : 'border-b border-hairline-light dark:border-hairline-dark'
         }`}
       >
@@ -201,7 +205,7 @@ export default function TransactionsScreen() {
           {prefix}
           {formatMoney(Math.abs(amount))}
         </AppText>
-      </Pressable>
+      </PressableScale>
     );
   };
 
@@ -214,22 +218,8 @@ export default function TransactionsScreen() {
       <MonthSwitcher offset={monthOffset} onChange={setMonthOffset} />
 
       <View className="flex-row gap-2 mb-4">
-        <Card className="flex-1 py-3">
-          <AppText variant="caption" tone="muted">
-            Masuk
-          </AppText>
-          <AppText variant="subtitle" tone="success" money className="mt-0.5">
-            {formatMoney(data.income)}
-          </AppText>
-        </Card>
-        <Card className="flex-1 py-3">
-          <AppText variant="caption" tone="muted">
-            Keluar
-          </AppText>
-          <AppText variant="subtitle" tone="danger" money className="mt-0.5">
-            {formatMoney(data.expense)}
-          </AppText>
-        </Card>
+        <StatTile label="Masuk" value={formatMoney(data.income)} tone="success" money />
+        <StatTile label="Keluar" value={formatMoney(data.expense)} tone="danger" money />
       </View>
 
       <Input
@@ -253,9 +243,12 @@ export default function TransactionsScreen() {
             onChange={(kind) => setFilter({ ...filter, kind })}
           />
         </View>
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel={activeFilter ? 'Filter aktif' : 'Filter'}
+          accessibilityState={{ selected: activeFilter }}
+          haptic="light"
+          scaleTo={0.94}
           onPress={() => setFilterVisible(true)}
           className={`min-h-[44px] min-w-[44px] rounded-chip items-center justify-center px-3 border ${
             activeFilter
@@ -268,7 +261,7 @@ export default function TransactionsScreen() {
             size={18}
             color={activeFilter ? colors.inverse : colors.muted}
           />
-        </Pressable>
+        </PressableScale>
       </View>
     </View>
   );
@@ -280,7 +273,11 @@ export default function TransactionsScreen() {
         keyExtractor={([date]) => date}
         ListHeaderComponent={header}
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: 20, paddingBottom: 112, flexGrow: 1 }}
+        contentContainerStyle={{
+          padding: layout.gutter,
+          paddingBottom: layout.bottomInset.tabBar,
+          flexGrow: 1,
+        }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         renderItem={({ item: [date, items] }) => (

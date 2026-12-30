@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TextInput, View, type TextInputProps } from 'react-native';
+import { View, TextInput, type TextInputProps } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { AppText } from './AppText';
 import { useThemeColors } from './useThemeColors';
@@ -37,7 +37,7 @@ export function Input({
           error
             ? 'border-danger-light dark:border-danger-dark'
             : focused
-              ? 'border-accent-light dark:border-accent-dark'
+              ? 'border-focus-light dark:border-focus-dark'
               : 'border-transparent'
         }`}
       >
@@ -55,7 +55,7 @@ export function Input({
             setFocused(false);
             onBlur?.(event);
           }}
-          className="flex-1 min-h-[44px] py-3 text-ink-light dark:text-ink-dark text-[15px]"
+          className="flex-1 min-h-[44px] py-3 text-ink-light dark:text-ink-dark text-body"
           {...props}
         />
       </View>

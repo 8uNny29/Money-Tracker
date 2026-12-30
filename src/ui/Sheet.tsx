@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import {
   KeyboardAvoidingView as RNKeyboardAvoidingView,
   Modal,
@@ -11,16 +11,19 @@ import { KeyboardAvoidingView as KCKeyboardAvoidingView } from 'react-native-key
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { AppText } from './AppText';
+import { PressableScale } from './PressableScale';
 import { useThemeColors } from './useThemeColors';
 
 type SheetProps = PropsWithChildren<{
   visible: boolean;
   onClose: () => void;
   title: string;
+  /** Sticky footer rendered below the scroll area, in the thumb zone. */
+  footer?: ReactNode;
   className?: string;
 }>;
 
-export function Sheet({ visible, onClose, title, children, className = '' }: SheetProps) {
+export function Sheet({ visible, onClose, title, footer, className = '', children }: SheetProps) {
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
 
@@ -34,6 +37,7 @@ export function Sheet({ visible, onClose, title, children, className = '' }: She
             insetsBottom={insets.bottom}
             onClose={onClose}
             colors={colors}
+            footer={footer}
           >
             {children}
           </SheetBody>
@@ -46,6 +50,7 @@ export function Sheet({ visible, onClose, title, children, className = '' }: She
             insetsBottom={insets.bottom}
             onClose={onClose}
             colors={colors}
+            footer={footer}
           >
             {children}
           </SheetBody>
@@ -61,6 +66,7 @@ function SheetBody({
   insetsBottom,
   onClose,
   colors,
+  footer,
   children,
 }: PropsWithChildren<{
   title: string;
@@ -68,9 +74,10 @@ function SheetBody({
   insetsBottom: number;
   onClose: () => void;
   colors: { muted: string };
+  footer?: ReactNode;
 }>) {
   return (
-    <View className="flex-1 justify-end bg-black/50">
+    <View className="flex-1 justify-end bg-scrim-light dark:bg-scrim-dark">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Tutup"
@@ -79,29 +86,39 @@ function SheetBody({
       />
       <View
         className={`bg-surface-light dark:bg-surface-dark rounded-t-sheet px-5 pt-3 border-t border-hairline-light dark:border-hairline-dark ${className}`}
-        style={{ paddingBottom: Math.max(insetsBottom, 24), maxHeight: '92%' }}
+        style={{ paddingBottom: footer ? 0 : Math.max(insetsBottom, 24), maxHeight: '92%' }}
       >
         <View className="items-center mb-3">
           <View className="w-10 h-1 rounded-full bg-hairline-light dark:bg-hairline-dark" />
         </View>
         <View className="flex-row items-center justify-between mb-4">
           <AppText variant="title">{title}</AppText>
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             accessibilityLabel="Tutup"
+            haptic="light"
+            scaleTo={0.94}
             onPress={onClose}
             className="min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-surfaceAlt-light dark:bg-surfaceAlt-dark"
           >
             <Feather name="x" size={20} color={colors.muted} />
-          </Pressable>
+          </PressableScale>
         </View>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 8 }}
+          contentContainerStyle={{ paddingBottom: footer ? 16 : 8 }}
         >
           {children}
         </ScrollView>
+        {footer ? (
+          <View
+            className="pt-3 -mx-5 px-5 border-t border-hairline-light dark:border-hairline-dark"
+            style={{ paddingBottom: Math.max(insetsBottom, 16) }}
+          >
+            {footer}
+          </View>
+        ) : null}
       </View>
     </View>
   );

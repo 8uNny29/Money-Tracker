@@ -1,11 +1,13 @@
-import { ActivityIndicator, Pressable, type PressableProps } from 'react-native';
+import { ActivityIndicator } from 'react-native';
+import type { ComponentProps } from 'react';
 import { AppText } from './AppText';
+import { PressableScale } from './PressableScale';
 import { useThemeColors } from './useThemeColors';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg';
 
-type ButtonProps = Omit<PressableProps, 'children'> & {
+type ButtonProps = Omit<ComponentProps<typeof PressableScale>, 'children' | 'style'> & {
   title: string;
   variant?: Variant;
   size?: Size;
@@ -16,11 +18,11 @@ type ButtonProps = Omit<PressableProps, 'children'> & {
 };
 
 const containerClass: Record<Variant, string> = {
-  primary: 'bg-accent-light dark:bg-accent-dark active:opacity-80',
+  primary: 'bg-accent-light dark:bg-accent-dark',
   secondary:
-    'bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark active:opacity-80',
-  ghost: 'bg-surfaceAlt-light dark:bg-surfaceAlt-dark active:opacity-70',
-  danger: 'bg-danger-light dark:bg-danger-dark active:opacity-80',
+    'bg-surface-light dark:bg-surface-dark border border-hairline-light dark:border-hairline-dark',
+  ghost: 'bg-surfaceAlt-light dark:bg-surfaceAlt-dark',
+  danger: 'bg-danger-light dark:bg-danger-dark',
 };
 
 const labelTone: Record<Variant, 'inverse' | 'default' | 'danger'> = {
@@ -32,7 +34,7 @@ const labelTone: Record<Variant, 'inverse' | 'default' | 'danger'> = {
 
 const sizeClass: Record<Size, string> = {
   sm: 'px-4 min-h-[40px]',
-  md: 'px-5',
+  md: 'px-5 min-h-[44px]',
   lg: 'px-6 min-h-[52px]',
 };
 
@@ -52,12 +54,13 @@ export function Button({
   const spinnerColor = solid ? colors.inverse : colors.muted;
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
-      className={`min-h-[44px] rounded-control items-center justify-center flex-row ${sizeClass[size]} ${containerClass[variant]} ${
+      haptic={solid ? 'light' : 'none'}
+      className={`rounded-control items-center justify-center flex-row ${sizeClass[size]} ${containerClass[variant]} ${
         isDisabled ? 'opacity-50' : ''
       } ${className}`}
       {...props}
@@ -73,6 +76,6 @@ export function Button({
       >
         {title}
       </AppText>
-    </Pressable>
+    </PressableScale>
   );
 }
