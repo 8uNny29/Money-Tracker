@@ -10,6 +10,8 @@ type GlassSurfaceProps = PropsWithChildren<
     className?: string;
     /** Use a rounded container with the given radius class, e.g. `rounded-card`. */
     radiusClass?: string;
+    /** Border classes; defaults to a full hairline border. */
+    borderClass?: string;
   }
 >;
 
@@ -23,6 +25,7 @@ export function GlassSurface({
   intensity = 24,
   className = '',
   radiusClass = 'rounded-card',
+  borderClass = 'border',
   style,
   ...props
 }: GlassSurfaceProps) {
@@ -31,7 +34,7 @@ export function GlassSurface({
 
   return (
     <View
-      className={`overflow-hidden border border-glassBorder-light dark:border-glassBorder-dark ${radiusClass} ${className}`}
+      className={`overflow-hidden ${borderClass} border-glassBorder-light dark:border-glassBorder-dark ${radiusClass} ${className}`}
       style={[{ backgroundColor: colors.glass }, style]}
       {...props}
     >

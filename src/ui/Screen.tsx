@@ -21,10 +21,17 @@ type ScreenProps = PropsWithChildren<ViewProps> & {
   edges?: Edge[];
   keyboardAvoiding?: boolean;
   fab?: ReactNode;
-  /** Sticky bottom bar (e.g. BottomActionBar) in the thumb zone. */
+  /**
+   * Sticky bottom bar (e.g. BottomActionBar) in the thumb zone. Must be
+   * keyboard-aware itself; it owns the bottom safe area.
+   */
   footer?: ReactNode;
   className?: string;
 };
+
+/** Height of the sticky footer plus breathing room, used to keep focused
+ * inputs and the last content item scrollable above it. */
+const FOOTER_SCROLL_SPACE = 88;
 
 function KeyboardWrapper({ children }: PropsWithChildren) {
   // Header height only exists inside a stack screen with a visible header;
@@ -69,13 +76,17 @@ export function Screen({
     { flexGrow: 1, padding: layout.gutter },
     scrollProps?.contentContainerStyle,
   ];
+  // The footer owns the bottom safe area; keeping the edge here would add the
+  // inset twice (and leave a gap under the footer).
+  const safeEdges = footer ? edges.filter((edge) => edge !== 'bottom') : edges;
 
   const content = scroll ? (
-    keyboardAvoiding && Platform.OS !== 'web' && !footer ? (
+    keyboardAvoiding && Platform.OS !== 'web' ? (
       <KeyboardAwareScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        bottomOffset={24}
+        bottomOffset={footer ? FOOTER_SCROLL_SPACE : 24}
+        extraKeyboardSpace={footer ? FOOTER_SCROLL_SPACE : 0}
         {...scrollProps}
         contentContainerStyle={scrollContentStyle}
       >
@@ -96,17 +107,17 @@ export function Screen({
   );
 
   const body = (
-    <SafeAreaView edges={edges} className={containerClass} {...props}>
+    <SafeAreaView edges={safeEdges} className={containerClass} {...props}>
       {content}
       {footer}
       {fab}
     </SafeAreaView>
   );
 
-  // Scrollable screens without a footer get keyboard avoidance from
-  // KeyboardAwareScrollView. With a sticky footer the whole body (content +
-  // footer) is pushed above the keyboard so the primary action stays visible.
-  if (keyboardAvoiding && (!scroll || footer)) {
+  // Non-scrollable screens still need a keyboard wrapper; scrollable ones get
+  // avoidance from KeyboardAwareScrollView and the footer tracks the keyboard
+  // itself (wrapping the whole body would double the keyboard padding).
+  if (keyboardAvoiding && !scroll) {
     return <KeyboardWrapper>{body}</KeyboardWrapper>;
   }
 

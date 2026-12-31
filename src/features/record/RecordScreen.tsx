@@ -1,14 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  KeyboardAvoidingView as RNKeyboardAvoidingView,
-  Platform,
-  Switch,
-  View,
-} from 'react-native';
-import {
-  KeyboardAwareScrollView,
-  KeyboardAvoidingView as KCKeyboardAvoidingView,
-} from 'react-native-keyboard-controller';
+import { Switch, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -63,21 +55,6 @@ type FieldErrors = {
   category?: string;
   account?: string;
 };
-
-function KeyboardShell({ children }: { children: React.ReactNode }) {
-  if (Platform.OS === 'web') {
-    return (
-      <RNKeyboardAvoidingView behavior="padding" className="flex-1">
-        {children}
-      </RNKeyboardAvoidingView>
-    );
-  }
-  return (
-    <KCKeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-      {children}
-    </KCKeyboardAvoidingView>
-  );
-}
 
 function parseMode(value: string | string[] | undefined): RecordKind {
   const mode = Array.isArray(value) ? value[0] : value;
@@ -247,23 +224,22 @@ export default function RecordScreen() {
   const fromAccount = data.accounts.find((account) => account.id === accountId);
 
   return (
-    <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-canvas-light dark:bg-canvas-dark">
-      <KeyboardShell>
-        <View className="flex-row items-center px-5 pt-2 pb-1">
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel="Tutup"
-            haptic="light"
-            scaleTo={0.92}
-            onPress={goBack}
-            className="min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-surfaceAlt-light dark:bg-surfaceAlt-dark"
-          >
-            <Feather name="x" size={20} color={colors.muted} />
-          </PressableScale>
-          <AppText variant="subtitle" className="ml-3">
-            Catat transaksi
-          </AppText>
-        </View>
+    <SafeAreaView edges={['top']} className="flex-1 bg-canvas-light dark:bg-canvas-dark">
+      <View className="flex-row items-center px-5 pt-2 pb-1">
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Tutup"
+          haptic="light"
+          scaleTo={0.92}
+          onPress={goBack}
+          className="min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-surfaceAlt-light dark:bg-surfaceAlt-dark"
+        >
+          <Feather name="x" size={20} color={colors.muted} />
+        </PressableScale>
+        <AppText variant="subtitle" className="ml-3">
+          Catat transaksi
+        </AppText>
+      </View>
 
         <DataState
           loading={loading}
@@ -293,7 +269,8 @@ export default function RecordScreen() {
             <KeyboardAwareScrollView
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
-              bottomOffset={24}
+              bottomOffset={88}
+              extraKeyboardSpace={88}
               contentContainerStyle={{ padding: layout.gutter, paddingBottom: layout.bottomInset.form }}
             >
               <SegmentedControl
@@ -470,7 +447,6 @@ export default function RecordScreen() {
             />
           </BottomActionBar>
         )}
-      </KeyboardShell>
     </SafeAreaView>
   );
 }

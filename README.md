@@ -109,7 +109,7 @@ Arah visual **Minimalist Glass · Cobalt**: kanvas porselen dingin, kartu bersih
 
 - Bottom nav kustom 4 tab (Beranda, Ledger, Planning, Laporan) dengan tombol **Catat** di tengah menuju layar penuh `/record`.
 - Nominal auto-format saat diketik (`10000` -> `10.000`) lewat `AmountInput`.
-- Safe area lewat `Screen` (`edges`), keyboard lewat `keyboardAvoiding`; aksi utama memakai `BottomActionBar` / `Screen footer` / `Sheet footer` di thumb zone.
+- Safe area lewat `Screen` (`edges`), keyboard lewat `keyboardAvoiding`; aksi utama memakai `BottomActionBar` / `Screen footer` / `Sheet footer` di thumb zone; footer sticky mengikuti keyboard tanpa padding ganda.
 - Semua data menampilkan state loading, kosong, dan error lewat `DataState`.
 - Dark mode otomatis, keduanya diverifikasi.
 - Tap target minimal 44px, input punya label aksesibel, ikon punya label.
@@ -209,6 +209,15 @@ eas update --branch preview --message "Pesan"
 - Tambah dependency `expo-haptics` (modul native; perlu rebuild dev/EAS build).
 - `test/ui-verify.cjs`: navigasi `clickHref` menunggu `location.pathname` berubah dan mendukung rute tanpa anchor (`/accounts`); pemeriksaan Laporan dibuat case-insensitive untuk `SectionHeader` uppercase.
 - `DESIGN.md`: token warna baru, type scale 8 langkah, spacing 4pt + `layout.bottomInset`, aturan thumb zone, motion/haptics, dan panduan `Animated` + NativeWind.
+
+### 2.4.2
+
+- Fix border & keyboard layout:
+  - `BottomActionBar`: `rounded-t-sheet` + `border-t` saja, `KeyboardStickyView` agar menempel keyboard, padding bawah 12 saat keyboard terbuka dan `insets.bottom` saat tertutup; footer kini pemilik safe-area bawah.
+  - `Screen`: buang edge `'bottom'` saat `footer` ada; layar scroll `keyboardAvoiding` selalu memakai `KeyboardAwareScrollView` (extra space 88 saat ada footer) tanpa KAV pembungkus body (menghilangkan double padding); KAV hanya untuk layar non-scroll.
+  - `RecordScreen`: hapus `KeyboardShell` pembungkus body, `SafeAreaView edges={['top']}`, scroll extra space 88.
+  - `Sheet`: padding bawah panel/footer mengikuti `useKeyboardState` (12 saat keyboard terbuka) agar tidak menambah inset navigation bar di atas keyboard.
+  - `GlassSurface`: prop `borderClass` (default `border`).
 
 ### 2.4.1
 

@@ -162,8 +162,9 @@ Skala 4pt di `spacing` (`tokens.ts`) dan `spacing` (`tailwind.config.js`):
 ### Thumb zone
 
 - Aksi utama selalu di bawah layar di dalam **`BottomActionBar`** (glass sticky,
-  padding bawah mengikuti safe-area) — `Screen footer` untuk form dan
-  `Sheet footer` untuk bottom sheet.
+  hanya sudut atas membulat + border atas, menempel keyboard lewat
+  `KeyboardStickyView`, dan pemilik safe-area bawah) — `Screen footer` untuk form
+  dan `Sheet footer` untuk bottom sheet.
 - FAB diletakkan `bottom: max(insets.bottom, 16) + 8` dan area scroll memakai
   `bottomInset.fab` agar konten terakhir tidak tertutup.
 - Tab bar mengambang tetap di bawah; tombol Catat berada di tengah.
@@ -179,19 +180,26 @@ Skala 4pt di `spacing` (`tokens.ts`) dan `spacing` (`tailwind.config.js`):
 - **PressableScale** — `Pressable` NativeWind dengan feedback tekan statis
   (`active:opacity-80` + `active:scale-[…]` dari `scaleTo`) dan haptic opsional
   (`light`/`selection`); hormati reduced motion.
-- **BottomActionBar** — footer glass sticky untuk aksi utama, padding bawah
-  mengikuti safe-area; dipakai lewat `Screen footer` atau `Sheet footer`.
+- **BottomActionBar** — footer glass sticky untuk aksi utama: `rounded-t-sheet`
+  + `border-t` saja, menempel keyboard (`KeyboardStickyView`), padding bawah
+  `insets.bottom` saat keyboard tertutup dan 12 saat keyboard terbuka; pemilik
+  safe-area bawah (dipakai lewat `Screen footer` atau `Sheet footer`).
 - **QuickAction** — shortcut glass satu-tap di Beranda (press-scale + haptic).
 - **Input / AmountInput** — field `surfaceAlt` border 2px; `AmountInput`
   auto-format ribuan; varian `hero` untuk `/record`.
 - **Card / HeroCard** — `Card` solid ber-hairline; `HeroCard` gradien kobalt
   + highlight glass, teks putih.
-- **GlassSurface** — permukaan kaca untuk elemen mengambang.
-- **Screen** — `SafeAreaView` + `KeyboardAvoidingView` (iOS `padding` + offset
-  header, Android `height`; `automaticallyAdjustKeyboardInsets` di iOS);
-  mendukung `footer` dan `fab`.
+- **GlassSurface** — permukaan kaca untuk elemen mengambang; `borderClass`
+  bisa diubah (mis. `border-t`) tanpa kehilangan `overflow-hidden`.
+- **Screen** — `SafeAreaView`; layar scroll + `keyboardAvoiding` memakai
+  `KeyboardAwareScrollView` (bottomOffset/extraKeyboardSpace ekstra 88 saat ada
+  `footer`); `footer` (mis. `BottomActionBar`) mengurus bottom edge sehingga
+  `edges` `'bottom'` dibuang otomatis dan tidak ada KAV pembungkus body; KAV
+  hanya dipakai untuk layar non-scroll `keyboardAvoiding`. Mendukung `fab`.
 - **Sheet** — modal bottom sheet dengan `KeyboardAvoidingView`, ScrollView yang
-  tetap bisa digulir saat keyboard terbuka, dan `footer` sticky opsional.
+  tetap bisa digulir saat keyboard terbuka, dan `footer` sticky opsional;
+  padding bawah panel/footer mengikuti `useKeyboardState` (12 saat keyboard
+  terbuka, `insets.bottom` saat tertutup).
 - **PageHeader / SectionHeader / ListGroup / ListRow** — header & daftar.
 - **SegmentedControl** — pill dengan indikator kobalt beranimasi + haptic selection.
 - **Badge / FilterChip** — micro-badge tint lembut; chip filter dapat ditekan.
