@@ -204,11 +204,16 @@ eas update --branch preview --message "Pesan"
   - **Type scale bernama**: `display`, `title`, `headline`, `subtitle`, `body`, `caption`, `label`, `overline` di `tailwind.config.js` + `typeScale` di `tokens.ts`; hapus `text-[15px]`/`text-2xl` mentah. Warna teks `AppText` lewat `useThemeColors()` (tone tidak lagi bergantung urutan CSS di web).
   - **Semantic color**: token `scrim`, `track`, `focus`, `heroHighlight`, `heroHighlightSoft` + alias `income`/`expense`/`transfer`; hapus `rgba()`/`bg-black/50` hardcoded.
   - **Thumb zone**: `BottomActionBar` (glass sticky + safe-area) dan `Screen footer` / `Sheet footer` untuk aksi utama; FAB menghormati safe-area; form (akun, utang, jadwal rutin, target) dan sheet (anggaran, kategori, bayar utang, filter, bulan, tambah dana) memakai footer sticky.
-  - **Micro-interaction**: `PressableScale` (spring press-scale + haptic), `motion.ts` (durasi/spring/pressScale + `useMotionReduced`), `SegmentedControl` dengan indikator beranimasi, `ProgressBar`/`TrendChart`/`DataState`/tab bar beranimasi, haptic light/selection/success/warning lewat `src/lib/haptics.ts` (no-op di web).
-- Komponen baru: `PressableScale`, `BottomActionBar`, `QuickAction`, `FilterChip`, `src/ui/animated.ts` (cssInterop untuk `Animated.View`/`AnimatedPressable`), `src/ui/motion.ts`, `src/lib/haptics.ts`.
+  - **Micro-interaction**: `PressableScale` (active scale + opacity + haptic), `motion.ts` (durasi/spring/pressScale + `useMotionReduced`), `SegmentedControl` dengan indikator beranimasi, `ProgressBar`/`TrendChart`/`DataState`/tab bar beranimasi, haptic light/selection/success/warning lewat `src/lib/haptics.ts` (no-op di web).
+- Komponen baru: `PressableScale`, `BottomActionBar`, `QuickAction`, `FilterChip`, `src/ui/motion.ts`, `src/lib/haptics.ts`.
 - Tambah dependency `expo-haptics` (modul native; perlu rebuild dev/EAS build).
 - `test/ui-verify.cjs`: navigasi `clickHref` menunggu `location.pathname` berubah dan mendukung rute tanpa anchor (`/accounts`); pemeriksaan Laporan dibuat case-insensitive untuk `SectionHeader` uppercase.
 - `DESIGN.md`: token warna baru, type scale 8 langkah, spacing 4pt + `layout.bottomInset`, aturan thumb zone, motion/haptics, dan panduan `Animated` + NativeWind.
+
+### 2.4.1
+
+- Fix UI Android rusak setelah 2.4.0: `cssInterop` pada komponen Reanimated (`src/ui/animated.ts`) membuat NativeWind melebur `className` ke objek `style` yang sama dengan animated style; Reanimated lalu menganggap seluruh objek sebagai animated style dan membuang semua style CSS. `src/ui/animated.ts` dihapus; `PressableScale`/`Fab` kembali ke `Pressable` NativeWind (feedback `active:opacity-80` + `active:scale-[…]`), dan `Animated.View` di `AppTabBar`/`SegmentedControl`/`ProgressBar`/`DataState` hanya memakai style inline tanpa `className`.
+- Tambah test guard `src/ui/__tests__/animated-guard.test.ts` (menolak `cssInterop` dan `className` pada elemen `Animated.*`).
 
 ### 2.3.1
 

@@ -3,11 +3,10 @@ import { Link } from 'expo-router';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { AppText } from './AppText';
 import { GlassSurface } from './GlassSurface';
 import { PressableScale } from './PressableScale';
-import { AnimatedView } from './animated';
 import { motion, useMotionReduced } from './motion';
 import { useThemeColors } from './useThemeColors';
 
@@ -61,10 +60,20 @@ function TabItem({
         className="flex-1 items-center justify-center min-h-[56px] py-1.5"
       >
         <View className="w-11 h-7 rounded-chip items-center justify-center">
-          <AnimatedView
+          <Animated.View
             pointerEvents="none"
-            className="absolute inset-0 rounded-chip bg-accent-soft-light dark:bg-accent-soft-dark"
-            style={pillStyle}
+            style={[
+              {
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                borderRadius: 999,
+                backgroundColor: colors.accentSoft,
+              },
+              pillStyle,
+            ]}
           />
           <Feather name={meta.icon} size={19} color={active ? colors.accent : colors.muted} />
         </View>

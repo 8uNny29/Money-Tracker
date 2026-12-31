@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { motion, useMotionReduced } from './motion';
-import { AnimatedView } from './animated';
+import { useThemeColors } from './useThemeColors';
 
 type ProgressBarProps = {
   progress: number;
@@ -10,6 +11,7 @@ type ProgressBarProps = {
 };
 
 export function ProgressBar({ progress, tone = 'accent', className = '' }: ProgressBarProps) {
+  const colors = useThemeColors();
   const reduced = useMotionReduced();
   const clamped = Math.max(0, Math.min(progress, 100));
   const width = useSharedValue(clamped);
@@ -23,22 +25,24 @@ export function ProgressBar({ progress, tone = 'accent', className = '' }: Progr
     width.value = withTiming(clamped, { duration: motion.duration.slow, easing: motion.easing });
   }, [clamped, reduced, width]);
 
-  const fillClass =
+  const fillColor =
     tone === 'danger'
-      ? 'bg-danger-light dark:bg-danger-dark'
+      ? colors.danger
       : tone === 'warning'
-        ? 'bg-warning-light dark:bg-warning-dark'
+        ? colors.warning
         : tone === 'success'
-          ? 'bg-success-light dark:bg-success-dark'
-          : 'bg-accent-light dark:bg-accent-dark';
+          ? colors.success
+          : colors.accent;
 
   return (
-    <AnimatedView
+    <View
       className={`h-1.5 rounded-full overflow-hidden bg-track-light dark:bg-track-dark ${className}`}
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped) }}
     >
-      <AnimatedView className={`h-full rounded-full ${fillClass}`} style={animatedStyle} />
-    </AnimatedView>
+      <Animated.View
+        style={[{ height: '100%', borderRadius: 999, backgroundColor: fillColor }, animatedStyle]}
+      />
+    </View>
   );
 }

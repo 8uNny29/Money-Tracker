@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
-import { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { AppText } from './AppText';
 import { PressableScale } from './PressableScale';
-import { AnimatedView } from './animated';
 import { motion, useMotionReduced } from './motion';
+import { useThemeColors } from './useThemeColors';
 
 export type SegmentOption<T extends string> = {
   value: T;
@@ -27,6 +27,7 @@ export function SegmentedControl<T extends string>({
   className = '',
 }: SegmentedControlProps<T>) {
   const [trackWidth, setTrackWidth] = useState(0);
+  const colors = useThemeColors();
   const reduced = useMotionReduced();
   const activeIndex = Math.max(
     0,
@@ -53,11 +54,18 @@ export function SegmentedControl<T extends string>({
       className={`flex-row p-1 rounded-chip bg-surfaceAlt-light dark:bg-surfaceAlt-dark border border-hairline-light dark:border-hairline-dark ${className}`}
     >
       {trackWidth > 0 && (
-        <AnimatedView
+        <Animated.View
           pointerEvents="none"
-          className="absolute rounded-chip bg-accent-light dark:bg-accent-dark"
           style={[
-            { top: PADDING, bottom: PADDING, left: PADDING, width: segmentWidth },
+            {
+              position: 'absolute',
+              top: PADDING,
+              bottom: PADDING,
+              left: PADDING,
+              width: segmentWidth,
+              borderRadius: 999,
+              backgroundColor: colors.accent,
+            },
             indicatorStyle,
           ]}
         />

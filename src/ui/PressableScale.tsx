@@ -1,8 +1,7 @@
-import { type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import type { ReactNode } from 'react';
+import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { hapticLight, hapticSelection } from '../lib/haptics';
 import { motion, useMotionReduced } from './motion';
-import { AnimatedPressable } from './animated';
 
 type HapticKind = 'none' | 'light' | 'selection';
 
@@ -13,32 +12,44 @@ export type PressableScaleProps = Omit<PressableProps, 'style'> & {
   haptic?: HapticKind;
   style?: StyleProp<ViewStyle>;
   className?: string;
-  children?: React.ReactNode;
+  children?: ReactNode;
 };
 
 /**
- * Pressable with a subtle spring press-scale and optional haptic.
- * Respects reduced-motion; disabled pressables skip the animation.
+ * Static NativeWind press classes so Tailwind can see every value at build
+ * time. `className` stays on the RN `Pressable` (registered with NativeWind);
+ * Reanimated components must never receive `className`.
+ */
+const pressScaleClass: Record<string, string> = {
+  '0.9': 'active:scale-[0.9]',
+  '0.92': 'active:scale-[0.92]',
+  '0.94': 'active:scale-[0.94]',
+  '0.96': 'active:scale-[0.96]',
+  '0.97': 'active:scale-[0.97]',
+  '0.985': 'active:scale-[0.985]',
+  '0.99': 'active:scale-[0.99]',
+};
+
+/**
+ * Pressable with active press feedback (scale + opacity) and optional haptic.
+ * Respects reduced motion; disabled pressables skip the haptic.
  */
 export function PressableScale({
   scaleTo = motion.pressScale,
   haptic = 'none',
   disabled,
   onPressIn,
-  onPressOut,
   onPress,
   style,
+  className = '',
   children,
   ...props
 }: PressableScaleProps) {
   const reduced = useMotionReduced();
-  const scale = useSharedValue(1);
-  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const scaleClass = pressScaleClass[String(scaleTo)] ?? pressScaleClass['0.97'];
+  const feedbackClass = reduced ? 'active:opacity-80' : `active:opacity-80 ${scaleClass}`;
 
   const handlePressIn: NonNullable<PressableProps['onPressIn']> = (event) => {
-    if (!disabled && !reduced) {
-      scale.value = withSpring(scaleTo, motion.spring);
-    }
     if (!disabled) {
       if (haptic === 'light') hapticLight();
       else if (haptic === 'selection') hapticSelection();
@@ -46,23 +57,16 @@ export function PressableScale({
     onPressIn?.(event);
   };
 
-  const handlePressOut: NonNullable<PressableProps['onPressOut']> = (event) => {
-    if (!reduced) {
-      scale.value = withSpring(1, motion.spring);
-    }
-    onPressOut?.(event);
-  };
-
   return (
-    <AnimatedPressable
+    <Pressable
       {...props}
       disabled={disabled}
       onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
       onPress={onPress}
-      style={[style, animatedStyle]}
+      style={style}
+      className={`${feedbackClass} ${className}`}
     >
       {children}
-    </AnimatedPressable>
+    </Pressable>
   );
 }

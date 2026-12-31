@@ -176,8 +176,9 @@ Skala 4pt di `spacing` (`tokens.ts`) dan `spacing` (`tailwind.config.js`):
 - **AppText** — variant/tone/money.
 - **Button** — `primary` kobalt, `secondary` surface+hairline, `ghost`,
   `danger`; ukuran `sm`/`md`/`lg`; `loading`; press-scale + haptic pada varian solid.
-- **PressableScale** — pressable dengan spring press-scale (`motion.pressScale`)
-  dan haptic opsional (`light`/`selection`); hormati reduced motion.
+- **PressableScale** — `Pressable` NativeWind dengan feedback tekan statis
+  (`active:opacity-80` + `active:scale-[…]` dari `scaleTo`) dan haptic opsional
+  (`light`/`selection`); hormati reduced motion.
 - **BottomActionBar** — footer glass sticky untuk aksi utama, padding bawah
   mengikuti safe-area; dipakai lewat `Screen footer` atau `Sheet footer`.
 - **QuickAction** — shortcut glass satu-tap di Beranda (press-scale + haptic).
@@ -210,10 +211,12 @@ Skala 4pt di `spacing` (`tokens.ts`) dan `spacing` (`tailwind.config.js`):
   `src/lib/haptics.ts` (no-op di web): light untuk tombol/FAB/tab, selection
   untuk segmented/chip/bulan, success setelah simpan berhasil, warning saat
   validasi gagal. Semua animasi memakai `useMotionReduced()`.
-- **Animated + NativeWind**: `Animated.View`/`Animated.createAnimatedComponent`
-  tidak terdaftar otomatis oleh NativeWind — impor `AnimatedView` /
-  `AnimatedPressable` dari `src/ui/animated.ts` (sudah `cssInterop`) agar
-  `className` bekerja.
+- **Animated + NativeWind**: komponen Reanimated (`Animated.View`) **tidak boleh**
+  menerima `className` dan tidak boleh dibungkus `cssInterop` — di native,
+  NativeWind melebur className ke objek `style` yang sama dengan handle
+  animated style, lalu Reanimated membuang semua style CSS. Beri style hanya
+  lewat prop `style` inline; `className` khusus komponen RN bawaan
+  (`View`, `Pressable`, `Text`, dll.).
 
 ---
 

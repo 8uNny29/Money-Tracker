@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { motion, useMotionReduced } from './motion';
-import { AnimatedView } from './animated';
 import { LoadingState, ErrorState, EmptyState } from './states';
 
 type DataStateProps = {
@@ -55,8 +54,8 @@ export function DataState({
     );
   }
   return (
-    <AnimatedView className="flex-1" style={animatedStyle}>
+    <Animated.View style={[{ flex: 1 }, animatedStyle]}>
       {children}
-    </AnimatedView>
+    </Animated.View>
   );
 }
